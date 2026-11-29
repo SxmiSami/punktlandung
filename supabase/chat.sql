@@ -250,7 +250,8 @@ as $$
   where m.user_id = auth.uid();
 $$;
 
--- Alle Leute mit Konto (für „Neuer Chat“): E-Mail und Name aus den Einstellungen
+-- Alle Leute mit Konto (für „Neuer Chat“): E-Mail und Name aus den Einstellungen.
+-- Wer den Inkognito-Modus an hat, steht nicht in der Liste (nur per vollständiger E-Mail erreichbar).
 create or replace function public.pl_chat_people()
 returns table (email text, name text)
 language plpgsql stable security definer set search_path = ''
@@ -266,7 +267,8 @@ begin
       )), 40)
     from auth.users u
     left join public.user_data d on d.user_id = u.id
-    where u.id <> auth.uid() and coalesce(u.email, '') <> '';
+    where u.id <> auth.uid() and coalesce(u.email, '') <> ''
+      and coalesce(d.data->'settings'->>'incognito', 'false') <> 'true';
 end;
 $$;
 

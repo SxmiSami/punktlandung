@@ -21,6 +21,7 @@
     prognosis: true,        // fehlende Noten hochrechnen
     periods: PL.DEFAULT_PERIODS.map((p) => Object.assign({}, p)),
     abWeeks: false,         // A/B-Wochen im Stundenplan
+    incognito: false,       // Chat: keine Namensliste, Leute nur per vollständiger E-Mail hinzufügen
     abRef: null,            // Montag (ISO) einer A-Woche
     ttDesign: 'a',          // Stundenplan: a = Fachfarben, b = grau mit Farbstreifen (Untis-Änderungen fallen auf)
     noteMode: 'both',       // Lernzettel: both | cloud | local
