@@ -43,7 +43,7 @@
     { items: ['', 'faecher', 'abitur', 'plan', 'aufgaben'] },
     { label: 'Mehr', items: ['dateien', 'chat', 'neu'] },
   ];
-  const SUB = { abitur: true };   // Unterpunkt ohne Symbol (Abitur gehört zu Noten)
+  const SUB = {};   // Unterpunkte ohne Symbol (derzeit keine: Abitur hat sein eigenes Symbol)
   /* Farben der Symbole im „Mehr“-Fenster (wie in den iOS-Einstellungen) */
   const TINT = { neu: '#EF4444', faecher: '#6366F1', plan: '#3B82F6', aufgaben: '#22C55E', dateien: '#0EA5E9', chat: '#10B981', abitur: '#8B5CF6', einstellungen: '#64748B' };
   const navItems = () => PL.NAV.filter((n) => n.id !== 'chat' || (PL.chat && PL.chat.available()));
