@@ -159,9 +159,43 @@
     const tab = (n) => `<a class="ptab ${active === n.id ? 'active' : ''}" href="#/${n.id}" ${active === n.id ? 'aria-current="page"' : ''}>${esc(n.tab || n.label)}${badge(n.id === 'aufgaben' ? c.aufgaben : 0)}</a>`;
     const on = root.classList.contains('sb-on');
     return `<button class="icon-btn sbbtn" data-action="sidebar-toggle" aria-label="${on ? 'Seitenleiste ausblenden' : 'Seitenleiste einblenden'}" aria-expanded="${on}">${ic('sidebar')}</button>
-      <nav class="ptabs" aria-label="Bereiche">${tabs.map(tab).join('')}<button class="ptab ${inMenu ? 'active' : ''}" data-action="nav-menu">Mehr${badge(c.chat + c.neu)}</button></nav>
+      <nav class="ptabs" aria-label="Bereiche"><span class="ptab-pill" aria-hidden="true"></span>${tabs.map(tab).join('')}<button class="ptab ${inMenu ? 'active' : ''}" data-action="nav-menu">Mehr${badge(c.chat + c.neu)}</button></nav>
       <span class="ptitle" aria-hidden="true"></span>`;
   }
+
+  /* Markierung der Reiter oben gleitet vom alten zum neuen Reiter.
+     Start ist immer die sichtbare Position, damit schnelles Tippen nicht springt. */
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function pillRect(pb) {
+    const pill = pb.querySelector('.ptab-pill');
+    const bar = pb.querySelector('.ptabs');
+    if (!pill || !bar || !pill.offsetWidth) return null;
+    const a = pill.getBoundingClientRect(), b = bar.getBoundingClientRect();
+    return { x: a.left - b.left, w: a.width };
+  }
+  function placePill(pb, from) {
+    const pill = pb.querySelector('.ptab-pill');
+    const on = pb.querySelector('.ptabs .ptab.active');
+    if (!pill) return;
+    if (!on) { pill.style.opacity = '0'; return; }
+    const x = on.offsetLeft, w = on.offsetWidth;
+    pill.style.opacity = '';
+    pill.style.width = w + 'px';
+    pill.style.transform = `translateX(${x}px)`;
+    if (!from || (Math.abs(from.x - x) < 1 && Math.abs(from.w - w) < 1)) return;
+    if (calm.matches) {
+      pill.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease' });
+      return;
+    }
+    // kritisch gedämpft, ohne Überschwingen (Tippen ist keine Wurfbewegung)
+    pill.animate([
+      { transform: `translateX(${from.x}px)`, width: from.w + 'px' },
+      { transform: `translateX(${x}px)`, width: w + 'px' },
+    ], { duration: 420, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+  }
+  const repin = () => { const pb = document.getElementById('padbar'); if (pb) placePill(pb, null); };
+  window.addEventListener('resize', repin);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(repin);
 
   /* Plus-Knopf passt sich der Seite an */
   function fabFor(r) {
@@ -193,7 +227,11 @@
     tb.style.display = hidden ? 'none' : '';
     tb.innerHTML = tabbarHtml(r);
     const pb = document.getElementById('padbar');
-    if (pb) pb.innerHTML = frame === 'pad' ? padbarHtml(r) : '';
+    if (pb) {
+      const from = pillRect(pb);   // wo die Markierung gerade sichtbar ist – auch mitten in einer Bewegung
+      pb.innerHTML = frame === 'pad' ? padbarHtml(r) : '';
+      placePill(pb, from);
+    }
     const fab = document.getElementById('fab');
     const [act, label] = fabFor(r);
     fab.dataset.action = act;
