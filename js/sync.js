@@ -223,7 +223,8 @@
   };
   S.signOut = async () => {
     if (meta.dirty && meta.remoteStamp != null && S.user && navigator.onLine) { try { await S.syncNow({ force: true }); } catch (e) { /* trotzdem abmelden */ } }
-    await S.client.auth.signOut();
+    // nur dieses Gerät abmelden – ohne scope beendet Supabase die Sitzungen auf ALLEN Geräten
+    await S.client.auth.signOut({ scope: 'local' });
     meta = {};
     saveMeta();
     saveBase(null);
