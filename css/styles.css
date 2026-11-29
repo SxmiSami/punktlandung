@@ -883,7 +883,8 @@ textarea.input { height: auto; min-height: 80px; padding: 11px 13px; resize: ver
   animation: sheetUp .42s var(--spring);
 }
 .sheet.closing { animation: sheetDown .3s var(--spring) forwards; }
-.sheet-layer.closing .sheet-backdrop { animation: fade .22s ease reverse forwards; }
+/* fadeOut ohne „from“: nach dem Herunterziehen blendet der Hintergrund von der schon erreichten Helligkeit aus */
+.sheet-layer.closing .sheet-backdrop { animation: fadeOut .22s ease forwards; }
 .sheet-handle { width: 36px; height: 5px; border-radius: 3px; background: var(--card-3); margin: 0 auto 12px; }
 .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
 .sheet-head > div { min-width: 0; }
@@ -1556,7 +1557,7 @@ details.faq code, code { font-family: var(--mono); background: var(--card-2); pa
 .fs-store { margin-bottom: 10px; }
 .fs-store .meter-bar { margin-top: 4px; }
 .fs-link { align-self: center; margin-top: 6px; }
-.viewer { position: fixed; inset: 0; z-index: 200; background: rgba(5, 6, 10, .94); display: flex; flex-direction: column; animation: fade .15s ease; }
+.viewer { position: fixed; inset: 0; z-index: 200; background: rgba(5, 6, 10, .94); display: flex; flex-direction: column; animation: fade 180ms var(--ease-out); }
 .viewer-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(var(--safe-t) + 10px) 14px 10px; color: #fff; font-weight: 600; }
 .viewer-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .viewer-bar .icon-btn { color: #fff; background: rgba(255, 255, 255, .12); }
@@ -2349,6 +2350,8 @@ html.f-pad .sheet-layer.closing .sheet-backdrop { animation-duration: .34s; }
   .chk .i { transition: stroke-dashoffset 120ms linear; }
 }
 @keyframes fadeOut { to { opacity: 0; } }
+/* Hell ↔ Dunkel: ganze Fläche blendet über (js/ui.js applyTheme, View Transition) */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 280ms; animation-timing-function: var(--ease-out); }
 
 /* ============================================================
    Prüfung finish-reviewer: Akzent nur für Jetzt, Ziel, Auswahl, Zähler, Hauptaktion

@@ -681,7 +681,8 @@
     v.innerHTML = `<div class="viewer-bar"><span>${esc(title || '')}</span><button class="icon-btn" aria-label="Schließen">${ic('x')}</button></div>
       <div class="viewer-body"><iframe sandbox="allow-popups allow-popups-to-escape-sandbox" title="${esc(title || 'Seite')}"></iframe></div>`;
     v.querySelector('iframe').srcdoc = html;
-    const close = () => { v.remove(); document.removeEventListener('keydown', onKey, true); };
+    // Geht, wie es kam: kurz ausblenden (schneller als das Einblenden), dann entfernen
+    const close = () => { document.removeEventListener('keydown', onKey, true); if (v._out) return; v._out = true; v.style.pointerEvents = 'none'; v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' }).onfinish = () => v.remove(); setTimeout(() => v.remove(), 400); };
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
     v.querySelector('.viewer-bar button').onclick = close;
     document.addEventListener('keydown', onKey, true);

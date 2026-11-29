@@ -30,9 +30,22 @@
   PL.applyTheme = function () {
     const pref = PL.state.settings.theme;
     const t = pref === 'auto' ? (mq.matches ? 'light' : 'dark') : pref;
-    document.documentElement.dataset.theme = t;
-    const meta = document.querySelectorAll('meta[name="theme-color"]');
-    meta.forEach((m) => m.setAttribute('content', t === 'light' ? '#FFFFFF' : '#0F0F11'));
+    const root = document.documentElement, was = root.dataset.theme;
+    const prev = PL.theme || was;
+    PL.theme = t;   // sofort gültig, auch während die Überblendung noch läuft (shell.js liest das)
+    if (prev === t) return;   // auch: Wechsel schon unterwegs – render() ruft das mehrmals
+    const set = () => {
+      root.dataset.theme = t;
+      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', t === 'light' ? '#FFFFFF' : '#0F0F11'));
+    };
+    // Hell ↔ Dunkel blendet weich über statt schlagartig die ganze Fläche umzuschalten (auch bei weniger Bewegung:
+    // eine Überblendung bewegt nichts). Beim ersten Setzen und im Hintergrund ohne Übergang.
+    if (was && document.startViewTransition && document.visibilityState === 'visible') {
+      const vt = document.startViewTransition(set);
+      vt.ready.catch(() => {});   // übersprungen ist kein Fehler
+      // Netz: zeichnet der Browser gerade nicht (z. B. verdeckt), nicht auf den Übergang warten
+      setTimeout(() => { if (root.dataset.theme !== t && PL.theme === t) { try { vt.skipTransition(); } catch (e) {} if (root.dataset.theme !== t) set(); } }, 300);
+    } else set();
   };
   mq.addEventListener && mq.addEventListener('change', PL.applyTheme);
 
@@ -50,6 +63,7 @@
     if (l.hidden) lastFocus = document.activeElement;
     sh.className = 'sheet' + (opts.wide ? ' wide' : '') + (opts.split ? ' two-col' : '') + (opts.cls ? ' ' + opts.cls : '');
     sh.style.transform = ''; sh.style.transition = '';
+    const bd = document.querySelector('#sheetLayer .sheet-backdrop'); if (bd) { bd.style.opacity = ''; bd.style.transition = ''; }
     sh.innerHTML = '<div class="sheet-handle"></div>' + html;
     sh.scrollTop = 0;
     l.className = 'sheet-layer' + (opts.layer ? ' ' + opts.layer : '');
@@ -70,6 +84,7 @@
       if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
       if (closeEnd) { sh.removeEventListener('animationend', closeEnd); closeEnd = null; }
       l.hidden = true; l.className = 'sheet-layer'; sh.innerHTML = ''; sh.style.transform = ''; sh.style.transition = '';
+      const bd = l.querySelector('.sheet-backdrop'); if (bd) { bd.style.opacity = ''; bd.style.transition = ''; }
       document.body.style.overflow = '';
       if (lastFocus && lastFocus.focus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
     };
@@ -91,26 +106,36 @@
     if (sh._swipe) return;
     sh._swipe = true;
     let y0 = null, x0 = 0, dy = 0, hist = [];
+    const scrim = () => sh.parentElement && sh.parentElement.querySelector('.sheet-backdrop');
     const start = (e) => {
       if (!sh.querySelector('.sheet-handle') || sh.scrollTop > 0 || e.target.closest('.chips, .seg')) return;
       y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; hist = [{ y: y0, t: performance.now() }]; sh.style.transition = 'none';
+      const s = scrim(); if (s) s.style.transition = 'none';
     };
     const move = (e) => {
       if (y0 == null) return;
       const t = e.touches[0];
       // seitliches Wischen ist kein Schließen
       if (!dy && Math.abs(t.clientX - x0) > Math.abs(t.clientY - y0)) { y0 = null; return; }
-      dy = Math.max(0, t.clientY - y0);
+      const raw = t.clientY - y0;
       hist.push({ y: t.clientY, t: performance.now() }); if (hist.length > 6) hist.shift();
-      if (dy > 0) sh.style.transform = `translateY(${dy}px)`;
+      dy = Math.max(0, raw);
+      // Nach unten folgt das Sheet 1:1 und der Hintergrund hellt mit auf; nach oben gibt es nur gedämpft nach (Gummiband)
+      // (nur wenn der Inhalt nicht selbst scrollt – sonst gehört das Hochwischen dem Inhalt)
+      const off = raw >= 0 ? raw : sh.scrollHeight > sh.clientHeight + 1 ? 0 : -(-raw * 0.55 * 40) / (40 + 0.55 * -raw);
+      sh.style.transform = off ? `translateY(${off}px)` : '';
+      const s = scrim(); if (s) s.style.opacity = String(1 - Math.min(1, dy / (sh.offsetHeight || 1)) * 0.9);
     };
     const end = () => {
       if (y0 == null) return;
       y0 = null;
       const a = hist[0], b = hist[hist.length - 1], v = a && b && b.t > a.t ? (b.y - a.y) / (b.t - a.t) : 0;   // px/ms
-      if (dy > 110 || (v > 0.5 && dy > 16)) { sh.style.transition = ''; PL.closeSheet(); return; }
+      const s = scrim();
+      // Schließen läuft von der aktuellen Lage weiter (sheetDown/fadeOut haben kein „from“)
+      if (dy > 110 || (v > 0.5 && dy > 16)) { sh.style.transition = ''; if (s) s.style.transition = ''; PL.closeSheet(); return; }
       sh.style.transition = 'transform 320ms cubic-bezier(0.32, 0.72, 0, 1)';
       sh.style.transform = '';
+      if (s) { s.style.transition = 'opacity 320ms cubic-bezier(0.32, 0.72, 0, 1)'; s.style.opacity = ''; }
     };
     sh.addEventListener('touchstart', start, { passive: true });
     sh.addEventListener('touchmove', move, { passive: true });

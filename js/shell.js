@@ -124,7 +124,7 @@
   }
   function topbarHtml(r) {
     const n = PL.feed ? PL.feed.unread() : 0;
-    const dark = root.dataset.theme === 'dark';
+    const dark = (PL.theme || root.dataset.theme) === 'dark';
     return `<button class="tb-btn" data-action="sidebar-toggle" aria-label="Seitenleiste ein- oder ausklappen" title="Seitenleiste">${ic('sidebar')}</button>
       <nav class="crumbs" aria-label="Pfad">${crumbs(r)}</nav>
       <div class="tb-actions">
@@ -332,7 +332,7 @@
       act('Stunde eintragen', 'clock', () => PL.lessonSheet({ day: Math.min(4, (new Date().getDay() + 6) % 7), period: 1 }), { sheet: true, k: 'stundenplan' });
     }
     if (PL.chat && PL.chat.available() && PL.sync.user) act('Neuer Chat', 'chat', () => PL.newChatSheet(), { sheet: true });
-    act(root.dataset.theme === 'dark' ? 'Helles Design' : 'Dunkles Design', root.dataset.theme === 'dark' ? 'sun' : 'moon', () => toggleTheme(), { k: 'theme darkmode hell dunkel' });
+    act((PL.theme || root.dataset.theme) === 'dark' ? 'Helles Design' : 'Dunkles Design', (PL.theme || root.dataset.theme) === 'dark' ? 'sun' : 'moon', () => toggleTheme(), { k: 'theme darkmode hell dunkel' });
     if (frame === 'pad') act('Seitenleiste ein- oder ausblenden', 'sidebar', () => toggleSidebar());
     act('Backup exportieren', 'download', () => PL.runAction('export'));
     if (PL.whatsNewSheet) act('Was ist neu', 'sparkle', () => PL.whatsNewSheet(null, true), { sheet: true, k: 'update version' });
@@ -425,7 +425,7 @@
   /* ---------- Aktionen ---------- */
   function toggleTheme() {
     const s = PL.state.settings;
-    s.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    s.theme = (PL.theme || root.dataset.theme) === 'dark' ? 'light' : 'dark';
     PL.save();
   }
   /* iPad: quer schiebt die Seitenleiste den Inhalt (Zustand bleibt), hoch liegt sie als Schublade darüber */

@@ -273,14 +273,34 @@
       set(root.querySelector('[data-chat-details]'), detailsHtml(chat));
       const sc = root.querySelector('[data-chat-scroll]');
       const fromBottom = sc.scrollHeight - sc.scrollTop - sc.clientHeight;
-      if (set(root.querySelector('[data-chat-msgs]'), msgsHtml(chat))) {
+      const box = root.querySelector('[data-chat-msgs]');
+      const seen = new Set([...box.querySelectorAll('[data-msg]')].map((x) => x.dataset.msg));
+      if (set(box, msgsHtml(chat))) {
         sc.scrollTop = stickBottom ? sc.scrollHeight : sc.scrollHeight - sc.clientHeight - fromBottom;
+        if (stickBottom && seen.size) arrive(box, seen);
       }
       if (!C.msgs[chat.id]) loadFirst(chat.id);
       if (chat.unread && document.visibilityState === 'visible') C.markRead(chat.id);
     }
     return true;
   };
+
+  /* Neue Nachrichten am unteren Ende steigen aus Richtung Eingabefeld auf (eigene von rechts, andere von links).
+     Nur echte Neuzugänge unten – nicht beim ersten Laden und nicht beim Nachladen älterer Nachrichten. */
+  function arrive(box, seen) {
+    const rows = [...box.querySelectorAll('[data-msg]')];
+    let i = rows.length;
+    while (i > 0 && !seen.has(rows[i - 1].dataset.msg)) i--;
+    const fresh = rows.slice(i);
+    if (!fresh.length || fresh.length > 4) return;   // großer Schwung (z. B. nach Neuverbindung): ohne Bewegung
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    fresh.forEach((m, k) => {
+      m.style.transformOrigin = m.classList.contains('mine') ? '100% 100%' : '0 100%';
+      m.animate(calm ? [{ opacity: 0 }, { opacity: 1 }]
+        : [{ opacity: 0, transform: 'translateY(10px) scale(.96)' }, { opacity: 1, transform: 'none' }],
+        { duration: calm ? 160 : 260, delay: k * 40, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' });
+    });
+  }
 
   /* iPhone: Bei offener Tastatur die Unterhaltung auf den sichtbaren Bereich verkleinern */
   function fitViewport() {
