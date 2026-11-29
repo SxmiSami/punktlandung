@@ -2316,7 +2316,8 @@ html.f-desk .sheet-head.ios { margin: 0 -10px 16px; }
    iPad-Seitenleiste per transform (js/shell.js FLIP), kein Layout pro Bild
    ============================================================ */
 html.f-pad .main { transition: none; }
-html.f-pad .padbar { backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); transition: background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
+/* Weichzeichner nur, wenn Inhalt unter der Leiste liegt (html.scrolled) – dauerhaft verwischt iPad-Safari sonst die Ränder */
+html.f-pad .padbar { transition: background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
 html.f-pad .sidebar { transition: transform 340ms var(--spring), visibility 0s linear 340ms; }
 html.f-pad.sb-on .sidebar { transition: transform 460ms var(--spring); }
 html.f-pad .sheet-layer.closing .sheet-backdrop { animation-duration: .34s; }
