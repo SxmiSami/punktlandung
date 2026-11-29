@@ -22,7 +22,17 @@
   const tokens = (s) => String(s || '').toLowerCase().split(/[^a-z0-9äöüß]+/i).filter(Boolean).map(norm);
 
   /* ---------- Abruf ---------- */
-  U.fetch = async function (creds, from, to, more) {
+  /* Immer nur ein Abruf gleichzeitig: Jeder Abruf meldet sich neu mit einem Einmal-Code
+     an, und Untis nimmt denselben Code kein zweites Mal – zwei Abrufe auf einmal würden
+     sich sonst gegenseitig „abmelden“. */
+  let queue = Promise.resolve();
+  U.fetch = function (creds, from, to, more) {
+    const run = queue.then(() => fetchOnce(creds, from, to, more));
+    queue = run.catch(() => {});
+    return run;
+  };
+  const fail = (msg, kind) => { const e = new Error(msg); e.kind = kind; return e; };
+  async function fetchOnce(creds, from, to, more) {
     const cfg = window.PL_CONFIG || {};
     if (!cfg.supabaseUrl) throw new Error('Die Online-Verbindung ist nicht eingerichtet.');
     let res;
@@ -34,15 +44,15 @@
       });
     } catch (e) {
       // Ohne eingerichtete Funktion scheitert schon die Vorab-Anfrage des Browsers (CORS)
-      throw new Error(navigator.onLine === false ? 'Du bist offline.' : 'Der Untis-Zugang antwortet nicht. Ist die Funktion „untis“ in Supabase eingerichtet? (SYNC-EINRICHTEN.md, Schritt 7)');
+      throw fail(navigator.onLine === false ? 'Du bist offline.' : 'Der Untis-Zugang antwortet nicht. Ist die Funktion „untis“ in Supabase eingerichtet? (SYNC-EINRICHTEN.md, Schritt 7)', 'net');
     }
     let data = null;
     try { data = await res.json(); } catch (e) { /* unten */ }
     if (res.status === 404 && !(data && data.error)) throw new Error('Der Untis-Zugang ist in Supabase noch nicht eingerichtet (SYNC-EINRICHTEN.md, Schritt 7).');
     if (res.status === 401 && data && !('ok' in data)) throw new Error('Supabase lässt die Anfrage nicht durch: Bei der Funktion „untis“ muss „Verify JWT“ ausgeschaltet sein.');
-    if (!data || !data.ok) throw new Error((data && data.error) || `Fehler beim Abruf (HTTP ${res.status})`);
+    if (!data || !data.ok) throw fail((data && data.error) || `Fehler beim Abruf (HTTP ${res.status})`, (data && data.kind) || (res.status >= 500 ? 'down' : 'other'));
     return data;
-  };
+  }
 
   /* Link aus dem Untis-QR-Code („untis://setschool?url=…&school=…&user=…&key=…“) */
   U.parseLink = function (text) {
@@ -280,6 +290,8 @@
     const fresh = Date.now() - (c.ranges && c.ranges[from] || 0) < 30 * 60e3;
     if (!opts.force && fresh) return;
     if (!opts.force && failed[from] && Date.now() - failed[from] < 5 * 60e3) return;
+    U.busy = true;
+    if (opts.force && PL.render) PL.render();
     inflight = (async () => {
       try {
         const s = st().settings;
@@ -300,13 +312,16 @@
         next.ranges = Object.assign({}, next.ranges || {}, { [from]: Date.now() });
         next.fetchedAt = Date.now();
         write(CACHE, next);
-        U.error = null;
+        U.error = null; U.errorKind = null; U.errorSince = 0;
         delete failed[from];
       } catch (e) {
         U.error = e.message;
+        U.errorKind = e.kind || 'other';
+        U.errorSince = U.errorSince || Date.now();
         failed[from] = Date.now();
       } finally {
         inflight = null;
+        U.busy = false;
         if (PL.render) PL.render();
       }
     })();
@@ -611,7 +626,7 @@
     for (let d = PL.mondayOf(new Date()), i = 0; i < 28; i++, d = PL.addDays(d, 1)) c.days[PL.isoDate(d)] = [];
     data.lessons.forEach((l) => (c.days[l.date] = c.days[l.date] || []).push(l));
     write(CACHE, c);
-    U.error = null;
+    U.error = null; U.errorKind = null; U.errorSince = 0;
     PL.save();
     setTimeout(() => U.refresh({ force: true }), 300);
     PL.closeSheet();
@@ -725,7 +740,7 @@
 
   U.disconnect = function () {
     PL.confirmSheet('Untis trennen?', 'Die Zugangsdaten werden von diesem Gerät gelöscht. Dein Stundenplan bleibt erhalten, Ausfälle werden aber nicht mehr angezeigt.', 'Trennen', () => {
-      write(CRED, null); write(CACHE, null); U.error = null;
+      write(CRED, null); write(CACHE, null); U.error = null; U.errorKind = null; U.errorSince = 0;
       if (PL.render) PL.render();
       PL.toast('Untis getrennt');
     });
@@ -743,6 +758,24 @@
         <label class="switch"><input type="checkbox" data-setting="untisExams" ${st().settings.untisExams !== false ? 'checked' : ''}><span></span></label></div>
       <div class="opt-row"><div><div class="t">Hausaufgaben aus Untis</div><div class="d">Landen automatisch bei den Aufgaben</div></div>
         <label class="switch"><input type="checkbox" data-setting="untisHomework" ${st().settings.untisHomework !== false ? 'checked' : ''}><span></span></label></div>`;
+  };
+
+  /* Deutlicher Hinweis über dem Stundenplan, wenn Untis gerade nicht liefert –
+     sonst sähe der Plan „normal“ aus, obwohl Ausfälle fehlen könnten */
+  U.alertHtml = function () {
+    if (!U.connected() || !U.error) return '';
+    const auth = U.errorKind === 'auth';
+    const at = U.lastFetch();
+    const title = auth ? 'Untis hat dich abgemeldet' : U.errorKind === 'net' && navigator.onLine === false ? 'Du bist offline' : 'Untis ist gerade nicht erreichbar';
+    const text = `Ausfälle, Vertretungen und Raumänderungen sind nicht aktuell${at ? ` – Stand ${esc(at)}` : ''}.`
+      + (auth ? ' Meist klappt es beim nächsten Versuch. Sonst den QR-Code in WebUntis neu scannen.' : '');
+    return `<div class="untis-alert ${auth ? 'is-auth' : ''}" role="alert">
+      ${ic('alert')}
+      <div class="ua-txt"><b>${title}</b><span>${text}</span><small>${esc(U.error)}</small></div>
+      <div class="ua-btns">
+        <button class="btn btn-sm" data-action="untis-refresh" ${U.busy ? 'disabled' : ''}>${U.busy ? 'Wird versucht …' : `${ic('refresh', 'i-sm')} Erneut versuchen`}</button>
+        ${auth ? '<button class="btn btn-sm btn-ghost" data-action="untis-connect">Neu verbinden</button>' : ''}
+      </div></div>`;
   };
 
   PL.extraActions = Object.assign(PL.extraActions || {}, {

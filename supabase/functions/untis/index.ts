@@ -18,8 +18,13 @@ const CORS = {
 
 class UntisError extends Error {
   status: number;
-  constructor(msg: string, status = 400) { super(msg); this.status = status; }
+  code: number;
+  constructor(msg: string, status = 400, code = 0) { super(msg); this.status = status; this.code = code; }
 }
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/* Fehler, die sich durch einen zweiten Versuch meist erledigen:
+   Einmal-Code schon benutzt / Zeitfenster gerade gewechselt, Sitzung verloren, Server kurz weg */
+const retryable = (e: unknown) => e instanceof UntisError && (e.status === 401 || e.status === 502 || e.code === -8520);
 
 /* ---------- Einmal-Code (TOTP) aus dem Untis-Schlüssel ---------- */
 function base32(s: string): Uint8Array {
@@ -69,10 +74,24 @@ class Session {
   name = '';
   base: string;
   school: string;
+  /* Alle Cookies, die Untis setzt (u. a. für die Lastverteilung) – ohne sie landet
+     eine Folge-Anfrage manchmal auf einem anderen Server, der die Sitzung nicht kennt */
+  jar: Record<string, string> = {};
   constructor(base: string, school: string) { this.base = base; this.school = school; }
 
   cookie() {
-    return `JSESSIONID=${this.sid}; schoolname="_${btoa(String.fromCharCode(...new TextEncoder().encode(this.school)))}"`;
+    const extra = Object.entries(this.jar).filter(([k]) => k !== 'JSESSIONID' && k !== 'schoolname').map(([k, v]) => `${k}=${v}`);
+    return [`JSESSIONID=${this.sid}`, `schoolname="_${btoa(String.fromCharCode(...new TextEncoder().encode(this.school)))}"`, ...extra].join('; ');
+  }
+
+  keepCookies(res: Response) {
+    const h = res.headers as Headers & { getSetCookie?: () => string[] };
+    const list = typeof h.getSetCookie === 'function' ? h.getSetCookie() : (h.get('set-cookie') || '').split(/,(?=\s*[A-Za-z0-9_.-]+=)/);
+    for (const c of list) {
+      const m = String(c).trim().match(/^([^=;\s]+)=([^;]*)/);
+      if (!m) continue;
+      if (m[1] === 'JSESSIONID') { if (m[2]) this.sid = m[2]; } else this.jar[m[1]] = m[2];
+    }
   }
 
   async post(path: string, query: Record<string, string>, body: Json) {
@@ -93,15 +112,14 @@ class Session {
     try { data = JSON.parse(text); } catch (_) {
       throw new UntisError(res.status === 404 ? 'Diese Untis-Adresse gibt es nicht. Prüfe den Server.' : `Untis antwortet nicht wie erwartet (HTTP ${res.status}).`, 502);
     }
-    const sc = res.headers.get('set-cookie') || '';
-    const m = sc.match(/JSESSIONID=([^;]+)/);
-    if (m) this.sid = m[1];
+    this.keepCookies(res);
+    if (res.status >= 500) throw new UntisError(`Untis ist gerade gestört (HTTP ${res.status}).`, 502);
     return data;
   }
 
   async rpc(method: string, params: Json = {}) {
     const d = await this.post('/WebUntis/jsonrpc.do', { school: this.school }, { id: 'pl', method, params, jsonrpc: '2.0' });
-    if (d.error) throw new UntisError(errorText(d.error), d.error.code === -8504 ? 401 : 400);
+    if (d.error) throw new UntisError(errorText(d.error), d.error.code === -8504 ? 401 : 400, d.error.code || 0);
     return d.result;
   }
 
@@ -119,7 +137,7 @@ class Session {
     const otp = await totp(secret, now);
     const d = await this.post('/WebUntis/jsonrpc_intern.do', { m: 'getUserData2017', school: this.school, v: 'i2.2' },
       { id: 'pl', method: 'getUserData2017', params: [{ auth: { clientTime: now, user, otp } }], jsonrpc: '2.0' });
-    if (d.error) throw new UntisError(errorText(d.error), 401);
+    if (d.error) throw new UntisError(errorText(d.error), d.error.code === -8500 || d.error.code === -8998 ? 400 : 401, d.error.code || 0);
     if (!this.sid) throw new UntisError('Untis hat keine Sitzung gestartet. Bitte erneut versuchen.', 502);
     const u = (d.result && d.result.userData) || {};
     this.name = u.displayName || '';
@@ -134,6 +152,7 @@ class Session {
     if (this.personId) return;
     try {
       const res = await fetch(`${this.base}/WebUntis/api/daytimetable/config`, { headers: { Cookie: this.cookie(), Accept: 'application/json' } });
+      this.keepCookies(res);
       const j = await res.json();
       const c = (j && j.data) || {};
       if (c.personId) { this.personId = c.personId; this.personType = c.personType || 5; }
@@ -145,6 +164,7 @@ class Session {
   async getJson(path: string, query: Record<string, string | number>) {
     const q = new URLSearchParams(Object.entries(query).map(([k, v]) => [k, String(v)]));
     const res = await fetch(`${this.base}${path}?${q}`, { headers: { Cookie: this.cookie(), Accept: 'application/json' }, redirect: 'manual' });
+    this.keepCookies(res);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.json();
   }
@@ -154,6 +174,7 @@ class Session {
   async bearer() {
     if (this.token) return this.token;
     const res = await fetch(`${this.base}/WebUntis/api/token/new`, { headers: { Cookie: this.cookie(), Accept: 'text/plain, application/json' }, redirect: 'manual' });
+    this.keepCookies(res);
     if (!res.ok) throw new Error(`Token HTTP ${res.status}`);
     let t = (await res.text()).trim();
     if (t.startsWith('"')) { try { t = JSON.parse(t); } catch (_) { /* so lassen */ } }
@@ -210,6 +231,7 @@ async function fetchFile(s: Session, url: string, extra: Record<string, string> 
   const headers: Record<string, string> = { ...extra };
   if (own) { headers.Cookie = s.cookie(); headers.Accept = '*/*'; if (s.token) headers.Authorization = `Bearer ${s.token}`; }
   const res = await fetch(u.toString(), { headers, redirect: own ? 'manual' : 'follow' });
+  if (own) s.keepCookies(res);
   if (res.status >= 300 && res.status < 400 && res.headers.get('location') && depth < 3) return fetchFile(s, res.headers.get('location')!, {}, depth + 1);
   if (!res.ok) return null;
   const type = (res.headers.get('content-type') || '').split(';')[0].trim();
@@ -286,10 +308,31 @@ export async function run(body: Json, opts: { base?: string } = {}) {
     if ((Date.parse(to) - Date.parse(from)) / 864e5 > 62) throw new UntisError('Höchstens zwei Monate auf einmal.');
   }
 
-  const s = new Session(opts.base || `https://${server}`, school);
-  if (body.secret) await s.loginSecret(user, String(body.secret));
-  else await s.loginPassword(user, String(body.password));
-  try {
+  const base = opts.base || `https://${server}`;
+  const login = async () => {
+    const s = new Session(base, school);
+    if (body.secret) await s.loginSecret(user, String(body.secret));
+    else await s.loginPassword(user, String(body.password));
+    return s;
+  };
+  /* Zweiter Versuch mit neuer Anmeldung. Beim Schlüssel erst im nächsten 30-Sekunden-
+     Fenster: Untis nimmt jeden Einmal-Code nur einmal an – lief kurz vorher schon ein
+     Abruf (anderes Gerät, zweiter Tab), wäre derselbe Code sonst „falsch“. */
+  let last: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt) await sleep(body.secret ? 30000 - (Date.now() % 30000) + 400 : 1500);
+    let s: Session;
+    try { s = await login(); } catch (e) { last = e; if (retryable(e)) continue; throw e; }
+    try { return await work(s, body, action, from, to); }
+    catch (e) { last = e; if (!(e instanceof UntisError && (e.code === -8520 || e.status === 401))) throw e; }
+    finally { await s.logout(); }
+  }
+  if (last instanceof UntisError && last.code === -8520) last.message = 'Untis hat die Anmeldung abgelehnt. Bitte gleich noch einmal versuchen.';
+  throw last;
+}
+
+async function work(s: Session, body: Json, action: string, from: string, to: string) {
+  {
     if (action) return await runAction(s, body);
     await s.ensurePerson();
 
@@ -405,8 +448,6 @@ export async function run(body: Json, opts: { base?: string } = {}) {
     }
 
     return { ok: true, name: s.name, timegrid, lessons, exams, homework, feed };
-  } finally {
-    await s.logout();
   }
 }
 
@@ -420,7 +461,9 @@ export async function handler(req: Request, opts: { base?: string } = {}): Promi
     return reply(await run(body, opts));
   } catch (e) {
     const status = e instanceof UntisError ? e.status : 500;
-    return reply({ ok: false, error: e instanceof UntisError ? e.message : 'Unerwarteter Fehler beim Abruf von Untis.' }, status);
+    // kind: „auth“ = Untis lässt die Anmeldung nicht zu, „down“ = Untis gerade nicht erreichbar
+    const kind = status === 401 ? 'auth' : status >= 500 ? 'down' : 'other';
+    return reply({ ok: false, kind, error: e instanceof UntisError ? e.message : 'Unerwarteter Fehler beim Abruf von Untis.' }, status);
   }
 }
 

@@ -201,7 +201,10 @@
     const iso = PL.isoDate(date), wt = PL.weekType(date), isToday = n === 0;
     const rows = items.map((it, idx) => lesRow(it, idx, iso, isToday, now)).join('');
     const fetched = PL.untis && PL.untis.lastFetch ? PL.untis.lastFetch() : '';
-    const foot = `<a class="lst-foot" href="#/plan"><span style="display:flex;align-items:center;gap:8px">${ic('clock')}${fetched ? `Untis · ${esc(fetched)}` : 'Ganze Woche'}</span>${ic('chevron-right')}</a>`;
+    const uErr = PL.untis && PL.untis.connected() && PL.untis.error;
+    const foot = uErr
+      ? `<a class="lst-foot ua-foot" href="#/plan"><span style="display:flex;align-items:center;gap:8px">${ic('alert')}${PL.untis.errorKind === 'auth' ? 'Untis abgemeldet' : 'Untis nicht erreichbar'}${fetched ? ` · Stand ${esc(fetched)}` : ''}</span>${ic('chevron-right')}</a>`
+      : `<a class="lst-foot" href="#/plan"><span style="display:flex;align-items:center;gap:8px">${ic('clock')}${fetched ? `Untis · ${esc(fetched)}` : 'Ganze Woche'}</span>${ic('chevron-right')}</a>`;
     const head = `<div class="grp-h"><h2>${dayHead(date, n)}</h2><span class="meta">${n > 1 ? shortDate(iso) : ''}${n > 1 && wt ? ' · ' : ''}${wt ? `${wt}-Woche` : ''}</span></div>`;
     if (!hasPlan) {
       return `<section class="grp">${head}<div class="lst"><div class="empty"><b>Noch kein Stundenplan</b>Trag deine Stunden einmal ein oder lade sie aus WebUntis, dann steht hier jeden Tag, was als Nächstes kommt.<br>
@@ -497,7 +500,8 @@
       ? `<div class="tt-legend"><span class="lg off">Entfall</span><span class="lg moved">Raum-/Lehreränderung</span><span class="lg eva">EVA</span><span class="lg exam">Klausur</span>${ev ? `<span class="lg ev">${ic('calendar', 'i-sm')} Termine der Woche</span>` : ''}<span class="lg hw">${ic('tasks', 'i-sm')} Hausaufgabe</span></div>` : '';
     const hint = edit
       ? `Tippe auf ein leeres Feld, um eine Stunde einzutragen, oder auf eine Stunde, um sie zu ändern. Doppelstunden werden automatisch zusammengefasst.${s.abWeeks ? '' : ' A/B-Wochen kannst du in den Einstellungen einschalten.'}`
-      : `Tippe auf eine Stunde für Details, wische für die nächste Woche.${PL.untis && PL.untis.connected() ? (PL.untis.error ? ` <span style="color:var(--danger)">Untis: ${esc(PL.untis.error)}</span>` : ' Änderungen kommen live aus Untis.') : ' Mit Untis (Einstellungen) siehst du hier auch Ausfälle und Klausuren.'}`;
+      : `Tippe auf eine Stunde für Details, wische für die nächste Woche.${PL.untis && PL.untis.connected() ? (PL.untis.error ? '' : ' Änderungen kommen live aus Untis.') : ' Mit Untis (Einstellungen) siehst du hier auch Ausfälle und Klausuren.'}`;
+    const untisAlert = !edit && PL.untis && PL.untis.alertHtml ? PL.untis.alertHtml() : '';
     return `<div class="page view">
       ${PL.pageHead(seg, 'Kalender')}
       <div class="week-nav">
@@ -507,6 +511,7 @@
         ${PL.ui.planWeek !== 0 ? `<button class="btn btn-sm" data-action="plan-week" data-v="0">Heute</button>` : ''}
         ${st().lessons.length ? `<button class="btn btn-sm ${edit ? 'btn-primary' : ''} plan-edit-btn" data-action="plan-edit" title="${edit ? 'Fertig' : 'Stundenplan bearbeiten'}" aria-label="${edit ? 'Fertig' : 'Stundenplan bearbeiten'}">${edit ? `${ic('check', 'i-sm')} Fertig` : `${ic('edit', 'i-sm')}<span class="hide-phone">Bearbeiten</span>`}</button>` : ''}
       </div>
+      ${untisAlert}
       ${edit && st().lessons.length ? `<div class="edit-banner">${ic('edit', 'i-sm')} Bearbeiten – Änderungen gelten jede Woche</div>
         <div class="tt-design"><span>Design</span><div class="seg"><button class="${s.ttDesign !== 'b' ? 'on' : ''}" data-action="tt-design" data-v="a" title="Fächer in ihrer Farbe">A · Farbig</button><button class="${s.ttDesign === 'b' ? 'on' : ''}" data-action="tt-design" data-v="b" title="Fächer grau mit Farbstreifen – Untis-Änderungen fallen mehr auf">B · Grau</button></div></div>` : ''}
       <div class="cal2"><div class="cal-main">
