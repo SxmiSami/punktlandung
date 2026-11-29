@@ -174,7 +174,7 @@
     'setup-custom': () => PL.customSubjectSheet((sub) => { PL.ui.setup.list.push(sub); render(); }),
     'setup-lk': (d) => { const s = PL.ui.setup.list.find((x) => x.id === d.id); s.lk = !s.lk; render(); },
     'setup-examcount': (d) => { PL.ui.setup.examCount = Number(d.v); render(); },
-    'setup-back': () => { PL.ui.setup.step--; render(); PL.scroller().scrollTop = 0; },
+    'setup-back': () => { PL.ui.setup.step--; render(); window.scrollTo(0, 0); },
     'setup-next': () => {
       const S = PL.ui.setup;
       S.step++;
@@ -186,7 +186,7 @@
         if (!S.exams[0] && lks[0]) S.exams[0] = lks[0].id;
         if (!S.exams[1] && lks[1]) S.exams[1] = lks[1].id;
       }
-      render(); PL.scroller().scrollTop = 0;
+      render(); window.scrollTo(0, 0);
     },
     'setup-cancel': () => { PL.ui.setup = null; location.hash = '#/einstellungen'; },
     'setup-finish': () => {

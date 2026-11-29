@@ -22,7 +22,7 @@
   let frame = frameOf();
   PL.frame = () => frame;
   PL.isDesk = () => frame !== 'phone';
-  PL.scroller = () => (frame === 'pad' && document.getElementById('main')) || document.scrollingElement || document.documentElement;
+  PL.scroller = () => document.scrollingElement || document.documentElement;
   function applyLayout() {
     frame = frameOf();
     ['phone', 'pad', 'desk'].forEach((f) => root.classList.toggle('f-' + f, f === frame));
@@ -239,8 +239,7 @@
 
   /* Leiste oben (iPad) bekommt erst Fläche und Haarlinie, wenn Inhalt darunter liegt */
   let lastY = 0;
-  // iPad scrollt im Inhaltsbereich (#main), sonst die Seite – capture fängt beides
-  document.addEventListener('scroll', () => { root.classList.toggle('scrolled', PL.scroller().scrollTop > 2); }, { passive: true, capture: true });
+  window.addEventListener('scroll', () => { root.classList.toggle('scrolled', window.scrollY > 2); }, { passive: true });
 
   /* ---------- „Mehr“ (iPhone) ---------- */
   function menuSheet() {

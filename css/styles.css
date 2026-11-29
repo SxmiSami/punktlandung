@@ -2633,7 +2633,8 @@ html.f-pad .side-link.active .i, html.f-pad .side-link[aria-current="page"] .i {
    Beim Scrollen eine feste Fläche in Grundfarbe mit Haarlinie. */
 html.f-pad .padbar, html.f-pad.scrolled .padbar { backdrop-filter: none; -webkit-backdrop-filter: none; }
 html.f-pad.scrolled .padbar { background: var(--page); }
-/* iPad: Nur der Inhaltsbereich scrollt, nicht die ganze Seite. iPadOS 26 legt sonst beim Scrollen
-   der Seite einen eigenen Weichzeichner über den oberen Rand – Leiste und Titel wirkten verschwommen. */
-html.f-pad, html.f-pad body { height: 100%; overflow: hidden; }
-html.f-pad .main { position: fixed; top: 0; right: 0; bottom: 0; left: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; }
+/* iPadOS 26 legt über den oberen Rand einen eigenen Weichzeichner, solange dort keine feste, deckende
+   Fläche über die volle Breite liegt. Die Leiste ist deshalb immer deckend (Grundfarbe, sieht gleich aus),
+   und ein Streifen unter der Statusleiste reicht über die ganze Breite – auch neben der Seitenleiste. */
+html.f-pad .padbar { background: var(--page); }
+html.f-pad body::before { content: ""; position: fixed; z-index: 29; top: 0; left: 0; right: 0; height: max(var(--safe-t), 1px); background: var(--page); pointer-events: none; }
