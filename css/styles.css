@@ -2629,3 +2629,7 @@ html.f-pad .side-link.active .i, html.f-pad .side-link[aria-current="page"] .i {
 .sheet-head.ios .card-sub { grid-column: 1 / -1; grid-row: 2; text-align: center; margin: 0 8px; }
 .sheet-head.ios .sh-x { grid-column: 1; grid-row: 1; }
 .sheet-head.ios > span { grid-column: 3; grid-row: 1; }
+/* iPad-Leiste oben ganz ohne Weichzeichner: iPad-Safari verwischt sonst die Umgebung der Leiste.
+   Beim Scrollen eine feste Fläche in Grundfarbe mit Haarlinie. */
+html.f-pad .padbar, html.f-pad.scrolled .padbar { backdrop-filter: none; -webkit-backdrop-filter: none; }
+html.f-pad.scrolled .padbar { background: var(--page); }
