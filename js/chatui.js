@@ -352,26 +352,29 @@
   PL.newChatSheet = function (opts = {}) {
     if (!S().user) { PL.authSheet('login'); return; }
     const f = { mode: opts.mode || 'direct', emails: [] };
-    const inc = !!PL.state.settings.incognito; // Inkognito: keine Namensliste, nur vollständige E-Mail
-    // Alle mit Konto (Name, sonst E-Mail) – ohne Leute im Inkognito-Modus (filtert der Server).
-    // Nur wenn die Liste nicht kommt (alte chat.sql): Bekannte
-    const known = () => C.friends().map((email) => ({ email, name: '' }));
-    let people = inc ? [] : (C.people || []), all = !!C.people;
-    const labelOf = (email) => { const p = people.find((x) => x.email.toLowerCase() === email.toLowerCase()); return p ? C.personLabel(p) : email; };
+    // Ohne Eingabe: Leute, mit denen man schon einen Chat hat. Beim Tippen zusätzlich Namenssuche
+    // über alle, die den Inkognito-Modus ausgeschaltet haben (filtert der Server).
+    const partners = C.chatPartners();
+    let found = [], searching = false, seq = 0, timer = 0;
+    const pool = () => partners.concat(found.filter((p) => !partners.some((x) => x.email.toLowerCase() === p.email.toLowerCase())));
+    const named = new Map(); // alle bisher gesehenen Leute – für die Namen auf den gewählten Chips
+    const remember = (list) => list.forEach((p) => named.set(p.email.toLowerCase(), p));
+    remember(partners);
+    const labelOf = (email) => { const p = named.get(email.toLowerCase()); return p ? C.personLabel(p) : email; };
     const html = `
-      ${PL.sheetHead('Neuer Chat', inc ? 'Inkognito · nur mit vollständiger E-Mail-Adresse' : 'Mit Freunden, die ein Konto in Punktlandung haben')}
+      ${PL.sheetHead('Neuer Chat', 'Mit Freunden, die ein Konto in Punktlandung haben')}
       <div class="seg seg-block" data-seg style="margin-bottom:16px">
         <button type="button" data-v="direct">${ic('chat', 'i-sm')} Einzelchat</button><button type="button" data-v="group">${ic('users', 'i-sm')} Gruppe</button>
       </div>
       <form data-form novalidate>
         <div class="field" data-group-only><label for="ncName">Name der Gruppe</label><input id="ncName" class="input" maxlength="60" placeholder="z. B. Mathe-LK"></div>
-        <div class="field"><label for="ncEmail" data-email-label>${inc ? 'E-Mail' : 'Name oder E-Mail'}</label>
-          <div style="display:flex;gap:8px"><input id="ncEmail" class="input" type="${inc ? 'email' : 'text'}"${inc ? ' inputmode="email"' : ''} autocomplete="off" placeholder="${inc ? 'name@beispiel.de' : 'Suchen oder name@beispiel.de'}" style="flex:1" autofocus>
+        <div class="field"><label for="ncEmail" data-email-label>Name oder E-Mail</label>
+          <div style="display:flex;gap:8px"><input id="ncEmail" class="input" type="text" autocomplete="off" placeholder="Name suchen oder name@beispiel.de" style="flex:1" autofocus>
           <button type="button" class="btn" data-add data-group-only>${ic('plus', 'i-sm')}</button></div></div>
         <div class="${chipsWrap};margin:-6px 0 12px" data-picked data-group-only></div>
-        <div data-people-wrap hidden><div class="field-label" style="margin:-4px 0 8px" data-people-label>Alle mit Konto</div><div class="${chipsWrap};margin-bottom:14px;max-height:220px;overflow-y:auto" data-friends></div></div>
+        <div data-people-wrap hidden><div class="field-label" style="margin:-4px 0 8px" data-people-label>Aus deinen Chats</div><div class="${chipsWrap};margin-bottom:14px;max-height:220px;overflow-y:auto" data-friends></div></div>
         <div class="auth-msg" data-msg hidden></div>
-        <p class="hint" style="margin:0 0 14px">${inc ? 'Inkognito-Modus ist an: Gib die vollständige E-Mail-Adresse ein. Ausschalten kannst du ihn unter Einstellungen → Profil.' : 'Hier stehen alle mit einem Konto in Punktlandung – mit dem Namen aus ihren Einstellungen, sonst mit der E-Mail.'} In Gruppen sehen alle, wer dabei ist.</p>
+        <p class="hint" style="margin:0 0 14px">Per Namen findest du nur, wer den Inkognito-Modus ausgeschaltet hat – alle anderen mit ihrer vollständigen E-Mail-Adresse. In Gruppen sehen alle, wer dabei ist.</p>
         <div class="sheet-foot"><button type="submit" class="btn btn-primary" data-go>Chat starten</button></div>
       </form>`;
     PL.openSheet(html, {
@@ -384,28 +387,40 @@
           const g = f.mode === 'group';
           sh.querySelectorAll('[data-seg] button').forEach((b) => b.classList.toggle('on', b.dataset.v === f.mode));
           sh.querySelectorAll('[data-group-only]').forEach((el) => { el.hidden = !g; });
-          sh.querySelector('[data-email-label]').textContent = inc ? (g ? 'Mitglieder (E-Mail)' : 'E-Mail') : g ? 'Mitglieder (Name oder E-Mail)' : 'Name oder E-Mail';
+          sh.querySelector('[data-email-label]').textContent = g ? 'Mitglieder (Name oder E-Mail)' : 'Name oder E-Mail';
           go.textContent = g ? 'Gruppe erstellen' : 'Chat starten';
           sh.querySelector('[data-picked]').innerHTML = f.emails.map((e) => `<button type="button" class="chip on" data-rm="${esc(e)}" title="${esc(e)}">${esc(labelOf(e))} ${ic('x', 'i-sm')}</button>`).join('');
           drawPeople();
         };
+        const matches = (p, q) => !q || p.email.toLowerCase().includes(q) || p.name.toLowerCase().includes(q);
         const drawPeople = () => {
           const g = f.mode === 'group';
           const q = input.value.trim().toLowerCase();
           const picked = new Set(f.emails.map((e) => e.toLowerCase()));
-          const list = people.filter((p) => !picked.has(p.email.toLowerCase()) && (!q || p.email.toLowerCase().includes(q) || p.name.toLowerCase().includes(q)));
-          sh.querySelector('[data-people-wrap]').hidden = !people.length;
-          sh.querySelector('[data-people-label]').textContent = all ? 'Alle mit Konto' : 'Bekannte';
+          const list = (q ? pool() : partners).filter((p) => !picked.has(p.email.toLowerCase()) && matches(p, q));
+          sh.querySelector('[data-people-wrap]').hidden = !partners.length && !q;
+          sh.querySelector('[data-people-label]').textContent = q ? 'Treffer' : 'Aus deinen Chats';
           sh.querySelector('[data-friends]').innerHTML = list.length
             ? list.map((p) => `<button type="button" class="chip" data-friend="${esc(p.email)}" title="${esc(p.email)}">${g ? ic('plus', 'i-sm') : ic('chat', 'i-sm')} ${esc(C.personLabel(p))}</button>`).join('')
-            : '<span class="hint" style="margin:0">Niemand gefunden</span>';
+            : `<span class="hint" style="margin:0">${searching ? 'Suche …' : 'Niemand gefunden'}</span>`;
+        };
+        // Namenssuche auf dem Server (ab 2 Zeichen, kurz verzögert)
+        const search = () => {
+          clearTimeout(timer);
+          const q = input.value.trim(), n = ++seq;
+          if (q.length < 2 || q.includes('@')) { found = []; searching = false; drawPeople(); return; }
+          searching = true; drawPeople();
+          timer = setTimeout(() => C.searchPeople(q).then((list) => {
+            if (n !== seq || !sh.isConnected) return;
+            found = list; remember(list); searching = false; drawPeople();
+          }), 250);
         };
         // Name statt E-Mail eingetippt und genau eine Person passt → deren E-Mail
         const resolve = (t) => {
           t = t.trim();
-          if (inc || !t || t.includes('@')) return t;
+          if (!t || t.includes('@')) return t;
           const q = t.toLowerCase();
-          const hits = people.filter((p) => p.name.toLowerCase().includes(q) || p.email.toLowerCase().includes(q));
+          const hits = pool().filter((p) => matches(p, q));
           const exact = hits.filter((p) => p.name.toLowerCase() === q);
           return (exact.length === 1 ? exact[0] : hits.length === 1 ? hits[0] : { email: t }).email;
         };
@@ -431,7 +446,7 @@
         });
         sh.querySelector('[data-add]').onclick = () => { addEmail(); input.focus(); };
         input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && f.mode === 'group') { e.preventDefault(); addEmail(); } });
-        input.addEventListener('input', drawPeople);
+        input.addEventListener('input', search);
         sh.querySelector('[data-picked]').addEventListener('click', (e) => {
           const b = e.target.closest('[data-rm]'); if (!b) return;
           f.emails = f.emails.filter((x) => x !== b.dataset.rm); draw();
@@ -439,7 +454,7 @@
         sh.querySelector('[data-friends]').addEventListener('click', (e) => {
           const b = e.target.closest('[data-friend]'); if (!b) return;
           if (f.mode === 'direct') { startDirect(b.dataset.friend); return; }
-          f.emails.push(b.dataset.friend); input.value = ''; draw();
+          f.emails.push(b.dataset.friend); input.value = ''; found = []; draw();
         });
         sh.querySelector('[data-form]').onsubmit = async (e) => {
           e.preventDefault();
@@ -452,8 +467,6 @@
           try { done(await C.startGroup(name, f.emails)); } catch (err) { show(C.err(err)); busy(false); }
         };
         draw();
-        if (!inc) C.loadPeople().then((list) => { if (!sh.isConnected) return; people = list; all = true; draw(); },
-          () => { if (!sh.isConnected || C.people) return; people = known(); all = false; draw(); });
       },
     });
   };
@@ -464,7 +477,7 @@
     if (!chat) return;
     const members = (C.members[chatId] || []).slice().sort((a, b) => (b.user_id === me()) - (a.user_id === me()) || C.nameOf(chatId, a.user_id).localeCompare(C.nameOf(chatId, b.user_id), 'de'));
     const inChat = new Set(members.map((m) => (m.email || '').toLowerCase()));
-    const friends = PL.state.settings.incognito ? [] : C.friends().filter((e) => !inChat.has(e.toLowerCase()));
+    const friends = C.friends().filter((e) => !inChat.has(e.toLowerCase()));
     const other = C.otherOf(chat);
     const html = `
       ${PL.sheetHead(esc(C.title(chat)), chat.isGroup ? `Gruppe · ${members.length} Mitglieder` : 'Einzelchat')}

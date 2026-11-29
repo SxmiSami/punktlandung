@@ -373,20 +373,28 @@
     return Array.from(seen.values()).sort();
   };
 
-  /* Alle Leute mit Konto: [{ email, name }] – mit Namen zuerst, dann nach Name/E-Mail.
-     Fehlt pl_chat_people (chat.sql noch nicht neu ausgeführt), bleiben es die Bekannten. */
-  C.people = null;
-  C.loadPeople = async function () {
-    if (!me()) return C.people || [];
-    const { data, error } = await db().rpc('pl_chat_people');
-    if (error) throw error;
+  /* Leute, mit denen man schon einen Chat hat: [{ email, name }] – mit Namen zuerst, dann nach Name/E-Mail */
+  C.chatPartners = function () {
+    const seen = new Map();
     const mine = ((S().user || {}).email || '').toLowerCase();
+    Object.values(C.members).forEach((list) => list.forEach((m) => {
+      if (!m.email || m.email.toLowerCase() === mine) return;
+      const k = m.email.toLowerCase(), name = (m.name || '').trim();
+      if (!seen.has(k) || (name && !seen.get(k).name)) seen.set(k, { email: m.email, name });
+    }));
     const label = (p) => (p.name || p.email).toLowerCase();
-    C.people = (data || [])
+    return Array.from(seen.values()).sort((a, b) => (!a.name - !b.name) || label(a).localeCompare(label(b), 'de'));
+  };
+  /* Namenssuche für „Neuer Chat“: nur Leute mit ausgeschaltetem Inkognito-Modus (filtert pl_chat_search).
+     Fehlt die Funktion (chat.sql noch nicht neu ausgeführt), gibt es einfach keine Treffer. */
+  C.searchPeople = async function (q) {
+    if (!me()) return [];
+    const { data, error } = await db().rpc('pl_chat_search', { q });
+    if (error) return [];
+    const mine = ((S().user || {}).email || '').toLowerCase();
+    return (data || [])
       .filter((p) => p.email && p.email.toLowerCase() !== mine)
-      .map((p) => ({ email: p.email, name: (p.name || '').trim() }))
-      .sort((a, b) => (!a.name - !b.name) || label(a).localeCompare(label(b), 'de'));
-    return C.people;
+      .map((p) => ({ email: p.email, name: (p.name || '').trim() }));
   };
   C.personLabel = (p) => p.name || p.email;
 

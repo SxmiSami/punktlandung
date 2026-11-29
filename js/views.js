@@ -725,8 +725,8 @@
           <div class="opt-row"><div><div class="t">Aktuelles Halbjahr</div><div class="d">Neue Noten landen standardmäßig hier</div></div>${seg('currentSem', s.semesters.map((n, i) => [i, esc(n)]))}</div>
         </section>
         <section class="card">
-          <div class="opt-row"><div><div class="t">Inkognito-Modus</div><div class="d">Beim Erstellen von Chats keine Namen anzeigen – Leute nur mit ihrer vollständigen E-Mail-Adresse hinzufügen</div></div>
-            <label class="switch"><input type="checkbox" data-setting="incognito" ${s.incognito ? 'checked' : ''}><span></span></label></div>
+          <div class="opt-row"><div><div class="t">Inkognito-Modus</div><div class="d">Andere finden dich beim Erstellen eines Chats nicht über deinen Namen, nur mit deiner vollständigen E-Mail-Adresse. Ausschalten, damit man dich per Namen findet.</div></div>
+            <label class="switch"><input type="checkbox" data-setting="chatIncognito" ${s.chatIncognito !== false ? 'checked' : ''}><span></span></label></div>
         </section>`;
       case 'abitur': return `<section class="card">
           <div class="card-head"><div><h2 class="card-title">Rechenregeln</h2><div class="card-sub">Standard: Regeln wie in NRW (4 Prüfungen, LK doppelt)</div></div></div>

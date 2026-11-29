@@ -250,30 +250,43 @@ as $$
   where m.user_id = auth.uid();
 $$;
 
--- Alle Leute mit Konto (für „Neuer Chat“): E-Mail und Name aus den Einstellungen.
--- Wer den Inkognito-Modus an hat, steht nicht in der Liste (nur per vollständiger E-Mail erreichbar).
-create or replace function public.pl_chat_people()
+-- Die frühere Liste aller Konten gibt es nicht mehr.
+drop function if exists public.pl_chat_people();
+
+-- Namenssuche für „Neuer Chat“ (ab 2 Zeichen, höchstens 8 Treffer): E-Mail und Name aus den Einstellungen.
+-- Gefunden wird nur, wer den Inkognito-Modus ausgeschaltet hat (settings.chatIncognito = false).
+-- Ohne diese Einstellung ist man inkognito und nur per vollständiger E-Mail erreichbar.
+create or replace function public.pl_chat_search(q text)
 returns table (email text, name text)
 language plpgsql stable security definer set search_path = ''
 as $$
+declare
+  t text := lower(trim(coalesce(q, '')));
 begin
   if auth.uid() is null then raise exception 'pl_not_signed_in'; end if;
+  if char_length(t) < 2 then return; end if;
+  t := replace(replace(replace(t, '\', '\\'), '%', '\%'), '_', '\_');
   return query
-    select u.email::text,
-      left(trim(coalesce(
-        nullif(trim(d.data->'settings'->>'name'), ''),
-        (select m.name from public.chat_members m where m.user_id = u.id and m.name <> '' limit 1),
-        ''
-      )), 40)
-    from auth.users u
-    left join public.user_data d on d.user_id = u.id
-    where u.id <> auth.uid() and coalesce(u.email, '') <> ''
-      and coalesce(d.data->'settings'->>'incognito', 'false') <> 'true';
+    select x.e, x.n from (
+      select u.email::text as e,
+        left(trim(coalesce(
+          nullif(trim(d.data->'settings'->>'name'), ''),
+          (select m.name from public.chat_members m where m.user_id = u.id and m.name <> '' limit 1),
+          ''
+        )), 40) as n
+      from auth.users u
+      join public.user_data d on d.user_id = u.id
+      where u.id <> auth.uid() and coalesce(u.email, '') <> ''
+        and d.data->'settings'->>'chatIncognito' = 'false'
+    ) x
+    where lower(x.n) like '%' || t || '%' or lower(x.e) like '%' || t || '%'
+    order by (x.n = ''), lower(coalesce(nullif(x.n, ''), x.e))
+    limit 8;
 end;
 $$;
 
-revoke all on function public.pl_chat_people() from public, anon;
-grant execute on function public.pl_chat_people() to authenticated;
+revoke all on function public.pl_chat_search(text) from public, anon;
+grant execute on function public.pl_chat_search(text) to authenticated;
 
 revoke all on function public.pl_chat_member(uuid) from public, anon;
 revoke all on function public.pl_chat_direct(text, text) from public, anon;

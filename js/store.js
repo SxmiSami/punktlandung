@@ -21,7 +21,7 @@
     prognosis: true,        // fehlende Noten hochrechnen
     periods: PL.DEFAULT_PERIODS.map((p) => Object.assign({}, p)),
     abWeeks: false,         // A/B-Wochen im Stundenplan
-    incognito: false,       // Chat: keine Namensliste, Leute nur per vollständiger E-Mail hinzufügen
+    chatIncognito: true,    // Chat: andere finden einen nicht per Namen, nur per vollständiger E-Mail (Standard für alle Konten)
     abRef: null,            // Montag (ISO) einer A-Woche
     ttDesign: 'a',          // Stundenplan: a = Fachfarben, b = grau mit Farbstreifen (Untis-Änderungen fallen auf)
     noteMode: 'both',       // Lernzettel: both | cloud | local
@@ -53,6 +53,7 @@
     if (!s || typeof s !== 'object') return base;
     const out = Object.assign(base, s);
     out.settings = Object.assign(PL.defaultSettings(), s.settings || {});
+    delete out.settings.incognito; // alte Einstellung – ersetzt durch chatIncognito (Standard an)
     out.subjects = Array.isArray(s.subjects) ? s.subjects : [];
     out.grades = Array.isArray(s.grades) ? s.grades : [];
     out.events = Array.isArray(s.events) ? s.events : [];
