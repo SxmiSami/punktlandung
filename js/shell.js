@@ -1,43 +1,51 @@
-/* Grundgerüst: Seitenleiste, Kopfzeile, Tab-Leiste, Suche und „Was möchtest du eintragen?“
-   - iPhone: schwebende Tab-Leiste mit Namen, + rechts daneben (schrumpft beim Scrollen)
-   - iPad hochkant: schmale Icon-Leiste, lässt sich als Seitenleiste darüber aufklappen
-   - Computer: Seitenleiste (einklappbar) und schwebender Inhaltsbereich mit Kopfzeile */
+/* Grundgerüst: drei Gerüste, Suche und „Was möchtest du eintragen?“ (Design ab 0.17, DESIGN.md)
+   - iPhone (f-phone): großer Titel, Tab-Leiste unten mit fünf Bereichen, kompakter Titel beim Scrollen
+   - iPad (f-pad): dieselben fünf Bereiche als Leiste oben, Seitenleiste ausklappbar
+     (quer neben dem Inhalt, hoch als Schublade)
+   - Computer (f-desk, ab 900 px quer): Seitenleiste links
+   Das Plus steht überall rechts im Seitenkopf und passt sich der Seite an. */
 (function () {
   const esc = PL.esc, ic = PL.icon;
   const root = document.documentElement;
   const SB_KEY = 'punktlandung:sidebar';
   const SUBJ_KEY = 'punktlandung:sb-subjects';
-  const mqDesk = window.matchMedia('(min-width: 768px) and (min-height: 501px)');
   const isMac = root.classList.contains('mac');
   const keyName = isMac ? '⌘' : 'Strg';
-
-  PL.isDesk = () => mqDesk.matches;
-  /* Was scrollt? Am Computer der Inhaltsbereich, sonst die Seite */
-  PL.scroller = () => {
-    const panel = document.getElementById('panel');
-    return PL.isDesk() && panel && !root.classList.contains('no-tabbar') ? panel : (document.scrollingElement || document.documentElement);
-  };
-
-  /* ---------- Breite der Seitenleiste ---------- */
+  const PAD_KEY = 'punktlandung:pad-sb';
   const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* egal */ } };
+
+  /* ---------- Gerüst wählen ---------- */
+  const isPad = root.dataset.device === 'ipad';
+  const landscape = () => window.innerWidth > window.innerHeight;
+  const frameOf = () => (isPad ? 'pad' : window.innerWidth >= 900 && landscape() ? 'desk' : 'phone');
+  let frame = frameOf();
+  PL.frame = () => frame;
+  PL.isDesk = () => frame !== 'phone';
+  PL.scroller = () => document.scrollingElement || document.documentElement;
   function applyLayout() {
-    const w = window.innerWidth;
-    const rail = w >= 768 && (w < 1100 || get(SB_KEY) === 'rail');
-    root.classList.toggle('rail', rail);
-    if (!rail) root.classList.remove('sb-open');
+    frame = frameOf();
+    ['phone', 'pad', 'desk'].forEach((f) => root.classList.toggle('f-' + f, f === frame));
+    // iPad quer: Seitenleiste bleibt, wie man sie verlassen hat; hoch ist sie eine Schublade und startet zu
+    if (frame === 'pad') root.classList.toggle('sb-on', landscape() ? get(PAD_KEY) === 'on' : root.classList.contains('sb-on') && !wasLand);
+    else root.classList.remove('sb-on');
+    wasLand = landscape();
+    const side = document.getElementById('sidebar');
+    if (side) side.inert = frame === 'pad' && !root.classList.contains('sb-on');
   }
+  let wasLand = landscape();
   applyLayout();
-  window.addEventListener('resize', applyLayout);
+  let lastFrame = frame;
+  window.addEventListener('resize', () => { applyLayout(); if (frame !== lastFrame) { lastFrame = frame; if (PL.render) PL.render(); } });
 
   /* ---------- Seiten ---------- */
   const GROUPS = [
-    { items: ['', 'neu'] },
-    { label: 'Schule', items: ['faecher', 'plan', 'aufgaben', 'abitur'] },
-    { label: 'Austausch', items: ['dateien', 'chat'] },
+    { items: ['', 'faecher', 'abitur', 'plan', 'aufgaben'] },
+    { label: 'Mehr', items: ['dateien', 'chat', 'neu'] },
   ];
+  const SUB = { abitur: true };   // Unterpunkt ohne Symbol (Abitur gehört zu Noten)
   /* Farben der Symbole im „Mehr“-Fenster (wie in den iOS-Einstellungen) */
-  const TINT = { '': '#FF5B1F', neu: '#EF4444', faecher: '#6366F1', plan: '#3B82F6', aufgaben: '#22C55E', dateien: '#0EA5E9', chat: '#10B981', abitur: '#8B5CF6', einstellungen: '#64748B' };
+  const TINT = { neu: '#EF4444', faecher: '#6366F1', plan: '#3B82F6', aufgaben: '#22C55E', dateien: '#0EA5E9', chat: '#10B981', abitur: '#8B5CF6', einstellungen: '#64748B' };
   const navItems = () => PL.NAV.filter((n) => n.id !== 'chat' || (PL.chat && PL.chat.available()));
   const counts = () => ({
     aufgaben: PL.state.tasks.filter((t) => !t.done).length,
@@ -52,14 +60,14 @@
     const by = {};
     navItems().forEach((n) => { by[n.id] = n; });
     const c = counts();
-    const count = (id) => (id === 'aufgaben' && c.aufgaben ? `<span class="count">${c.aufgaben}</span>`
-      : (id === 'chat' || id === 'neu') && c[id] ? `<span class="count badge">${fmtN(c[id])}</span>` : '');
-    const link = (n) => `<a class="side-link ${active === n.id && r.name !== 'fach' ? 'active' : ''}" href="#/${n.id}" title="${esc(n.label)}" ${active === n.id ? 'aria-current="page"' : ''}>${ic(n.icon)}<span class="lbl">${esc(n.label)}</span>${count(n.id)}</a>`;
+    // Zähler in der Seitenleiste neutral, nicht als blaues Badge
+    const count = (id) => ((id === 'aufgaben' || id === 'chat' || id === 'neu') && c[id] ? `<span class="count">${fmtN(c[id])}</span>` : '');
+    const link = (n) => `<a class="side-link ${SUB[n.id] ? 'sub' : ''} ${active === n.id ? 'active' : ''}" href="#/${n.id}" title="${esc(n.label)}" ${active === n.id ? 'aria-current="page"' : ''}>${SUB[n.id] ? '' : ic(n.icon)}<span class="lbl">${esc(n.label)}</span>${count(n.id)}</a>`;
     let h = '';
     GROUPS.forEach((g) => {
       const items = g.items.map((id) => by[id]).filter(Boolean);
       if (!items.length) return;
-      if (g.label) h += `<div class="sb-label"><span>${g.label}</span></div><span class="sb-sep"></span>`;
+      if (g.label) h += `<div class="sb-label"><span>${g.label}</span></div>`;
       h += items.map(link).join('');
     });
     const subs = PL.sortedSubjects();
@@ -80,11 +88,11 @@
     const s = PL.state.settings;
     let h = '';
     if (s.demo) {
-      h += `<div class="side-demo"><b>${ic('sparkle')} Beispieldaten</b><span>Du probierst die App gerade mit erfundenen Noten aus.</span>
+      h += `<div class="side-demo"><b>${ic('info')} Beispieldaten</b><span>Du probierst die App gerade mit erfundenen Noten aus.</span>
         <button class="btn btn-sm btn-block" data-action="demo-exit">Eigene Daten anlegen</button></div>`;
     }
     if (PL.whatsNewSheet) {
-      h += `<button class="side-news" data-action="whats-new" title="Was ist neu"><span class="ico">${ic('sparkle')}</span><span class="txt"><b>Was ist neu</b><small>Version ${esc(PL.VERSION)}</small></span></button>`;
+      h += `<button class="side-news" data-action="whats-new" title="Was ist neu"><span class="ico">${ic('sparkle')}</span><span class="txt"><b>Was ist neu</b><small>${esc(PL.VERSION)}</small></span></button>`;
     }
     const nm = (s.name || '').trim();
     const mail = PL.sync.user ? (PL.sync.user.email || '') : '';
@@ -126,17 +134,32 @@
   }
 
   /* ---------- Tab-Leiste (iPhone) ---------- */
+  const tabActive = (r) => (r.name === 'abitur' ? 'faecher' : activeOf(r));
   function tabbarHtml(r) {
-    const active = activeOf(r);
+    const active = tabActive(r);
     const c = counts();
     const nav = navItems();
     const tabs = nav.filter((n) => !n.noTab).slice(0, 4);
     const inMenu = !tabs.some((n) => n.id === active);
     // Neuigkeiten haben unten keinen eigenen Reiter: ihr Zähler hängt an „Übersicht“
-    const badge = (id) => { const v = id === 'aufgaben' ? c.aufgaben : id === 'chat' ? c.chat : id === '' ? c.neu : 0; return v ? `<i class="tab-badge">${fmtN(v)}</i>` : ''; };
+    const badge = (id) => { const v = id === 'aufgaben' ? c.aufgaben : id === 'chat' ? c.chat : 0; return v ? `<i class="tab-badge">${fmtN(v)}</i>` : ''; };
     const tab = (n) => `<a class="tab ${active === n.id ? 'active' : ''}" href="#/${n.id}" aria-label="${esc(n.label)}" ${active === n.id ? 'aria-current="page"' : ''}>${ic(n.icon)}<span>${esc(n.tab || n.label)}</span>${badge(n.id)}</a>`;
     return tabs.map(tab).join('')
-      + `<button class="tab ${inMenu ? 'active' : ''}" data-action="nav-menu" aria-label="Weitere Seiten">${ic('menu')}<span>Mehr</span>${c.chat ? `<i class="tab-badge">${fmtN(c.chat)}</i>` : ''}</button>`;
+      + `<button class="tab ${inMenu ? 'active' : ''}" data-action="nav-menu" aria-label="Weitere Seiten">${ic('dots')}<span>Mehr</span>${c.chat ? `<i class="tab-badge">${fmtN(c.chat)}</i>` : ''}</button>`;
+  }
+
+  /* ---------- Leiste oben (iPad): dieselben fünf Bereiche als Text ---------- */
+  function padbarHtml(r) {
+    const active = tabActive(r);
+    const c = counts();
+    const tabs = navItems().filter((n) => !n.noTab).slice(0, 4);
+    const inMenu = !tabs.some((n) => n.id === active);
+    const badge = (v) => (v ? `<i class="tab-badge">${fmtN(v)}</i>` : '');
+    const tab = (n) => `<a class="ptab ${active === n.id ? 'active' : ''}" href="#/${n.id}" ${active === n.id ? 'aria-current="page"' : ''}>${esc(n.tab || n.label)}${badge(n.id === 'aufgaben' ? c.aufgaben : 0)}</a>`;
+    const on = root.classList.contains('sb-on');
+    return `<button class="icon-btn sbbtn" data-action="sidebar-toggle" aria-label="${on ? 'Seitenleiste ausblenden' : 'Seitenleiste einblenden'}" aria-expanded="${on}">${ic('sidebar')}</button>
+      <nav class="ptabs" aria-label="Bereiche">${tabs.map(tab).join('')}<button class="ptab ${inMenu ? 'active' : ''}" data-action="nav-menu">Mehr${badge(c.chat + c.neu)}</button></nav>
+      <span class="ptitle" aria-hidden="true"></span>`;
   }
 
   /* Plus-Knopf passt sich der Seite an */
@@ -168,37 +191,55 @@
     const tb = document.getElementById('tabbar');
     tb.style.display = hidden ? 'none' : '';
     tb.innerHTML = tabbarHtml(r);
+    const pb = document.getElementById('padbar');
+    if (pb) pb.innerHTML = frame === 'pad' ? padbarHtml(r) : '';
     const fab = document.getElementById('fab');
     const [act, label] = fabFor(r);
     fab.dataset.action = act;
     fab.setAttribute('aria-label', label);
     fab.title = label;
     fab.hidden = hidden || r.name === 'einstellungen' || r.name === 'neu' || (r.name === 'chat' && (!!r.arg || !PL.sync.user));
+    // Plus rechts im Seitenkopf (ersetzt den schwebenden Knopf)
+    const ha = document.querySelector('#main .page-head .head-actions');
+    if (ha) {
+      const old = ha.querySelector('.head-plus');
+      if (old) old.remove();
+      if (!fab.hidden) ha.insertAdjacentHTML('beforeend', `<button class="icon-btn pri head-plus" data-action="${act}" aria-label="${esc(label)}" title="${esc(label)}">${ic('plus')}</button>`);
+    }
+    applyLayout();
+    bindTitle();
   };
+
+  /* Kompakter Titel beim Scrollen (iPhone) bzw. in der Leiste oben (iPad mit Seitenleiste) */
+  let io = null;
+  function bindTitle() {
+    if (io) io.disconnect();
+    const h = document.querySelector('#main .page-title');
+    const cbar = document.getElementById('cbar');
+    const pt = document.querySelector('#padbar .ptitle');
+    const txt = h ? h.textContent.trim() : '';
+    if (cbar) { cbar.textContent = txt; cbar.classList.remove('on'); }
+    if (pt) pt.textContent = txt;
+    root.classList.remove('title-off');
+    if (!h || !('IntersectionObserver' in window)) return;
+    const top = frame === 'pad' ? (document.getElementById('padbar').offsetHeight || 64) : 44;
+    io = new IntersectionObserver(([en]) => {
+      const off = !en.isIntersecting && en.boundingClientRect.top < top;
+      if (cbar) cbar.classList.toggle('on', off && frame === 'phone');
+      root.classList.toggle('title-off', off);
+    }, { rootMargin: `-${top}px 0px 0px 0px` });
+    io.observe(h);
+  }
   PL.shell.routeChanged = function () {
-    root.classList.remove('sb-open');
+    if (frame === 'pad' && !landscape()) closeDrawer();
     const dock = document.getElementById('dock');
     if (dock) dock.classList.remove('min');
     lastY = 0;
   };
 
-  /* Kopfzeile bekommt beim Scrollen eine feine Linie */
-  const panel = document.getElementById('panel');
-  panel.addEventListener('scroll', () => {
-    const top = document.getElementById('topbar');
-    if (top) top.classList.toggle('scrolled', panel.scrollTop > 4);
-  }, { passive: true });
-  /* iPhone: Tab-Leiste schrumpft beim Runterscrollen, beim Hochscrollen wieder groß */
+  /* Leiste oben (iPad) bekommt erst Fläche und Haarlinie, wenn Inhalt darunter liegt */
   let lastY = 0;
-  window.addEventListener('scroll', () => {
-    if (PL.isDesk()) return;
-    const y = window.scrollY;
-    const dock = document.getElementById('dock');
-    if (!dock) return;
-    if (y > lastY + 8 && y > 120) dock.classList.add('min');
-    else if (y < lastY - 8 || y < 60) dock.classList.remove('min');
-    lastY = y;
-  }, { passive: true });
+  window.addEventListener('scroll', () => { root.classList.toggle('scrolled', window.scrollY > 2); }, { passive: true });
 
   /* ---------- „Mehr“ (iPhone) ---------- */
   function menuSheet() {
@@ -228,9 +269,9 @@
   PL.chooserSheet = function () {
     if (!PL.state.subjects.length) { PL.startSetup(); return; }
     PL.openSheet(`${PL.sheetHead('Was möchtest du eintragen?')}
-      <div class="choose">${CHOICES.map((x) => `<button type="button" class="ch-row" style="--c:${x.c}" data-action="${x.act}">
-        <span class="ch-ic">${ic(x.icon)}</span>
-        <span class="ch-txt"><b>${x.t}${x.key ? `<code>${x.key}</code>` : ''}</b><span>${x.d}</span></span>${ic('chevron-right', 'i-sm')}</button>`).join('')}</div>`);
+      <div class="lst">${CHOICES.map((x) => `<button type="button" class="lrow link" data-action="${x.act}">
+        <span class="ico-tile">${ic(x.icon)}</span><span class="t"><b>${x.t}</b><span>${x.d}</span></span>
+        <span style="display:flex;align-items:center;gap:8px">${x.key ? `<kbd class="fine-only">${x.key}</kbd>` : ''}${ic('chevron-right', 'chev')}</span></button>`).join('')}</div>`);
   };
 
   /* ---------- Suche (Strg K) ---------- */
@@ -253,7 +294,7 @@
     }
     if (PL.chat && PL.chat.available() && PL.sync.user) act('Neuer Chat', 'chat', () => PL.newChatSheet(), { sheet: true });
     act(root.dataset.theme === 'dark' ? 'Helles Design' : 'Dunkles Design', root.dataset.theme === 'dark' ? 'sun' : 'moon', () => toggleTheme(), { k: 'theme darkmode hell dunkel' });
-    if (PL.isDesk()) act('Seitenleiste ein- oder ausklappen', 'sidebar', () => toggleSidebar());
+    if (frame === 'pad') act('Seitenleiste ein- oder ausblenden', 'sidebar', () => toggleSidebar());
     act('Backup exportieren', 'download', () => PL.runAction('export'));
     if (PL.whatsNewSheet) act('Was ist neu', 'sparkle', () => PL.whatsNewSheet(null, true), { sheet: true, k: 'update version' });
     PL.sortedSubjects().forEach((s) => {
@@ -348,18 +389,35 @@
     s.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
     PL.save();
   }
-  function toggleSidebar() {
-    if (window.innerWidth < 1100) { root.classList.toggle('sb-open'); return; }
-    set(SB_KEY, root.classList.contains('rail') ? 'full' : 'rail');
+  /* iPad: quer schiebt die Seitenleiste den Inhalt (Zustand bleibt), hoch liegt sie als Schublade darüber */
+  function toggleSidebar(force) {
+    if (frame !== 'pad') return;
+    const on = force != null ? force : !root.classList.contains('sb-on');
+    if (landscape()) set(PAD_KEY, on ? 'on' : 'off');
+    // Quer: Inhalt und Leiste springen an den neuen Platz und gleiten per transform dorthin (FLIP, kein Layout pro Bild)
+    const mainEl = document.getElementById('main'), main = mainEl && (mainEl.firstElementChild || mainEl), bar = document.getElementById('padbar');
+    const x0 = main ? main.getBoundingClientRect().left : 0, b0 = bar ? bar.getBoundingClientRect().left : 0;
+    root.classList.toggle('sb-on', on);
     applyLayout();
+    if (landscape() && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const spring = { duration: on ? 460 : 340, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' };
+      if (main) { const dx = x0 - main.getBoundingClientRect().left; if (dx) main.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], spring); }
+      if (bar) { const dx = b0 - bar.getBoundingClientRect().left; if (dx) bar.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], spring); }
+    }
+    document.querySelectorAll('[data-action="sidebar-toggle"]').forEach((b) => {
+      b.setAttribute('aria-expanded', String(on));
+      b.setAttribute('aria-label', on ? 'Seitenleiste ausblenden' : 'Seitenleiste einblenden');
+    });
+    if (on && !landscape()) { const cur = document.querySelector('#sidebar .side-link.active') || document.querySelector('#sidebar .side-link'); if (cur) cur.focus({ preventScroll: true }); }
   }
+  function closeDrawer() { if (root.classList.contains('sb-on') && !landscape()) { root.classList.remove('sb-on'); applyLayout(); } }
   PL.extraActions = Object.assign(PL.extraActions || {}, {
     'nav-menu': () => menuSheet(),
     'new-entry': () => PL.chooserSheet(),
     'search': () => PL.searchSheet(),
     'theme-toggle': () => toggleTheme(),
     'sidebar-toggle': () => toggleSidebar(),
-    'sidebar-close': () => root.classList.remove('sb-open'),
+    'sidebar-close': () => closeDrawer(),
     'sb-subjects': () => { set(SUBJ_KEY, get(SUBJ_KEY) === 'closed' ? 'open' : 'closed'); PL.render(); },
     'demo-exit': () => PL.confirmSheet('Eigene Daten anlegen?', 'Die Beispieldaten werden gelöscht. Danach wählst du deine eigenen Fächer.', 'Beispieldaten löschen', () => {
       const fresh = PL.emptyState();
@@ -376,7 +434,7 @@
   document.addEventListener('keydown', (e) => {
     const mod = e.metaKey || e.ctrlKey;
     if (e.key === 'Escape') {
-      if (root.classList.contains('sb-open')) { root.classList.remove('sb-open'); return; }
+      if (frame === 'pad' && !landscape() && root.classList.contains('sb-on')) { closeDrawer(); return; }
       PL.closeSheet();
       return;
     }

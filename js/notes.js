@@ -210,7 +210,7 @@
     const chips = tab === 'shared' ? chip('all', 'Alle') + chip('exam', 'Zu Klausuren')
       : chip('all', 'Alle') + chip('exam', 'Zu Klausuren') + (PL.sync.user ? chip('public', 'Geteilt') : '');
     return `<div class="page view">
-      <header class="page-head"><div><div class="eyebrow">${notes.length} Datei${notes.length === 1 ? '' : 'en'}${shared.length ? ` · ${shared.length} von anderen` : ''}</div><h1 class="page-title">Dateien</h1>
+      <header class="page-head"><div><h1 class="page-title">Dateien</h1><div class="eyebrow">${notes.length} Datei${notes.length === 1 ? '' : 'en'}${shared.length ? ` · ${shared.length} von anderen` : ''}</div>
         <p class="page-sub hide-mobile">Fotos, PDFs und andere Dateien – nach Fach sortiert, auf Wunsch online und mit anderen geteilt.</p></div>
         <div class="head-actions"><span class="files-pill">${PL.storagePill()}</span><button class="btn btn-primary hide-mobile files-head-btn" data-action="add-note">${ic('upload', 'i-sm')} Hochladen</button></div></header>
       <div class="files-layout">

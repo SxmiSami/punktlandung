@@ -269,7 +269,7 @@
       : `<div class="empty"><b>${f === 'all' ? 'Noch nichts Neues' : 'Hier ist nichts'}</b>${f === 'all' ? 'Sobald in Untis etwas dazukommt, steht es hier.' : 'Probier einen anderen Filter.'}</div>`;
     const when = U && U.lastFetch && U.lastFetch();
     return `<div class="page view">
-      <header class="page-head"><div><div class="eyebrow">${unread ? `${unread} neu` : 'Alles gelesen'}${when ? ` · Stand ${esc(when)}` : ''}</div><h1 class="page-title">Neuigkeiten</h1></div>
+      <header class="page-head"><div><h1 class="page-title">Neuigkeiten</h1><div class="eyebrow">${unread ? `${unread} neu` : 'Alles gelesen'}${when ? ` · Stand ${esc(when)}` : ''}</div></div>
         <div class="head-actions">
           ${connected ? `<button class="icon-btn" data-action="feed-refresh" aria-label="Aktualisieren" title="Aktualisieren">${ic('refresh')}</button>` : ''}
           ${unread ? `<button class="btn btn-sm" data-action="feed-read-all">${ic('check', 'i-sm')} <span class="hide-mobile">Alle gelesen</span></button>` : ''}

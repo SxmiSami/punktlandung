@@ -30,9 +30,7 @@
         <div><b>${esc(it.title)}</b><span>${esc(it.text)}</span>${it.link ? `<a href="${esc(it.link[1])}" target="_blank" rel="noopener noreferrer">${esc(it.link[0])} ${ic('chevron-right', 'i-sm')}</a>` : ''}</div>
       </div>`;
     PL.openSheet(`
-      <div class="wn-hero"><span class="wn-badge">${ic('sparkle')}</span>
-        <div><div class="eyebrow">${all ? 'Letzte Updates' : 'Update'}</div><h2 class="sheet-title">${all || multi ? 'Was ist neu' : `Neu in Version ${esc(entries[0].v)}`}</h2></div>
-        <button class="icon-btn" data-action="close-sheet" aria-label="Schließen">${ic('x')}</button></div>
+      ${PL.sheetHead(all || multi ? 'Was ist neu' : `Neu in Version ${esc(entries[0].v)}`, all ? 'Letzte Updates' : '')}
       ${entries.map((e) => `${multi ? `<div class="sec-title">Version ${esc(e.v)}</div>` : ''}<div class="wn-list">${e.items.map(item).join('')}</div>`).join('')}
       <div class="sheet-foot"><button type="button" class="btn btn-primary" data-action="close-sheet">Alles klar</button></div>`);
   };

@@ -67,7 +67,12 @@
     return out;
   }
 
+  /* Testmodus ?frisch (Geräte-Vorschau, Test am Handy): startet leer, also im Onboarding,
+     und speichert nichts – die echten Daten im Browser bleiben unberührt */
+  PL.FRESH = new URLSearchParams(location.search).has('frisch');
+
   function load() {
+    if (PL.FRESH) return PL.emptyState();
     try {
       const raw = localStorage.getItem(KEY);
       return normalize(raw ? JSON.parse(raw) : null);
@@ -81,7 +86,7 @@
 
   /* opts.fromRemote = Änderung kam aus der Cloud (nicht erneut hochladen) */
   PL.save = function (opts) {
-    try { localStorage.setItem(KEY, JSON.stringify(PL.state)); } catch (e) { /* Speicher voll / privat */ }
+    if (!PL.FRESH) { try { localStorage.setItem(KEY, JSON.stringify(PL.state)); } catch (e) { /* Speicher voll / privat */ } }
     listeners.forEach((fn) => fn(opts || {}));
   };
   PL.onChange = (fn) => listeners.push(fn);

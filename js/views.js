@@ -7,7 +7,7 @@
   PL.NAV = [
     { id: '', label: 'Übersicht', icon: 'home' },
     { id: 'neu', label: 'Neuigkeiten', icon: 'bell', noTab: true },
-    { id: 'faecher', label: 'Fächer', icon: 'layers' },
+    { id: 'faecher', label: 'Noten', icon: 'bars' },
     { id: 'plan', label: 'Kalender', icon: 'calendar' },
     { id: 'aufgaben', label: 'Aufgaben', icon: 'tasks' },
     { id: 'dateien', label: 'Dateien', icon: 'file' },
@@ -17,13 +17,13 @@
 
   const semPill = () => `<button class="hero-pill sem-switch" data-action="cycle-sem" title="Aktuelles Halbjahr wechseln">${esc(PL.semName(st().settings.currentSem))} ${ic('chevron-down', 'i-sm')}</button>`;
 
-  function pageHead(eyebrow, title, actions = '') {
-    return `<header class="page-head"><div><div class="eyebrow">${eyebrow}</div><h1 class="page-title">${title}</h1></div><div class="head-actions">${actions}</div></header>`;
+  function pageHead(sub, title, actions = '') {
+    return `<header class="page-head"><div><h1 class="page-title">${title}</h1>${sub ? `<div class="eyebrow">${sub}</div>` : ''}</div><div class="head-actions">${actions}</div></header>`;
   }
   PL.pageHead = pageHead;
   // Am Handy: Glocke und Einstellungen im Seitenkopf (am Computer stehen sie in der Kopfzeile bzw. Seitenleiste)
   const settingsBtnHtml = () => `<a class="icon-btn hide-desk" href="#/einstellungen" aria-label="Einstellungen">${ic('settings')}${PL.syncDot()}</a>`;
-  const bellHtml = () => (PL.feedBell ? PL.feedBell().replace('class="icon-btn"', 'class="icon-btn hide-desk"') : '');
+  const bellHtml = () => (PL.feedBell ? PL.feedBell().replace('class="icon-btn"', 'class="icon-btn hide-pc"') : '');
 
   /* Punkte, die man für eine Abinote braucht (KMK-Tabelle) */
   PL.pointsForNote = (note) => Math.max(300, Math.min(900, 1020 - 18 * (Math.round(note * 10) + 1) + 1));
@@ -281,7 +281,64 @@
     </section>`;
   }
 
+  /* Letzte Noten: Fach, Art und Datum, Punkte rechtsbündig */
+  function recentGroup() {
+    const recent = st().grades.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 4);
+    const row = (g) => {
+      const sub = PL.subject(g.subjectId);
+      const title = g.title || (g.cat === 'K' ? 'Klausur' : 'Sonstige Mitarbeit');
+      return `<button class="lrow link" data-action="open-grade" data-id="${g.id}">${sub ? `<span class="subj-code" style="--c:${sub.color}">${esc(sub.short)}</span>` : '<span class="ico-tile"></span>'}
+        <span class="t"><b>${esc(sub ? sub.name + (sub.lk ? ' LK' : '') : title)}</b><span>${esc(title)} · ${esc(PL.fmtDate(g.date).replace(/ \d{4}$/, ''))}</span></span><span class="pts">${g.points}</span></button>`;
+    };
+    return `<section class="grp"><div class="grp-h"><h2>Letzte Noten</h2><a class="link-btn" href="#/faecher">Alle ${ic('chevron-right')}</a></div>
+      <div class="lst">${recent.length ? recent.map(row).join('') : '<div class="empty"><b>Noch keine Noten</b>Tippe auf Plus, um deine erste Note einzutragen.</div>'}</div></section>`;
+  }
+
+  /* Abiturschnitt verdeckt: drei Punkte und Auge, Tippen deckt ihn für die Sitzung auf */
+  const ABI_KEY = 'punktlandung:abi-shown';
+  const abiShown = () => { try { return sessionStorage.getItem(ABI_KEY) === '1'; } catch (e) { return false; } };
+  const abiInner = (shown) => {
+    const T = PL.total();
+    return shown ? `<span class="v">${T.note != null ? PL.fmt(T.note, 1) : '–'}</span>${ic('eye-off')}` : `<span class="mask" aria-hidden="true"><i></i><i></i><i></i></span>${ic('eye')}`;
+  };
+  function abiGroup() {
+    const T = PL.total(), shown = abiShown();
+    const sub = T.points == null ? 'Noch keine Noten' : T.hasProg ? 'Prognose aus allen Noten' : 'Aus allen Noten';
+    return `<section class="grp"><div class="lst"><div class="abi-row"><span class="ico-tile">${ic('cap')}</span>
+        <span class="t"><b>Abiturschnitt</b><span>${sub}</span></span>
+        <button class="reveal" data-action="abi-reveal" aria-pressed="${shown}" aria-label="${shown ? 'Abiturschnitt verbergen' : 'Abiturschnitt anzeigen'}">${abiInner(shown)}</button></div>
+      <a class="lst-foot" href="#/abitur"><span>Zum Abitur-Rechner</span>${ic('chevron-right')}</a></div></section>`;
+  }
+  PL.abiReveal = function (btn) {
+    const shown = !abiShown();
+    try { sessionStorage.setItem(ABI_KEY, shown ? '1' : '0'); } catch (e) { /* egal */ }
+    if (!btn) return;
+    btn.innerHTML = abiInner(shown);
+    btn.setAttribute('aria-pressed', String(shown));
+    btn.setAttribute('aria-label', shown ? 'Abiturschnitt verbergen' : 'Abiturschnitt anzeigen');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    [...btn.children].forEach((c) => c.animate(calm ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: calm ? 160 : 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }));
+  };
+
+  /* Übersicht: immer gleich aufgebaut (Heute, Als Nächstes, Letzte Noten, verdeckter Abischnitt).
+     Kennzahlen, Verlauf und Verteilung stehen auf den Seiten Noten und Abitur. */
   PL.views.dashboard = function () {
+    const s = st().settings;
+    const now = new Date();
+    const dateLine = now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+    const top = (s.demo ? `<div class="demo-banner">${ic('info')}<div><b>Beispieldaten</b><span>Alles hier ist erfunden.</span></div><button class="btn btn-sm" data-action="demo-exit">Eigene Daten</button></div>` : '') + setupCard();
+    return `<div class="page view">
+      ${pageHead(`<span>${dateLine}</span>${semPill()}`, 'Übersicht', bellHtml())}
+      <div class="dash-top">${top}</div>
+      <div class="dash2">
+        <div class="col"><div class="o1">${PL.todayGroup()}</div><div class="o3">${recentGroup()}</div></div>
+        <div class="col"><div class="o2">${PL.nextGroup()}</div><div class="o4">${abiGroup()}</div></div>
+      </div>
+    </div>`;
+  };
+
+  /* Bisherige Übersicht (Kennzahlen, Diagramme), bleibt für die Seiten Noten und Abitur verfügbar */
+  PL.views.dashboardOld = function () {
     const s = st().settings;
     // Begrüßung nach Tageszeit als Überschrift, darüber das Datum
     const now = new Date(), hour = now.getHours();
@@ -350,56 +407,111 @@
   }
   PL.gradeRow = gradeRow;
 
-  /* ================= Fächer ================= */
+  /* ================= Noten (Fächer) ================= */
   const nextEventOf = (subjectId) => st().events.filter((e) => e.subjectId === subjectId && e.date >= PL.today() && PL.LOAD_WEIGHTS[e.type]).sort((a, b) => a.date.localeCompare(b.date))[0];
   /* „heute“, „morgen“, „in 6 Tagen“ (mitten im Satz klein, Substantive bleiben groß) */
   const relLower = (iso) => { const t = PL.relDays(PL.daysUntil(iso)); return /^(Heute|Morgen|Gestern)$/.test(t) ? t.toLowerCase() : t; };
-  /* Countdown als große Zahl: „17 Tage“, „Morgen“, „Heute“ */
-  const countdownVal = (iso) => { const n = PL.daysUntil(iso); return n === 0 ? 'Heute' : n === 1 ? 'Morgen' : `${n}<small> Tage</small>`; };
-  function subjCard(sub) {
-    const a = PL.subjectAvg(sub.id);
-    const slot = PL.examSlotOf(sub.id);
-    const cur = st().settings.currentSem;
-    const bars = [0, 1, 2, 3].map((i) => {
-      const c = PL.semesterCell(sub.id, i);
-      const real = c.kind === 'real';
-      const h = c.points != null ? Math.max(8, c.points / 15 * 100) : 0;
-      return `<div class="sem-bar ${i === cur ? 'cur' : ''}"><div class="track">${c.points != null ? `<div class="fill ${real ? '' : 'prog'}" style="height:${h}%"></div>` : ''}</div>
-        <span class="v num ${real ? '' : 'none'}">${real ? c.points : c.points != null ? '≈' + c.points : '–'}</span><span class="k">${esc(PL.semName(i))}</span></div>`;
-    }).join('');
-    const nx = nextEventOf(sub.id);
-    return `<a class="subj-card" style="--c:${sub.color}" href="#/fach/${sub.id}">
-      <div class="subj-top">
-        <span class="subj-code" style="--c:${sub.color}">${esc(sub.short)}</span>
-        <div class="subj-info"><div class="subj-name">${esc(sub.name)}</div>
-          <div class="subj-meta">${sub.lk ? '<span class="tag tag-lk">LK</span>' : '<span class="tag">GK</span>'}${slot >= 0 ? `<span class="tag tag-abi">P${slot + 1}</span>` : ''}<span>${esc(sub.teacher || '')}</span></div></div>
-        <div class="subj-avg" data-tier="${PL.tier(a)}"><b>${a != null ? PL.fmt(a, 1) : '–'}</b><small>${a != null ? `Note ${PL.fmt(PL.toNote(a), 1)}` : 'Ø Punkte'}</small></div>
-      </div>
-      <div class="sem-bars">${bars}</div>
-      ${nx ? `<div class="subj-next">${ic('calendar')} <b>${esc(nx.type)}</b> ${relLower(nx.date)}${nx.title ? ' · ' + esc(PL.eventName ? PL.eventName(nx).replace(sub.name + ' – ', '') : nx.title) : ''}</div>` : ''}
-    </a>`;
-  }
+  const shortDate = (iso) => PL.fmtDate(iso).replace(/ \d{4}$/, '');
+  const code = (sub) => (sub ? `<span class="subj-code" style="--c:${sub.color}">${esc(sub.short)}</span>` : '<span class="ico-tile"></span>');
+  const chev = () => ic('chevron-right', 'chev');
+  /* Umschalter Fächer | Abitur (am PC steht Abitur in der Seitenleiste) */
+  const notenTabs = (on) => `<div class="hide-pc" style="margin:0 0 16px"><div class="seg"><button class="${on === 'f' ? 'on' : ''}" ${on === 'f' ? '' : 'data-goto="#/faecher"'}>Fächer</button><button class="${on === 'a' ? 'on' : ''}" ${on === 'a' ? '' : 'data-goto="#/abitur"'}>Abitur</button></div></div>`;
+  /* Letzte Einzelnote eines Fachs als Untertitel: „Klausur · 19. Nov“ */
+  const lastGradeText = (subId, sem) => {
+    const g = PL.gradesOf(subId, sem).sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+    return g ? `${g.title || (g.cat === 'K' ? 'Klausur' : 'Mitarbeit')} · ${shortDate(g.date)}` : 'Noch keine Noten';
+  };
 
   PL.views.subjects = function () {
-    const f = PL.ui.subjFilter;
-    let subs = PL.sortedSubjects();
-    if (f === 'lk') subs = subs.filter((s) => s.lk);
-    if (f === 'gk') subs = subs.filter((s) => !s.lk);
-    if (f === 'abi') subs = subs.filter((s) => PL.examSlotOf(s.id) >= 0);
-    const seg = (id, label) => `<button class="${f === id ? 'on' : ''}" data-action="subj-filter" data-v="${id}">${label}</button>`;
-    const lk = st().subjects.filter((s) => s.lk).length;
+    const s = st().settings, cur = s.currentSem;
+    if (PL.ui.notenSem == null) PL.ui.notenSem = cur;
+    const hj = PL.ui.notenSem;
+    const subs = PL.sortedSubjects();
+    const lk = subs.filter((x) => x.lk), gk = subs.filter((x) => !x.lk);
+    const tagP = (sub) => { const slot = PL.examSlotOf(sub.id); return slot >= 0 ? `<span class="tag">P${slot + 1}</span>` : ''; };
+
+    /* Hochformat: Halbjahr wählen, Leistungs- und Grundkurse als Listen */
+    const row = (sub) => {
+      const c = PL.semesterCell(sub.id, hj);
+      const sub2 = c.kind === 'real' ? (hj === cur ? lastGradeText(sub.id, hj) : c.source === 'override' ? 'Zeugnisnote' : 'Abgeschlossen') : c.kind === 'prog' ? 'Prognose' : 'Noch keine Noten';
+      return `<a class="lrow link" href="#/fach/${sub.id}">${code(sub)}<span class="t"><b>${esc(sub.name)}</b><span>${esc(sub2)}</span></span>
+        <span style="display:flex;align-items:center;gap:8px">${tagP(sub)}<span class="pts ${c.kind === 'real' ? '' : 'est'}">${c.points != null ? (c.kind === 'prog' ? '≈' : '') + c.points : '–'}</span>${chev()}</span></a>`;
+    };
+    const avg = PL.overallAvg(hj);
+    const narrow = `<div class="only-narrow">
+      <div class="seg seg-block" style="margin-bottom:12px">${[0, 1, 2, 3].map((i) => `<button class="${i === hj ? 'on' : ''}" data-action="noten-sem" data-v="${i}">${esc(PL.semName(i))}</button>`).join('')}</div>
+      <div class="n-sum">Schnitt ${esc(PL.semName(hj))} <b>${avg != null ? PL.fmt(avg, 1) : '–'}</b> Punkte${hj > cur ? ' · Prognose' : ''}</div>
+      ${lk.length ? `<section class="grp"><div class="grp-h"><h2>Leistungskurse</h2><span class="meta">zählen ${s.lkWeight}-fach</span></div><div class="lst">${lk.map(row).join('')}</div></section>` : ''}
+      <section class="grp"><div class="grp-h"><h2>${lk.length ? 'Grundkurse' : 'Fächer'}</h2></div><div class="lst">${gk.map(row).join('')}
+        <button class="lrow link" data-action="add-subject"><span class="ico-tile">${ic('plus')}</span><span class="t"><b>Fach hinzufügen</b></span><span></span></button></div></section>
+    </div>`;
+
+    /* Querformat: Tabelle Fach × Halbjahr, daneben letzte Noten und Auswertung */
+    const th = [0, 1, 2, 3].map((i) => `<th class="${i === cur ? 'cur' : ''}">${esc(PL.semName(i))}</th>`).join('');
+    const tr = (sub) => `<tr class="link" data-goto="#/fach/${sub.id}" tabindex="0"><td><span class="nm">${code(sub)}<span>${esc(sub.name)}</span>${sub.lk ? '<span class="lk-mark">LK</span>' : ''}${tagP(sub)}</span></td>
+      ${[0, 1, 2, 3].map((i) => { const c = PL.semesterCell(sub.id, i); return `<td class="${i === cur ? 'cur' : ''} ${c.kind === 'real' ? '' : 'prog'} ${c.out ? 'out' : ''}">${c.points != null ? (c.kind === 'prog' ? '≈' : '') + c.points : '–'}</td>`; }).join('')}
+      <td class="avg">${(() => { const a = PL.subjectAvg(sub.id); return a != null ? PL.fmt(a, 1) : '–'; })()}</td></tr>`;
+    const vals = [0, 1, 2, 3].map((i) => PL.overallAvg(i));
+    const goal = (() => { const g = Number(s.goal); return g >= 1 && g <= 4 ? 17 - 3 * g : null; })();
+    const recent = st().grades.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 4);
+    const wide = `<div class="only-wide n-wide">
+      <div><div class="lst"><table class="matrix">
+        <thead><tr><th>Fach</th>${th}<th>Ø</th></tr></thead>
+        <tbody>${subs.map(tr).join('')}</tbody>
+        <tfoot><tr><td>Schnitt <span class="muted" style="font-weight:400">· LK ${s.lkWeight}-fach</span></td>${vals.map((v, i) => `<td class="${i === cur ? 'cur' : ''}">${v != null ? PL.fmt(v, 1) : '–'}</td>`).join('')}<td class="avg">${(() => { const a = PL.overallAvg(); return a != null ? PL.fmt(a, 1) : '–'; })()}</td></tr></tfoot>
+      </table>
+      <button class="lst-foot" data-action="add-subject" style="width:100%"><span style="display:flex;align-items:center;gap:8px">${ic('plus')}Fach hinzufügen</span></button></div></div>
+      <div class="n-side">
+        <section class="grp"><div class="grp-h"><h2>Letzte Noten</h2></div><div class="lst">${recent.length ? recent.map((g) => { const sub = PL.subject(g.subjectId); return `<button class="lrow link" data-action="open-grade" data-id="${g.id}">${code(sub)}<span class="t"><b>${esc(sub ? sub.name : '')}</b><span>${esc(g.title || (g.cat === 'K' ? 'Klausur' : 'Mitarbeit'))} · ${shortDate(g.date)}</span></span><span class="pts">${g.points}</span></button>`; }).join('') : '<div class="empty">Noch keine Noten</div>'}</div></section>
+        <section class="grp"><div class="lst"><a class="lrow link" href="#/abitur"><span class="ico-tile">${ic('cap')}</span><span class="t"><b>Abitur-Rechner</b><span>Block I, Block II, Ziel-Rechner, Zulassung</span></span>${chev()}</a></div></section>
+        <section class="grp"><div class="grp-h"><h2>Schnitt pro Halbjahr</h2><span class="meta">LK ${s.lkWeight}-fach</span></div><div class="lst pad">${PL.semChart(vals, cur, goal)}</div></section>
+        <section class="grp"><div class="grp-h"><h2>Punkteverteilung</h2><span class="meta">${st().grades.length} Noten</span></div><div class="lst pad">${PL.histogram(PL.distribution())}</div></section>
+      </div>
+    </div>`;
     return `<div class="page view">
-      ${pageHead(`${st().subjects.length} Fächer · ${lk} Leistungskurse`, 'Fächer', `<button class="btn btn-primary" data-action="add-subject">${ic('plus', 'i-sm')} Fach</button>`)}
-      <div style="margin-bottom:16px"><div class="seg">${seg('all', 'Alle')}${seg('lk', 'Leistungskurse')}${seg('gk', 'Grundkurse')}${seg('abi', 'Prüfungsfächer')}</div></div>
-      ${subs.length ? `<div class="subj-grid">${subs.map(subjCard).join('')}</div>` : `<div class="empty"><b>Keine Fächer</b>Hier ist noch nichts.</div>`}
+      ${pageHead(`${esc(PL.semName(cur))} läuft · ${subs.length} Fächer`, 'Noten')}
+      ${notenTabs('f')}${narrow}${wide}
     </div>`;
   };
 
   /* ================= Fach-Detail ================= */
+  /* Verlauf: eine Reihe in Akzentfarbe, offene Halbjahre gestrichelt mit hohlen Punkten, Werte beim Antippen */
+  function semLine(sub) {
+    const cells = [0, 1, 2, 3].map((i) => PL.semesterCell(sub.id, i));
+    const vals = cells.map((c) => (c.points != null ? c.points : null));
+    if (!vals.some((v) => v != null)) return '<div class="empty">Noch keine Halbjahresnoten</div>';
+    const W = 320, H = 136, pl = 28, pr = 16, pt = 20, pb = 24;
+    const have = vals.filter((v) => v != null);
+    const lo = Math.max(0, Math.min(...have) - 3 - (Math.min(...have) - 3) % 3), hi = 15;
+    const x = (i) => pl + (i * (W - pl - pr)) / 3;
+    const y = (v) => pt + ((hi - v) * (H - pt - pb)) / (hi - lo);
+    const grid = [];
+    for (let v = hi; v >= lo; v -= 3) grid.push(v);
+    const real = cells.map((c) => c.kind === 'real');
+    let solid = '', dash = '';
+    for (let i = 1; i < 4; i++) {
+      if (vals[i - 1] == null || vals[i] == null) continue;
+      const seg = `M${x(i - 1).toFixed(1)} ${y(vals[i - 1]).toFixed(1)} L${x(i).toFixed(1)} ${y(vals[i]).toFixed(1)} `;
+      if (real[i - 1] && real[i]) solid += seg; else dash += seg;
+    }
+    const cur = st().settings.currentSem;
+    const lastReal = real.lastIndexOf(true);
+    const lab = lastReal >= 0 ? lastReal : cur;
+    return `<svg class="semline" viewBox="0 0 ${W} ${H}" role="img" aria-label="Punkte pro Halbjahr: ${vals.map((v, i) => `${PL.semName(i)} ${v != null ? v : 'keine'}${real[i] ? '' : ' (Prognose)'}`).join(', ')}">
+      <g class="gl">${grid.map((v) => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}</g>
+      ${solid ? `<path class="ln" d="${solid}"/>` : ''}${dash ? `<path class="ln proj" d="${dash}"/>` : ''}
+      ${vals.map((v, i) => (v != null ? `<circle class="pt ${real[i] ? '' : 'proj'}" cx="${x(i)}" cy="${y(v)}" r="4.5"/>` : '')).join('')}
+      ${vals[lab] != null ? `<text class="val" x="${x(lab)}" y="${y(vals[lab]) - 10}" text-anchor="middle">${vals[lab]}</text>` : ''}
+      ${[0, 1, 2, 3].map((i) => `<text class="ax" x="${x(i)}" y="${H - 4}" text-anchor="middle">${esc(PL.semName(i))}</text>`).join('')}
+      ${vals.map((v, i) => `<rect class="hit" x="${x(i) - 26}" y="0" width="52" height="${H}" tabindex="0" data-tip="<b>${esc(PL.semName(i))}</b> · ${v != null ? v + ' Punkte' : 'keine Note'}${real[i] || v == null ? '' : ' (Prognose)'}"/>`).join('')}
+    </svg>`;
+  }
+
   PL.views.subject = function (id) {
     const sub = PL.subject(id);
-    if (!sub) return `<div class="page view"><a class="back-link" href="#/faecher">${ic('chevron-left', 'i-sm')} Fächer</a><div class="empty"><b>Fach nicht gefunden</b></div></div>`;
-    if (PL.ui.detailSem == null) PL.ui.detailSem = st().settings.currentSem;
+    if (!sub) return `<div class="page view"><a class="back-link" href="#/faecher">${ic('chevron-left')} Noten</a><div class="empty"><b>Fach nicht gefunden</b></div></div>`;
+    const s = st().settings;
+    if (PL.ui.detailSem == null) PL.ui.detailSem = s.currentSem;
     const sem = PL.ui.detailSem;
     const a = PL.subjectAvg(sub.id);
     const act = PL.semesterActual(sub.id, sem);
@@ -408,167 +520,133 @@
     const slot = PL.examSlotOf(sub.id);
     const gs = PL.gradesOf(sub.id, sem).sort((x, y) => (y.date || '').localeCompare(x.date || ''));
     const ks = gs.filter((g) => g.cat === 'K'), os = gs.filter((g) => g.cat !== 'K');
-    const list = (arr, cat, label) => `
-      <section class="card">
-        <div class="card-head"><h2 class="card-title">${label}<span class="muted" style="font-weight:500;font-family:var(--mono);font-size:12.5px">${arr.length || ''}</span></h2>
-          <button class="btn btn-sm" data-action="add-grade" data-subject="${sub.id}" data-sem="${sem}" data-cat="${cat}">${ic('plus', 'i-sm')} Note</button></div>
-        ${arr.length ? `<div class="list">${arr.map((g) => gradeRow(g, { noSubject: true })).join('')}</div>` : `<div class="empty" style="padding:16px">Noch keine Einträge in ${esc(PL.semName(sem))}.</div>`}
-      </section>`;
-    const semTabs = [0, 1, 2, 3].map((i) => `<button class="${i === sem ? 'on' : ''}" data-action="detail-sem" data-sem="${i}">${esc(PL.semName(i))}</button>`).join('');
-    const total = PL.gradesOf(sub.id).length;
     const nx = nextEventOf(sub.id);
-
+    const gRow = (g) => `<button class="lrow link" data-action="open-grade" data-id="${g.id}" style="--inset:16px;grid-template-columns:minmax(0,1fr) auto">
+      <span class="t"><b>${esc(g.title || (g.cat === 'K' ? 'Klausur' : 'Sonstige Mitarbeit'))}</b><span>${esc(PL.fmtDate(g.date))}${g.weight && g.weight !== 1 ? ` · zählt ${PL.fmtPts(g.weight)}-fach` : ''}</span></span><span class="pts">${g.points}</span></button>`;
+    const share = s.klausurShare;
+    const list = (arr, cat, label, meta) => `<section class="grp"><div class="grp-h"><h2>${label}</h2><span class="meta">${meta}</span></div>
+      <div class="lst">${arr.map(gRow).join('')}
+        <button class="lrow link" data-action="add-grade" data-subject="${sub.id}" data-sem="${sem}" data-cat="${cat}" style="--inset:16px;grid-template-columns:auto minmax(0,1fr)"><span class="add-ic">${ic('plus')}</span><span class="t"><b class="acc">${cat === 'K' ? 'Klausur eintragen' : 'Note eintragen'}</b></span></button></div></section>`;
+    const meta = [sub.lk ? `Leistungskurs · zählt ${s.lkWeight}-fach` : 'Grundkurs', slot >= 0 ? `Abi P${slot + 1}` : '', sub.teacher || ''].filter(Boolean).join(' · ');
+    const hero = `<div class="lst"><div class="f-hero">
+        <div><div class="lbl">Schnitt über alle Halbjahre</div><div class="big">${a != null ? PL.fmt(a, 1) : '–'}<small>Punkte</small></div></div>
+        <div class="f-note"><div class="lbl">Note</div><b>${a != null ? PL.fmt(PL.toNote(a), 1) : '–'}</b></div></div>
+      <button class="kv link" data-action="open-cell" data-subject="${sub.id}" data-sem="${sem}"><span>Halbjahresnote ${esc(PL.semName(sem))}</span>
+        <b>${act ? act.points + ' Punkte' : '–'}${ov.out ? ' · nicht eingebracht' : ''}</b>${chev()}</button>
+      <div class="kv-sub">${ov.points != null ? `Zeugnisnote eingetragen${calc != null ? `, rechnerisch ${PL.fmt(calc, 2)}` : ''}` : calc != null ? `Rechnerisch ${PL.fmt(calc, 2)}${ks.length && os.length ? `, Klausuren zählen ${share} %` : ''}` : 'Noch keine Noten in diesem Halbjahr'}</div></div>`;
+    const semTabs = `<div class="seg seg-block">${[0, 1, 2, 3].map((i) => `<button class="${i === sem ? 'on' : ''}" data-action="detail-sem" data-sem="${i}">${esc(PL.semName(i))}</button>`).join('')}</div>`;
+    const nextEx = nx ? `<section class="grp"><div class="grp-h"><h2>Nächste${nx.type === 'Klausur' || nx.type === 'Abiprüfung' ? '' : 'r'} ${esc(nx.type)}</h2></div><div class="lst">
+      <button class="lrow link" data-action="open-event" data-id="${nx.id}"><span class="ico-tile">${ic('calendar')}</span><span class="t"><b>${esc(PL.eventName ? PL.eventName(nx) : nx.title || nx.type)}</b><span>${shortDate(nx.date)}${PL.eventSlotText ? ' · ' + PL.eventSlotText(nx) : ''}</span></span><span class="r ${PL.daysUntil(nx.date) <= 2 ? 'soon' : ''}">${relLower(nx.date)}</span></button></div></section>` : '';
     return `<div class="page view">
-      <a class="back-link hide-desk" href="#/faecher">${ic('chevron-left', 'i-sm')} Fächer</a>
-      <section class="subj-hero" style="--c:${sub.color}">
-        <div class="sh-top">
-          <span class="subj-code" style="--c:${sub.color}">${esc(sub.short)}</span>
-          <div style="flex:1;min-width:0"><h1>${esc(sub.name)}</h1>
-            <div class="subj-meta">${sub.lk ? '<span class="tag tag-lk">Leistungskurs</span>' : '<span class="tag">Grundkurs</span>'}${slot >= 0 ? `<span class="tag tag-abi">Abi P${slot + 1}</span>` : ''}<span>${esc(sub.teacher || '')}</span></div></div>
-          <button class="icon-btn" data-action="edit-subject" data-id="${sub.id}" aria-label="Fach bearbeiten" title="Fach bearbeiten">${ic('edit')}</button>
-        </div>
-        <div class="sh-stats">
-          <div><div class="lbl">Schnitt</div><div class="val num tc-text" data-tier="${PL.tier(a)}">${a != null ? PL.fmt(a, 2) : '–'}<small> P.</small></div></div>
-          <div><div class="lbl">Note</div><div class="val num">${a != null ? PL.fmt(PL.toNote(a), 1) : '–'}</div></div>
-          <div><div class="lbl">${nx ? `${esc(nx.type)}${PL.daysUntil(nx.date) > 1 ? ' in' : ''}` : 'Einträge'}</div><div class="val num">${nx ? countdownVal(nx.date) : total}</div></div>
-        </div>
-      </section>
-
-      <div class="detail-tabs"><div class="seg">${semTabs}</div>
-        <button class="btn btn-sm btn-primary hide-phone" data-action="add-grade" data-subject="${sub.id}" data-sem="${sem}">${ic('plus', 'i-sm')} Note eintragen</button></div>
-
-      <div class="halfyear-box">
-        ${act ? `<span class="grade-pill lg num" data-tier="${PL.tier(act.points)}">${act.points}</span>` : `<span class="grade-pill lg">–</span>`}
-        <div style="flex:1;min-width:160px">
-          <div class="t">Halbjahresnote ${esc(PL.semName(sem))}</div>
-          <div class="hint">${ov.points != null ? `Zeugnisnote eingetragen${calc != null ? ` · rechnerisch ${PL.fmt(calc, 2)}` : ''}`
-            : calc != null ? `Rechnerisch ${PL.fmt(calc, 2)} Punkte${ks.length && os.length ? ` (Klausuren ${st().settings.klausurShare} %)` : ''}` : 'Noch keine Noten in diesem Halbjahr'}${ov.out ? ' · <b>nicht eingebracht</b>' : ''}</div>
-        </div>
-        <button class="btn btn-sm" data-action="open-cell" data-subject="${sub.id}" data-sem="${sem}">${ic('edit', 'i-sm')} Zeugnisnote</button>
+      <a class="back-link" href="#/faecher">${ic('chevron-left')}Noten</a>
+      ${pageHead(esc(meta), esc(sub.name), `<button class="icon-btn" data-action="edit-subject" data-id="${sub.id}" aria-label="Fach bearbeiten" title="Fach bearbeiten">${ic('edit')}</button>`)}
+      <div class="two">
+        <div>${hero}${semTabs}
+          ${list(ks, 'K', 'Klausuren', ks.length && os.length ? `zählen ${share} %` : '')}
+          ${list(os, 'S', 'Sonstige Mitarbeit', ks.length && os.length ? `zählt ${100 - share} %` : '')}</div>
+        <div><section class="grp"><div class="grp-h"><h2>Verlauf</h2><span class="meta">Punkte pro Halbjahr</span></div><div class="lst pad">${semLine(sub)}</div></section>
+          ${nextEx}${PL.subjectNotesCard(sub)}</div>
       </div>
-
-      <div class="split">${list(ks, 'K', 'Klausuren')}${list(os, 'S', 'Sonstige Mitarbeit')}</div>
-      ${PL.subjectNotesCard(sub)}
     </div>`;
   };
 
   /* ================= Abitur ================= */
   PL.views.abitur = function () {
     const s = st().settings;
-    const b1 = PL.blockI(), b2 = PL.blockII();
+    const T = PL.total();
+    const b1 = T.b1, b2 = T.b2;
     const subs = PL.sortedSubjects();
-    const head = [0, 1, 2, 3].map((i) => `<th class="${i === s.currentSem ? 'cur' : ''}"><span>${esc(PL.semName(i))}</span></th>`).join('');
+    const goal = goalNote(), need = goal ? PL.pointsForNote(goal) : null;
+    const meter = (val, max, min, est, label) => `<div class="abm" role="img" aria-label="${label}: ${val != null ? val : 'keine'} von ${max} Punkten, mindestens ${min}">
+      <span class="f ${est ? 'est' : ''}" style="width:${((val || 0) / max) * 100}%"></span><span class="min" style="left:${(min / max) * 100}%"></span></div>`;
+    const hero = `<div class="lst"><div class="abi-hero2">
+        <div class="lbl">Abiturschnitt${T.hasProg ? ' · Prognose' : ''}</div>
+        <div class="big">${T.note != null ? PL.fmt(T.note, 1) : '–'}</div>
+        <div class="meta">${T.points != null ? `${T.points} von 900 Punkten` : 'Noch keine Noten'}${T.hasProg ? ' · offene Halbjahre und Prüfungen geschätzt' : ''}${T.points != null && !T.passed ? ' · <span class="bad">noch nicht bestanden</span>' : ''}</div>
+        ${need && T.points != null ? `<div class="meta">Ziel ${PL.fmt(goal, 1)}: ${need > T.points ? `noch <b>${need - T.points}</b> Punkte` : 'erreicht'}</div>` : ''}
+      </div>
+      <div class="blk"><div class="h"><span>Block I · Halbjahre${b1.prog ? ' <span class="muted">· teils geschätzt</span>' : ''}</span><b>${b1.points != null ? b1.points : '–'} <small>/ 600</small></b></div>${meter(b1.points, 600, 200, b1.prog > 0, 'Block I')}
+        <div class="foot"><span>mind. 200</span><span>${b1.inCount} Kurse eingebracht</span></div></div>
+      <div class="blk"><div class="h"><span>Block II · Prüfungen${b2.prog ? ' <span class="muted">· geschätzt</span>' : ''}</span><b>${b2.points != null ? b2.points : '–'} <small>/ ${b2.max}</small></b></div>${meter(b2.points, b2.max, 100, b2.prog > 0, 'Block II')}
+        <div class="foot"><span>mind. 100</span><span>${s.examCount} Prüfungen · je ${s.examFactor}-fach</span></div></div></div>`;
+
+    /* Block I als Tabelle zum Bearbeiten: Tippen auf eine Zelle öffnet die Halbjahresnote */
+    const th = [0, 1, 2, 3].map((i) => `<th class="${i === s.currentSem ? 'cur' : ''}">${esc(PL.semName(i))}</th>`).join('');
     const rows = subs.map((sub) => {
       const slot = PL.examSlotOf(sub.id);
       const cells = [0, 1, 2, 3].map((i) => {
         const c = PL.semesterCell(sub.id, i);
         const ov = PL.getOverride(sub.id, i);
-        // Noch nicht ausgefüllte Halbjahre: nur leeres Feld (Prognose fließt trotzdem in die Rechnung)
         const real = c.kind === 'real';
-        return `<td><button class="cell ${real ? 'real' : 'open-cell'} ${c.out ? 'out' : ''}" ${real ? `data-tier="${PL.tier(c.points)}"` : ''} data-action="open-cell" data-subject="${sub.id}" data-sem="${i}" aria-label="${esc(sub.name)} ${esc(PL.semName(i))}${real ? '' : ' – noch keine Note'}">${real ? c.points : ''}${ov.points != null ? '<span class="ov"></span>' : ''}</button></td>`;
+        return `<td><button class="cell ${real ? 'real' : 'open-cell'} ${c.out ? 'out' : ''}" data-action="open-cell" data-subject="${sub.id}" data-sem="${i}" aria-label="${esc(sub.name)} ${esc(PL.semName(i))}${real ? `: ${c.points} Punkte` : ' – noch keine Note'}">${real ? c.points : c.points != null ? `<span class="est">${c.points}</span>` : ''}${ov.points != null ? '<span class="ov" title="Zeugnisnote"></span>' : ''}</button></td>`;
       }).join('');
-      const a = PL.subjectAvg(sub.id);
-      return `<tr>
-        <td class="sub-cell"><a href="#/fach/${sub.id}" style="display:flex;align-items:center;gap:4px;min-width:0"><span class="slot">${slot >= 0 ? 'P' + (slot + 1) : ''}</span>${PL.subjChip(sub)}${sub.lk ? '<span class="tag tag-lk" style="margin-left:4px">×' + s.lkWeight + '</span>' : ''}</a></td>
-        ${cells}
-        <td style="padding-left:8px">${PL.badge(a, { dec: 1 })}</td>
-      </tr>`;
+      return `<tr><td class="sub-cell"><a href="#/fach/${sub.id}">${code(sub)}<span class="nm">${esc(sub.name)}</span>${sub.lk ? '<span class="lk-mark">LK</span>' : ''}${slot >= 0 ? `<span class="tag">P${slot + 1}</span>` : ''}</a></td>${cells}</tr>`;
     }).join('');
+    const block1 = `<section class="grp"><div class="grp-h"><h2>Halbjahre</h2><span class="meta">Tippen zum Bearbeiten</span></div>
+      <div class="lst">${subs.length ? `<div class="table-wrap"><table class="abi-table"><thead><tr><th class="sub-cell">Fach</th>${th}</tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="legend"><span><i class="l-real"></i>Eingetragen</span><span><i class="l-prog"></i>Geschätzt</span><span><i class="l-out"></i>Nicht eingebracht</span><span><i class="l-ov"></i>Zeugnisnote</span></div>` : '<div class="empty">Noch keine Fächer angelegt</div>'}</div></section>`;
 
-    const examRows = b2.rows.map((r, i) => {
+    const exams = `<section class="grp"><div class="grp-h"><h2>Prüfungen</h2><span class="meta">je ${s.examFactor}-fach</span></div><div class="lst">${b2.rows.map((r, i) => {
       const e = st().exams[i];
-      const cell = (v, field, lbl) => `<button class="cell ${v != null ? 'real' : 'empty-cell'}" data-tier="${PL.tier(v)}" data-action="open-exam" data-slot="${i}" data-field="${field}">${v != null ? v : '·'}<span class="lbl">${lbl}</span></button>`;
       const res = r.value != null ? Math.round(r.value * s.examFactor) : null;
-      return `<div class="exam-row">
-        <span class="exam-slot">P${i + 1}</span>
-        <button data-action="open-exam" data-slot="${i}" style="text-align:left;min-width:0;display:flex">${PL.subjChip(r.sub)}</button>
-        <div class="exam-vals">
-          ${cell(e.s, 's', 'S')}${cell(e.m, 'm', 'M')}
-          <span class="arrow">${ic('chevron-right', 'i-sm')}</span>
-          <div class="exam-result num" style="${r.kind === 'prog' ? 'color:var(--muted)' : ''}">${res != null ? (r.kind === 'prog' ? '≈' : '') + res : '–'}<small>${r.value != null ? PL.fmtPts(Math.round(r.value * 10) / 10) + ' × ' + s.examFactor : '×' + s.examFactor}</small></div>
-        </div>
-      </div>`;
-    }).join('');
+      const detail = !r.sub ? 'Fach wählen' : [e.s != null ? `schriftlich ${e.s}` : '', e.m != null ? `mündlich ${e.m}` : '', r.kind === 'prog' ? 'geschätzt' : ''].filter(Boolean).join(' · ') || 'Noch keine Note';
+      return `<button class="lrow link" data-action="open-exam" data-slot="${i}"><span class="ico-tile slot">P${i + 1}</span>
+        <span class="t"><b>${r.sub ? esc(r.sub.name) : 'Nicht gewählt'}</b><span>${esc(detail)}</span></span>
+        <span style="display:flex;align-items:center;gap:8px"><span class="pts ${r.kind === 'prog' ? 'est' : ''}">${res != null ? (r.kind === 'prog' ? '≈' : '') + res : '–'}</span>${chev()}</span></button>`;
+    }).join('')}</div></section>`;
 
     const req = PL.requirements();
-
+    const reqIc = (st2) => (st2 === 'ok' ? `<span class="req-ic ok">${ic('check')}</span>` : st2 === 'bad' ? `<span class="req-ic bad">${ic('x')}</span>` : '<span class="req-ic na"></span>');
+    const zul = `<section class="grp"><div class="grp-h"><h2>Zulassung</h2><span class="meta">${req.filter((r) => r.s === 'ok').length} von ${req.length} erfüllt</span></div>
+      <div class="lst">${req.map((r) => `<div class="lrow" style="--inset:52px">${reqIc(r.s)}<span class="t"><b style="white-space:normal">${esc(r.t)}</b><span style="white-space:normal">${esc(r.d)}</span></span><span></span></div>`).join('')}</div>
+      <p class="foot-note">Vereinfachte Prüfung nach den Regeln der KMK und APO-GOSt. Maßgeblich ist immer deine Schule.</p></section>`;
+    const how = `<section class="grp"><div class="lst">
+      <details class="how"><summary>Block I · Halbjahre ${ic('chevron-right')}</summary><p>Alle eingebrachten Halbjahresnoten werden addiert, Leistungskurse zählen ${s.lkWeight}-fach: Summe der Punkte geteilt durch die Summe der Gewichte, mal 40. Höchstens 600 Punkte.</p></details>
+      <details class="how"><summary>Block II · Prüfungen ${ic('chevron-right')}</summary><p>Jede Prüfung zählt ${s.examFactor}-fach, höchstens ${b2.max} Punkte. Mit zusätzlicher mündlicher Prüfung zählt die schriftliche doppelt: (2 · S + M) ÷ 3.</p></details>
+      <details class="how"><summary>Prognose ${ic('chevron-right')}</summary><p>Für Halbjahre und Prüfungen ohne Noten nimmt die App deinen bisherigen Schnitt im Fach an. Ohne Noten im Fach gilt dein Gesamtschnitt.</p></details>
+      <details class="how"><summary>Von Punkten zur Abinote ${ic('chevron-right')}</summary><p>Die Gesamtpunktzahl (300 bis 900) wird nach der KMK-Tabelle umgerechnet: Note = 17/3 − Punkte/180, auf eine Stelle abgeschnitten. Ab 823 Punkten gibt es die 1,0.</p></details>
+    </div></section>`;
     return `<div class="page view">
-      ${pageHead(`${semPill()}<span>Prognose & Berechnung</span>`, 'Abitur', settingsBtnHtml())}
-      <div style="margin-bottom:16px">${heroCard()}</div>
-      <div class="abi-grid">
-        <section class="card">
-          <div class="card-head"><div><h2 class="card-title">Block I</h2><div class="card-sub">Halbjahresleistungen · tippe auf eine Note zum Bearbeiten</div></div></div>
-          ${subs.length ? `<div class="table-wrap"><table class="abi-table">
-            <thead><tr><th class="sub-cell">Fach</th>${head}<th>Ø</th></tr></thead>
-            <tbody>${rows}</tbody></table></div>` : `<div class="empty">Noch keine Fächer angelegt.</div>`}
-          <div class="legend"><span><i class="l-real"></i>Eingetragen</span><span><i class="l-prog"></i>Noch offen</span><span><i class="l-out"></i>Nicht eingebracht</span></div>
-          <div class="abi-foot">
-            <div><div class="big-score num">${b1.points != null ? b1.points : '–'} <small>/ 600</small></div>
-              <div class="hint">${b1.inCount} Kurse eingebracht · ${b1.prog} davon hochgerechnet</div></div>
-            ${PL.badge(b1.avg, { dec: 2, lg: true, prefix: 'Ø ' })}
-          </div>
-        </section>
-
-        <div class="abi-side">
-          <section class="card">
-            <div class="card-head"><div><h2 class="card-title">Block II</h2><div class="card-sub">Abiturprüfungen · S = schriftlich, M = mündlich</div></div></div>
-            <div class="list">${examRows}</div>
-            <div class="abi-foot">
-              <div class="big-score num">${b2.points != null ? b2.points : '–'} <small>/ ${b2.max}</small></div>
-              ${PL.badge(b2.points != null ? b2.points / (s.examCount * s.examFactor) : null, { dec: 2, lg: true, prefix: 'Ø ' })}
-            </div>
-          </section>
-
-          <section class="card" id="goalCard">
-            <div class="card-head"><div><h2 class="card-title">Ziel-Rechner</h2><div class="card-sub">Was brauchst du für deinen Wunschschnitt?</div></div></div>
-            ${goalHtml()}
-          </section>
-
-          <section class="card">
-            <div class="card-head"><div><h2 class="card-title">Zulassung & Bestehen</h2><div class="card-sub">${req.filter((r) => r.s === 'ok').length} von ${req.length} erfüllt</div></div></div>
-            ${PL.stepsHtml(req.map((r) => ({ s: r.s === 'ok' ? 'done' : r.s === 'bad' ? 'bad' : '', t: r.t, d: esc(r.d) })))}
-            <p class="hint" style="margin:14px 0 0">Vereinfachte Prüfung nach den Regeln der KMK/APO-GOSt. Maßgeblich ist immer deine Schule.</p>
-          </section>
-
-          <section class="card">
-            <div class="card-head"><h2 class="card-title">So wird gerechnet</h2></div>
-            <details class="faq"><summary>Block I – Halbjahresleistungen ${ic('chevron-down', 'i-sm')}</summary><p>Alle eingebrachten Halbjahresnoten werden addiert, Leistungskurse zählen ${s.lkWeight}-fach. Daraus ergibt sich: <code>Σ Punkte ÷ Σ Gewichte × 40</code> – maximal 600 Punkte.</p></details>
-            <details class="faq"><summary>Block II – Prüfungen ${ic('chevron-down', 'i-sm')}</summary><p>Jede Prüfung zählt ${s.examFactor}-fach (max. ${b2.max} Punkte). Bei einer zusätzlichen mündlichen Prüfung zählt die schriftliche doppelt: <code>(2·S + M) ÷ 3</code>.</p></details>
-            <details class="faq"><summary>Prognose ${ic('chevron-down', 'i-sm')}</summary><p>Für Halbjahre und Prüfungen ohne Noten wird dein bisheriger Schnitt im jeweiligen Fach angenommen (gestrichelt). Ohne Noten im Fach nutzen wir deinen Gesamtschnitt.</p></details>
-            <details class="faq"><summary>Von Punkten zur Abinote ${ic('chevron-down', 'i-sm')}</summary><p>Die Gesamtpunktzahl E (300–900) wird über die KMK-Tabelle umgerechnet: <code>Note = 17/3 − E/180</code>, auf eine Nachkommastelle abgeschnitten. Ab 823 Punkten gibt es die 1,0.</p></details>
-          </section>
-        </div>
+      ${pageHead(`<span>Prognose nach deinen Abitur-Regeln</span>${semPill()}`, 'Abitur', `<a class="icon-btn" href="#/einstellungen/abitur" aria-label="Abitur-Regeln" title="Abitur-Regeln">${ic('settings')}</a>`)}
+      ${notenTabs('a')}
+      <div class="two">
+        <div>${hero}<section class="grp" id="goalCard"><div class="grp-h"><h2>Ziel-Rechner</h2></div><div class="lst">${goalHtml()}</div></section>${block1}</div>
+        <div>${exams}${zul}${how}</div>
       </div>
     </div>`;
   };
 
+  /* Ziel-Rechner: Wunschschnitt in Zehnteln per Stepper, Ergebnis darunter */
   function goalHtml() {
     const t = PL.ui.goalLive != null ? PL.ui.goalLive : (goalNote() || PL.ui.goal);
-    return `<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px">
-        <div><div class="hint" style="font-weight:500">Wunschschnitt</div><div class="goal-val num" id="goalVal">${PL.fmt(t, 1)}</div></div>
-        <span class="hint num" id="goalNeed">${PL.pointsForNote(t)} Punkte nötig</span>
-      </div>
-      <input class="range" type="range" min="1" max="4" step="0.1" value="${t}" data-input="goal" aria-label="Wunschschnitt">
-      <div id="goalOut">${goalResult(t)}</div>
-      <p class="hint" style="margin:10px 0 0">Dein Wunschschnitt erscheint als gestrichelte Linie auf der Übersicht.</p>`;
+    return `<div class="goalcalc"><div class="top"><span class="muted">Wunschschnitt</span>
+        <span class="stepper"><button data-action="goal-step" data-d="-1" aria-label="Besser (0,1 weniger)" ${t <= 1 ? 'disabled' : ''}>${ic('minus')}</button>
+        <span class="v num" id="goalVal" aria-live="polite">${PL.fmt(t, 1)}</span>
+        <button data-action="goal-step" data-d="1" aria-label="Schlechter (0,1 mehr)" ${t >= 4 ? 'disabled' : ''}>${ic('plus')}</button></span></div>
+      <div class="res" id="goalOut">${goalResult(t)}</div></div>`;
   }
   function goalResult(t) {
     const r = PL.goal(t);
-    let big, txt;
-    if (!r.open) { big = r.reached ? ic('check', 'i-lg') : ic('x', 'i-lg'); txt = r.reached ? `Geschafft! Du hast ${r.current} Punkte (nötig: ${r.need}).` : `Leider nicht mehr erreichbar – nötig wären ${r.need} Punkte.`; }
-    else if (r.impossible) { big = ic('x', 'i-lg'); txt = `Selbst mit 15 Punkten überall nicht mehr erreichbar (nötig: ${r.need} Punkte).`; }
-    else if (r.secured) { big = ic('check', 'i-lg'); txt = `Schon sicher – egal, was in den ${r.open} offenen Kursen/Prüfungen passiert.`; }
-    else { big = PL.fmt(r.x, 1); txt = `Punkte brauchst du im Schnitt in den <b>${r.open}</b> offenen Halbjahren und Prüfungen (≈ Note ${PL.fmt(PL.toNote(r.x), 1)}).`; }
-    return `<div class="goal-out"><div class="big num" ${r.x != null ? `data-tier="${PL.tier(r.x)}"` : ''}>${big}</div><div style="font-size:13.5px;color:var(--text-2)">${txt}</div></div>`;
+    if (!r.open) return r.reached ? `Geschafft: Du hast <b>${r.current}</b> Punkte, nötig sind <b>${r.need}</b>.` : `Nicht mehr erreichbar: nötig wären <b>${r.need}</b> Punkte.`;
+    if (r.impossible) return `Selbst mit 15 Punkten überall nicht mehr erreichbar. Nötig sind <b>${r.need}</b> Punkte.`;
+    if (r.secured) return `Schon sicher, egal was in den <b>${r.open}</b> offenen Halbjahren und Prüfungen passiert.`;
+    return `Für die <b>${PL.fmt(t, 1)}</b> brauchst du <b>${r.need}</b> Punkte. Das sind im Schnitt <b class="acc">${PL.fmt(r.x, 1)}</b> Punkte in den <b>${r.open}</b> offenen Halbjahren und Prüfungen, etwa Note ${PL.fmt(PL.toNote(r.x), 1)}.`;
   }
   PL.updateGoal = function (v) {
     PL.ui.goalLive = Number(v);
-    const val = document.getElementById('goalVal'), out = document.getElementById('goalOut'), need = document.getElementById('goalNeed');
+    const val = document.getElementById('goalVal'), out = document.getElementById('goalOut');
     if (val) val.textContent = PL.fmt(PL.ui.goalLive, 1);
-    if (need) need.textContent = PL.pointsForNote(PL.ui.goalLive) + ' Punkte nötig';
     if (out) out.innerHTML = goalResult(PL.ui.goalLive);
   };
-  /* Beim Loslassen des Reglers als Wunschschnitt merken */
+  /* Stepper: Wert sofort zeigen, als Wunschschnitt speichern */
+  PL.goalStep = function (d) {
+    const cur = PL.ui.goalLive != null ? PL.ui.goalLive : (goalNote() || PL.ui.goal);
+    const v = Math.min(4, Math.max(1, Math.round((cur + 0.1 * d) * 10) / 10));
+    st().settings.goal = v;
+    PL.ui.goalLive = null;
+    PL.save();
+  };
+  /* Alter Regler (falls noch irgendwo): beim Loslassen als Wunschschnitt merken */
   document.addEventListener('change', (e) => {
     if (e.target.dataset && e.target.dataset.input === 'goal') {
       st().settings.goal = Math.round(Number(e.target.value) * 10) / 10;
@@ -576,6 +654,23 @@
       PL.save();
     }
   });
+
+  /* Hinweis an Diagrammpunkten: beim Darüberfahren oder Antippen */
+  const tip = document.createElement('div');
+  tip.className = 'chart-tip'; tip.setAttribute('role', 'tooltip');
+  const showTip = (h) => {
+    if (!tip.isConnected) document.body.appendChild(tip);
+    tip.innerHTML = h.dataset.tip;
+    const r = h.getBoundingClientRect();
+    tip.style.left = `${Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, r.left + r.width / 2 - tip.offsetWidth / 2))}px`;
+    tip.style.top = `${Math.max(8, r.top - tip.offsetHeight + 8)}px`;
+    tip.classList.add('on');
+  };
+  document.addEventListener('pointerover', (e) => { const h = e.target.closest && e.target.closest('[data-tip]'); if (h) showTip(h); });
+  document.addEventListener('pointerout', (e) => { if (e.pointerType !== 'touch' && e.target.closest && e.target.closest('[data-tip]')) tip.classList.remove('on'); });
+  document.addEventListener('focusin', (e) => { if (e.target.dataset && e.target.dataset.tip) showTip(e.target); });
+  document.addEventListener('focusout', (e) => { if (e.target.dataset && e.target.dataset.tip) tip.classList.remove('on'); });
+  document.addEventListener('pointerdown', (e) => { if (!(e.target.closest && e.target.closest('[data-tip]'))) tip.classList.remove('on'); });
 
   /* Termine: siehe termine.js */
 
@@ -670,7 +765,7 @@
           <div class="opt-row"><div class="t">Im Fenster speichern</div><span><kbd>${document.documentElement.classList.contains('mac') ? '⌘' : 'Strg'}</kbd> <kbd>↵</kbd></span></div>
         </section>
         <div class="about"><span class="brand-mark" aria-hidden="true"></span><div><b>Punktlandung</b><span>Version ${PL.VERSION}</span></div>
-          ${PL.whatsNewSheet ? `<button class="btn btn-sm" data-action="whats-new">${ic('sparkle', 'i-sm')} Was ist neu</button>` : ''}</div>`;
+          ${PL.whatsNewSheet ? `<button class="btn btn-sm" data-action="whats-new">Was ist neu</button>` : ''}</div>`;
       default: return '';
     }
   }
@@ -724,6 +819,17 @@
   });
 
   PL.extraActions = Object.assign(PL.extraActions || {}, {
+    'abi-reveal': (d, el) => PL.abiReveal(el),
+    'noten-sem': (d) => { PL.ui.notenSem = Number(d.v); PL.render(); },
+    'goal-step': (d) => PL.goalStep(Number(d.d)),
     'setup-hide': () => { st().settings.setupDone = true; PL.save(); PL.toast('Ausgeblendet – Einrichtung findest du unter Einstellungen'); },
+  });
+  document.addEventListener('click', (e) => {
+    const g = e.target.closest && e.target.closest('[data-goto]');
+    if (!g || e.target.closest('[data-action]') || e.target.closest('a[href]')) return;
+    location.hash = g.dataset.goto;
+  });
+  document.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.goto && e.target.tagName === 'TR') { e.preventDefault(); location.hash = e.target.dataset.goto; }
   });
 })();

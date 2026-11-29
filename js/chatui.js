@@ -164,7 +164,7 @@
   /* ---------- Seite ---------- */
   const modeOf = (arg) => [S().user ? 1 : 0, C.error || '', C.loaded ? 1 : 0, arg ? 1 : 0].join(':');
   const settingsBtn = () => `<a class="icon-btn hide-desk" href="#/einstellungen" aria-label="Einstellungen">${ic('settings')}${PL.syncDot()}</a>`;
-  const pageHead = (actions) => `<header class="page-head"><div><div class="eyebrow" data-chat-eyebrow>${eyebrow()}</div><h1 class="page-title">Chat</h1></div><div class="head-actions">${actions}</div></header>`;
+  const pageHead = (actions) => `<header class="page-head"><div><h1 class="page-title">Chat</h1><div class="eyebrow" data-chat-eyebrow>${eyebrow()}</div></div><div class="head-actions">${actions}</div></header>`;
 
   PL.views.chat = function (arg) {
     const simple = (body) => `<div class="page view">${pageHead(settingsBtn())}<div style="max-width:620px">${body}</div></div>`;

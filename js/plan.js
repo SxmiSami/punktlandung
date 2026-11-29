@@ -157,28 +157,94 @@
     const hm = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
     const nowRow = () => `<div class="now-row" aria-label="Jetzt"><span>${hm()}</span><i></i></div>`;
     let placed = false;
-    const rows = items.map((it, idx) => {
-      const s0 = toMin(it.start), s1 = toMin(it.end);
-      const live = isToday && it.status !== 'off' && s0 <= now && now <= s1;
-      const past = isToday && s1 < now;
-      // Jetzt-Linie zwischen den Stunden (läuft gerade eine, zeigt sie den Fortschritt)
-      let pre = '';
-      if (isToday && !placed && (live || now < s0)) { placed = true; if (!live) pre = nowRow(); }
-      const tch = teacherHtml(it);
-      const prog = live ? Math.round(((now - s0) / Math.max(1, s1 - s0)) * 100) : 0;
-      return `${pre}<button class="lesson-row st-${it.status || 'ok'} ${live ? 'live' : ''} ${past ? 'past' : ''}" style="--c:${it.color}" data-action="lesson-info" data-date="${iso}" data-i="${idx}">
-        <span class="lr-time num">${esc(it.start)}<small>${esc(it.end)}</small></span>
-        <span class="lr-bar"></span>
-        <span class="row-main"><span class="row-title" style="display:block">${esc(it.name)}${live ? ' <span class="tag tag-live">Jetzt</span>' : ''}${tagFor(it)}${it.tasks ? ` <span class="tag tag-hw">${ic('tasks', 'i-sm')} ${it.tasks.length}</span>` : ''}</span>
-          <span class="row-sub" style="display:block">${it.from === it.to ? it.from + '.' : it.from + '.–' + it.to + '.'} Std.${it.room || it.newRoom ? ' · ' + roomHtml(it) : ''}${tch ? ' · ' + tch : ''}${it.examName ? ' · ' + esc(it.examName) : it.info ? ' · ' + esc(it.info) : ''}</span></span>
-        ${live ? `<span class="lr-prog"><i style="width:${prog}%"></i></span>` : ''}
-      </button>`;
-    }).join('');
+    const rows = items.map((it, idx) => lesRow(it, idx, iso, isToday, now)).join('');
     return `<section class="card">
       <div class="card-head"><div><h2 class="card-title">${label === 'Heute' ? 'Heute' : esc(label)}</h2><div class="card-sub">${hasPlan ? `${PL.fmtDate(iso).replace(/ \d{4}$/, '')}${wt ? ` · ${wt}-Woche` : ''} · ${items.length} ${items.length === 1 ? 'Stunde' : 'Stunden'}` : 'Noch kein Stundenplan'}</div></div><a class="link-btn" href="#/plan">Woche ${ic('chevron-right', 'i-sm')}</a></div>
       ${!hasPlan ? `<div class="empty"><b>Kein Stundenplan</b>Trag deine Stunden einmal ein – dann siehst du hier immer, was als Nächstes kommt.<br><a class="btn btn-sm btn-primary" href="#/plan" style="margin-top:12px">${ic('plus', 'i-sm')} Stundenplan anlegen</a></div>`
-        : rows ? `<div class="list">${rows}</div>` : `<div class="empty">Diese Woche kein Unterricht mehr 🎉</div>`}
+        : rows ? `<div class="list">${rows}</div>` : `<div class="empty">Diese Woche kein Unterricht mehr</div>`}
     </section>`;
+  };
+
+  /* ================= Übersicht im neuen Design: gruppierte Listen ================= */
+  const lessonTag = (it, live) => (it.status === 'exam' ? '<span class="tag tag-exam">Klausur</span>'
+    : it.status === 'off' ? '<span class="tag tag-off">Entfällt</span>'
+    : it.status === 'eva' ? '<span class="tag tag-eva">EVA</span>'
+    : it.status === 'chg' ? `<span class="tag tag-chg">${it.newRoom ? 'Raum' : it.kind === 'extra' ? 'Änderung' : 'Vertretung'}</span>`
+    : live ? '<span class="tag tag-live">Jetzt</span>' : '');
+  const lessonSub = (it) => {
+    const parts = [];
+    if (it.newRoom) parts.push(`Raum ${it.room ? `<s>${esc(it.room)}</s> ` : ''}<em>${esc(it.newRoom)}</em>`);
+    else if (it.room) parts.push(`Raum ${esc(it.room)}`);
+    if (it.origTeacher && it.teacher && it.origTeacher !== it.teacher) parts.push(`<em>${esc(it.teacher)}</em> statt ${esc(it.origTeacher)}`);
+    if (it.status === 'eva') parts.push('Arbeitsauftrag in Untis');
+    else if (it.examName) parts.push(esc(it.examName));
+    else if (it.info) parts.push(esc(it.info));
+    if (it.tasks) parts.push(`<span class="hw">${ic('tasks')}${it.tasks.length}</span>`);
+    return parts.join(' · ');
+  };
+  const dayHead = (d, n) => (n === 0 ? 'Heute' : n === 1 ? 'Morgen' : DAYS_LONG[(d.getDay() + 6) % 7]);
+  const shortDate = (iso) => PL.fmtDate(iso).replace(/ \d{4}$/, '');
+
+  /* Heute: Stunden mit Uhrzeit, laufende Stunde auf Blauhauch mit Jetzt-Linie */
+  PL.todayGroup = function () {
+    const hasPlan = st().lessons.length > 0;
+    const now = nowMin();
+    let date = new Date(), items = PL.dayItems(date), n = 0;
+    if (!items.length || items.every((i) => toMin(i.end) < now)) {
+      for (let i = 1; i <= 7; i++) {
+        const d = PL.addDays(new Date(), i), b = PL.dayItems(d);
+        if (b.length) { date = d; items = b; n = i; break; }
+      }
+    }
+    const iso = PL.isoDate(date), wt = PL.weekType(date), isToday = n === 0;
+    const rows = items.map((it, idx) => lesRow(it, idx, iso, isToday, now)).join('');
+    const fetched = PL.untis && PL.untis.lastFetch ? PL.untis.lastFetch() : '';
+    const foot = `<a class="lst-foot" href="#/plan"><span style="display:flex;align-items:center;gap:8px">${ic('clock')}${fetched ? `Untis · ${esc(fetched)}` : 'Ganze Woche'}</span>${ic('chevron-right')}</a>`;
+    const head = `<div class="grp-h"><h2>${dayHead(date, n)}</h2><span class="meta">${n > 1 ? shortDate(iso) : ''}${n > 1 && wt ? ' · ' : ''}${wt ? `${wt}-Woche` : ''}</span></div>`;
+    if (!hasPlan) {
+      return `<section class="grp">${head}<div class="lst"><div class="empty"><b>Noch kein Stundenplan</b>Trag deine Stunden einmal ein oder lade sie aus WebUntis, dann steht hier jeden Tag, was als Nächstes kommt.<br>
+        <a class="btn btn-sm btn-primary" href="#/plan" style="margin-top:12px">Stundenplan anlegen</a></div></div></section>`;
+    }
+    return `<section class="grp">${head}<div class="lst">${rows || '<div class="empty">Diese Woche kein Unterricht mehr.</div>'}${foot}</div></section>`;
+  };
+
+  /* Als Nächstes: Überfälliges, Termine, Hausaufgaben und Ausfälle der nächsten Tage als Listenzeilen */
+  PL.nextGroup = function () {
+    const today = PL.today();
+    const end = PL.isoDate(PL.addDays(new Date(), 6));
+    const open = st().tasks.filter((t) => !t.done);
+    const list = [];
+    open.filter((t) => t.due && t.due < today).forEach((t) => list.push({ k: 'task', d: '0', w: 9, t, over: true }));
+    st().events.filter((e) => e.date >= today && e.date <= end).forEach((e) => list.push({ k: 'ev', d: e.date, w: 10 + (PL.LOAD_WEIGHTS[e.type] || 0), e }));
+    open.filter((t) => t.due && t.due >= today && t.due <= end).forEach((t) => list.push({ k: 'task', d: t.due, w: t.important ? 2 : 1, t }));
+    for (let i = 1; i <= 3; i++) {   // Ausfälle der nächsten Tage (heute stehen sie schon unter „Heute“)
+      const d = PL.addDays(new Date(), i), iso = PL.isoDate(d);
+      PL.dayItems(d).forEach((it, idx) => { if (it.status === 'off' && it.kind === 'lesson') list.push({ k: 'off', d: iso, w: 0, it, idx }); });
+    }
+    list.sort((a, b) => a.d.localeCompare(b.d) || b.w - a.w);
+    const due = (iso) => { const n = PL.daysUntil(iso); return n === 0 ? 'heute' : n === 1 ? 'morgen' : n < 7 ? DAYS_LONG[(PL.parseDate(iso).getDay() + 6) % 7] : shortDate(iso); };
+    const row = (x) => {
+      if (x.k === 'task') {
+        const t = x.t, sub = PL.subject(t.subjectId);
+        return `<div class="lrow task-row" style="--inset:52px"><button class="chk" data-action="toggle-task" data-id="${t.id}" aria-label="Erledigt: ${esc(t.title)}">${ic('check')}</button>
+          <button class="task-main t" data-action="open-task" data-id="${t.id}"><b>${esc(t.title)}${t.important ? `<span class="imp" aria-label="wichtig">${ic('flag')}</span>` : ''}</b>
+          <span>${sub ? esc(sub.name) + ' · ' : ''}${x.over ? `<span class="overdue">überfällig seit ${due(t.due)}</span>` : 'bis ' + due(t.due)}</span></button><span></span></div>`;
+      }
+      if (x.k === 'off') {
+        const it = x.it, std = it.from === it.to ? `${it.from}.` : `${it.from}.–${it.to}.`;
+        return `<button class="lrow link" data-action="lesson-info" data-date="${x.d}" data-i="${x.idx}"><span class="ico-tile">${ic('clock')}</span>
+          <span class="t"><b>${esc(it.name)}</b><span>${dayHead(PL.parseDate(x.d), PL.daysUntil(x.d))}, ${shortDate(x.d)} · ${std} Stunde</span></span><span class="tag tag-off">Entfällt</span></button>`;
+      }
+      const e = x.e, sub = PL.subject(e.subjectId), n = PL.daysUntil(e.date);
+      const slot = PL.eventSlotText ? PL.eventSlotText(e) : '';
+      return `<button class="lrow link" data-action="open-event" data-id="${e.id}">${sub ? `<span class="subj-code" style="--c:${sub.color}">${esc(sub.short)}</span>` : `<span class="ico-tile">${ic('calendar')}</span>`}
+        <span class="t"><b>${esc(PL.eventName ? PL.eventName(e) : e.title || e.type)}</b><span>${dayHead(PL.parseDate(e.date), n)}, ${shortDate(e.date)}${slot ? ' · ' + slot : ''}</span></span>
+        <span class="r ${n <= 2 ? 'soon' : ''}">${PL.relDays(n)}</span></button>`;
+    };
+    const shown = list.slice(0, 8);
+    return `<section class="grp"><div class="grp-h"><h2>Als Nächstes</h2><a class="link-btn" href="#/plan">Kalender ${ic('chevron-right')}</a></div>
+      <div class="lst">${shown.length ? shown.map(row).join('') : '<div class="empty">Nichts geplant in den nächsten 7 Tagen.</div>'}
+      ${list.length > shown.length ? `<a class="lst-foot" href="#/aufgaben"><span>${list.length - shown.length} weitere</span>${ic('chevron-right')}</a>` : ''}</div></section>`;
   };
 
   /* ---------- OneNote-Seite an einer Hausaufgabe ----------
@@ -212,7 +278,7 @@
     return `<div class="task ${t.done ? 'done' : ''}" style="--c:${c}">
       <button class="task-check" data-action="toggle-task" data-id="${t.id}" aria-label="${t.done ? 'Als offen markieren' : 'Erledigt'}">${ic('check')}</button>
       <button class="task-main" data-action="open-task" data-id="${t.id}">
-        <span class="task-title">${esc(t.title)}${t.important ? ' <b class="task-imp">!!!</b>' : ''}</span>
+        <span class="task-title">${esc(t.title)}${t.important ? ` <span class="imp" aria-label="wichtig">${ic('flag')}</span>` : ''}</span>
         <span class="task-meta">${sub ? `<span class="task-subj">${esc(sub.short)}</span>` : ''}${opts.showDue && t.due ? `<span class="${overdue ? 'overdue' : ''}">${dayLabel(t.due)}</span>` : ''}</span>
       </button>
       ${t.onenote ? `<button class="icon-btn task-on" data-action="task-onenote" data-id="${t.id}" aria-label="OneNote-Seite öffnen" title="OneNote-Seite öffnen">${ic('notebook')}</button>` : ''}
@@ -244,7 +310,7 @@
       const sub = PL.subject(t.subjectId);
       return `<div class="ag-item task" style="--c:${sub ? sub.color : 'var(--muted)'}">
         <button class="ag-check" data-action="toggle-task" data-id="${t.id}" aria-label="Erledigt">${ic('check')}</button>
-        <button class="ag-main" data-action="open-task" data-id="${t.id}"><span class="ag-title">${esc(t.title)}${t.important ? '<span class="imp">!!!</span>' : ''}</span>
+        <button class="ag-main" data-action="open-task" data-id="${t.id}"><span class="ag-title">${esc(t.title)}${t.important ? `<span class="imp" aria-label="wichtig">${ic('flag')}</span>` : ''}</span>
           <span class="ag-sub">${sub ? `<i class="sd"></i>${esc(sub.name)} · ` : ''}Hausaufgabe${t.due && t.due < today ? ` · <span class="overdue">${esc(dayLabel(t.due))}</span>` : ''}</span></button>
       </div>`;
     };
@@ -284,6 +350,66 @@
       <span class="atb-plus">${ic('plus')}</span>
       <span class="atb-text"><b>Hausaufgabe eintragen</b><small>${sub ? `für ${esc(sub.name)} – aktuelle Stunde` : 'Fach und Fälligkeit werden vorgeschlagen'}</small></span>
     </button>`;
+  }
+
+  /* ================= Kalender im neuen Design ================= */
+  /* Eine Stunde als Listenzeile (Übersicht „Heute“ und Tagesansicht am iPhone) */
+  function lesRow(it, idx, iso, isToday, now) {
+    const s0 = toMin(it.start), s1 = toMin(it.end);
+    const live = isToday && it.status !== 'off' && s0 <= now && now <= s1;
+    const past = isToday && !live && s1 < now;
+    const std = it.from === it.to ? `${it.from}.` : `${it.from}.–${it.to}.`;
+    const prog = live ? Math.min(1, (now - s0) / Math.max(1, s1 - s0)).toFixed(3) : 0;
+    return `<button class="les ${live ? 'now' : ''} ${past ? 'past' : ''} ${it.status === 'off' ? 'off' : ''}" data-action="lesson-info" data-date="${iso}" data-i="${idx}">
+      <span class="tm"><b>${esc(it.start)}</b>${std}</span><span class="subj-code" style="--c:${it.color}">${esc(it.short || '')}</span>
+      <span class="t"><b>${esc(it.name)}</b><span>${lessonSub(it) || '&nbsp;'}</span></span>${lessonTag(it, live)}
+      ${live ? `<span class="nowbar" aria-hidden="true"><i style="transform:scaleX(${prog})"></i></span>` : ''}</button>`;
+  }
+  PL.lesRow = lesRow;
+
+  /* iPhone: Tagesleiste der gezeigten Woche und die Stunden des gewählten Tages */
+  function phoneDay(monday) {
+    const today = PL.today(), now = nowMin();
+    const ti = DAYS.findIndex((_, i) => PL.isoDate(PL.addDays(monday, i)) === today);
+    if (PL.ui.planDay == null) PL.ui.planDay = ti >= 0 ? ti : 0;
+    const di = Math.min(4, PL.ui.planDay);
+    const date = PL.addDays(monday, di), iso = PL.isoDate(date);
+    const strip = `<div class="days" role="group" aria-label="Tag">${DAYS.map((d, i) => {
+      const dt = PL.addDays(monday, i), items = PL.dayItems(dt);
+      const has = items.some((x) => x.status && x.status !== 'ok') || st().events.some((e) => e.date === PL.isoDate(dt));
+      return `<button class="day ${PL.isoDate(dt) === today ? 'today' : ''} ${has ? 'has' : ''}" data-action="plan-day" data-v="${i}" aria-pressed="${i === di}"><span>${d}</span><b>${dt.getDate()}</b><i></i></button>`;
+    }).join('')}</div>`;
+    const items = PL.dayItems(date);
+    const evs = st().events.filter((e) => e.date === iso);
+    const evRows = evs.map((e) => { const sub = PL.subject(e.subjectId); return `<button class="lrow link" data-action="open-event" data-id="${e.id}">${sub ? `<span class="subj-code" style="--c:${sub.color}">${esc(sub.short)}</span>` : `<span class="ico-tile">${ic('calendar')}</span>`}<span class="t"><b>${esc(PL.eventName ? PL.eventName(e) : e.title || e.type)}</b><span>${esc(e.type)}${PL.eventSlotText ? ' · ' + PL.eventSlotText(e) : ''}</span></span><span class="tag ${/Klausur|Abiprüfung/.test(e.type) ? 'tag-exam' : ''}">${esc(e.type)}</span></button>`; }).join('');
+    const rows = items.map((it, idx) => lesRow(it, idx, iso, iso === today, now)).join('');
+    return `${strip}<div class="lst" data-swipe-week>${evRows}${rows || (evRows ? '' : `<div class="empty">${st().lessons.length ? 'Kein Unterricht an diesem Tag' : 'Noch kein Stundenplan. Tippe oben auf Bearbeiten, um Stunden einzutragen.'}</div>`)}</div>`;
+  }
+
+  /* Seitenspalte: Klausuren und Tests mit Countdown, Belastung als ruhige Balken */
+  function examsGroup() {
+    const today = PL.today();
+    const up = st().events.filter((e) => e.date >= today && PL.LOAD_WEIGHTS[e.type]).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
+    return `<section class="grp"><div class="grp-h"><h2>Klausuren und Tests</h2><button class="link-btn" data-action="plan-mode" data-v="events">Alle Termine ${ic('chevron-right')}</button></div><div class="lst">${up.length ? up.map((e) => {
+      const sub = PL.subject(e.subjectId), n = PL.daysUntil(e.date);
+      return `<button class="lrow link" data-action="open-event" data-id="${e.id}">${sub ? `<span class="subj-code" style="--c:${sub.color}">${esc(sub.short)}</span>` : `<span class="ico-tile">${ic('calendar')}</span>`}
+        <span class="t"><b>${esc(PL.eventName ? PL.eventName(e) : e.title || e.type)}</b><span>${shortDate(e.date)}${PL.eventSlotText ? ' · ' + PL.eventSlotText(e) : ''}</span></span><span class="r ${n <= 2 ? 'soon' : ''}">${PL.relDays(n)}</span></button>`;
+    }).join('') : '<div class="empty">Keine Klausuren oder Tests geplant</div>'}</div></section>`;
+  }
+  /* Belastung der nächsten Wochen: Balken in einer neutralen Farbe, Höhe = Klausuren, Tests und Aufgaben */
+  PL.loadBars = function (weeks = 6) {
+    const W = PL.workload(weeks);
+    const max = Math.max(4, ...W.map((w) => w.exams + w.tasks));
+    const bars = W.map((w, i) => {
+      const n = w.exams + w.tasks, h = n ? Math.max(6, (n / max) * 100) : 0;
+      const d = PL.parseDate(w.start);
+      const tip = `<b>KW ${w.kw}</b> · ${w.exams} ${w.exams === 1 ? 'Termin' : 'Termine'}, ${w.tasks} ${w.tasks === 1 ? 'Aufgabe' : 'Aufgaben'} · ${PL.LOAD_LABELS[w.level]}`;
+      return `<div class="lb-col ${i === 0 ? 'cur' : ''}" data-tip="${esc(tip)}" tabindex="0"><span class="lb-v">${n}</span><span class="lb-bar" style="height:${h}%"></span><span class="lb-k">${i === 0 ? 'Diese' : `${d.getDate()}. ${PL.MONTHS[d.getMonth()]}`}</span></div>`;
+    }).join('');
+    return `<div class="lbars" role="img" aria-label="Belastung pro Woche: ${W.map((w) => `KW ${w.kw} ${w.exams + w.tasks}`).join(', ')}">${bars}</div>`;
+  };
+  function loadGroup() {
+    return `<section class="grp"><div class="grp-h"><h2>Belastung</h2><span class="meta">Termine und Aufgaben pro Woche</span></div><div class="lst pad">${PL.loadBars(6)}</div></section>`;
   }
 
   /* ================= Kalender: Woche & Termine ================= */
@@ -371,7 +497,7 @@
       ? `Tippe auf ein leeres Feld, um eine Stunde einzutragen, oder auf eine Stunde, um sie zu ändern. Doppelstunden werden automatisch zusammengefasst.${s.abWeeks ? '' : ' A/B-Wochen kannst du in den Einstellungen einschalten.'}`
       : `Tippe auf eine Stunde für Details, wische für die nächste Woche.${PL.untis && PL.untis.connected() ? (PL.untis.error ? ` <span style="color:var(--danger)">Untis: ${esc(PL.untis.error)}</span>` : ' Änderungen kommen live aus Untis.') : ' Mit Untis (Einstellungen) siehst du hier auch Ausfälle und Klausuren.'}`;
     return `<div class="page view">
-      ${pageHeadPlan('Kalender', seg)}
+      ${PL.pageHead(seg, 'Kalender')}
       <div class="week-nav">
         <button class="icon-btn" data-action="plan-week" data-v="-1" aria-label="Vorherige Woche">${ic('chevron-left')}</button>
         <div class="week-label"><b>KW ${PL.isoWeek(monday)}${wt ? ` · ${wt}-Woche` : ''}</b><span>${range}</span></div>
@@ -381,11 +507,15 @@
       </div>
       ${edit && st().lessons.length ? `<div class="edit-banner">${ic('edit', 'i-sm')} Bearbeiten – Änderungen gelten jede Woche</div>
         <div class="tt-design"><span>Design</span><div class="seg"><button class="${s.ttDesign !== 'b' ? 'on' : ''}" data-action="tt-design" data-v="a" title="Fächer in ihrer Farbe">A · Farbig</button><button class="${s.ttDesign === 'b' ? 'on' : ''}" data-action="tt-design" data-v="b" title="Fächer grau mit Farbstreifen – Untis-Änderungen fallen mehr auf">B · Grau</button></div></div>` : ''}
+      <div class="cal2"><div class="cal-main">
+      ${edit ? '' : `<div class="only-narrow">${phoneDay(monday)}</div>`}
+      <div class="${edit ? '' : 'only-wide'}"><div>
       <section class="card tt-card ${s.ttDesign === 'b' ? 'tt-b' : ''} ${edit ? 'is-edit' : ''} ${slide ? 'slide-' + slide : ''}" data-swipe-week>
         <div class="tt" style="grid-template-rows:auto${ev ? ' auto' : ''} repeat(${n}, var(--tt-row))">${cells}</div>
       </section>
       ${legend}
-      <p class="hint" style="margin:12px 4px 0">${hint}</p>
+      <p class="foot-note">${hint}</p></div></div></div>
+      ${edit ? '' : `<div class="cal-side">${examsGroup()}${loadGroup()}</div>`}</div>
     </div>`;
   };
 
@@ -423,6 +553,7 @@
   /* Woche wechseln: wischen (Handy/iPad) oder Pfeiltasten (PC) */
   PL.changeWeek = function (step) {
     PL.ui.planWeek += step;
+    PL.ui.planDay = step > 0 ? 0 : 4;
     PL.ui.planSlide = step > 0 ? 'next' : 'prev';
     PL.render();
   };
@@ -467,6 +598,9 @@
 
   PL.extraActions = Object.assign(PL.extraActions || {}, {
     'lesson-info': (d) => PL.lessonInfoSheet(d.date, d.i),
+    'plan-day': (d) => { PL.ui.planDay = Number(d.v); PL.render(); },
+    'toggle-task': (d, el) => toggleWithFeedback(d.id, el),
+    'task-subj': (d) => { PL.ui.taskSubj = d.v; PL.render(); },
     'tt-design': (d) => { st().settings.ttDesign = d.v === 'b' ? 'b' : 'a'; PL.save(); PL.render(); },
     'plan-edit': () => { PL.ui.planEdit = !(PL.ui.planEdit || !st().lessons.length); PL.render(); },
     'task-onenote': (d) => { const t = st().tasks.find((x) => x.id === d.id); if (t) PL.openOneNote(t.onenote); },
@@ -477,44 +611,146 @@
   }
 
   /* ================= Hausaufgaben ================= */
+  /* Nach Fälligkeit gruppiert, Filter nach Fach, Abhaken per Tippen oder Wischen nach rechts */
   PL.views.tasks = function () {
     const f = PL.ui.taskFilter;
+    const sf = PL.ui.taskSubj || 'all';
     const today = PL.today();
+    const tomorrow = PL.isoDate(PL.addDays(new Date(), 1));
+    const sunday = PL.isoDate(PL.addDays(PL.mondayOf(new Date()), 6));
+    const nextSunday = PL.isoDate(PL.addDays(PL.mondayOf(new Date()), 13));
     let list = st().tasks.slice();
     if (f === 'open') list = list.filter((t) => !t.done);
     if (f === 'done') list = list.filter((t) => t.done);
+    const subjIds = [...new Set(st().tasks.filter((t) => t.subjectId && (f !== 'open' || !t.done)).map((t) => t.subjectId))].filter((id) => PL.subject(id));
+    if (sf !== 'all') list = list.filter((t) => t.subjectId === sf);
     list.sort((a, b) => (f === 'done' ? (b.due || '').localeCompare(a.due || '') : (a.due || '9').localeCompare(b.due || '9')) || (b.important - a.important));
-    const groups = [];
-    list.forEach((t) => {
-      const key = !t.done && t.due && t.due < today ? 'overdue' : (t.due || 'none');
-      let g = groups.find((x) => x.key === key);
-      if (!g) { g = { key, items: [] }; groups.push(g); }
-      g.items.push(t);
-    });
-    // Tage als Kacheln links (wie im Craft-Kalender), am Handy als Zeile über den Aufgaben
-    const tile = (g) => {
-      if (g.key === 'overdue') return `<div class="agp-tile"><b>Überfällig</b><span class="wd">${g.items.length} ${g.items.length === 1 ? 'Aufgabe' : 'Aufgaben'}</span></div>`;
-      if (g.key === 'none') return `<div class="agp-tile"><b>Ohne Datum</b></div>`;
-      const d = PL.parseDate(g.key), n = PL.daysUntil(g.key);
-      const rel = n === 0 ? 'Heute' : n === 1 ? 'Morgen' : n === -1 ? 'Gestern' : '';
-      return `<div class="agp-tile"><b>${d.getDate()}. ${PL.MONTHS[d.getMonth()]}</b>${rel ? `<span class="rel">${rel}</span>` : ''}<span class="wd">${DAYS_LONG[(d.getDay() + 6) % 7]}</span></div>`;
+    const GROUPS = [
+      ['over', 'Überfällig', (t) => !t.done && t.due && t.due < today],
+      ['today', 'Heute', (t) => !t.done && t.due === today],
+      ['tomorrow', 'Morgen', (t) => !t.done && t.due === tomorrow],
+      ['week', 'Diese Woche', (t) => !t.done && t.due && t.due > tomorrow && t.due <= sunday],
+      ['next', 'Nächste Woche', (t) => !t.done && t.due && t.due > sunday && t.due <= nextSunday],
+      ['later', 'Später', (t) => !t.done && t.due && t.due > nextSunday],
+      ['none', 'Ohne Datum', (t) => !t.done && !t.due],
+      ['done', 'Erledigt', (t) => t.done],
+    ];
+    const due = (iso) => { const n = PL.daysUntil(iso); return n === 0 ? 'heute' : n === 1 ? 'morgen' : n === -1 ? 'gestern' : `${DAYS_LONG[(PL.parseDate(iso).getDay() + 6) % 7].slice(0, 2)}, ${shortDate(iso)}`; };
+    const row = (t) => {
+      const sub = PL.subject(t.subjectId);
+      const over = !t.done && t.due && t.due < today;
+      const extra = t.onenote ? `<button class="on-btn" data-action="task-onenote" data-id="${t.id}" aria-label="In OneNote öffnen">${ic('notebook')}OneNote</button>` : t.untisId ? '<span class="tag">Untis</span>' : '';
+      return `<div class="swipe"><div class="under ${t.done ? 'undo' : ''}" aria-hidden="true">${ic('check')}<span>${t.done ? 'Wieder offen' : 'Erledigt'}</span></div>
+        <div class="lrow task-row ${t.done ? 'done' : ''}" data-swipe-task="${t.id}" style="--inset:52px">
+          <button class="chk" data-action="toggle-task" data-id="${t.id}" aria-label="${t.done ? 'Wieder offen' : 'Erledigt'}: ${esc(t.title)}">${ic('check')}</button>
+          <button class="task-main t" data-action="open-task" data-id="${t.id}"><b>${esc(t.title)}${t.important ? `<span class="imp" aria-label="wichtig">${ic('flag')}</span>` : ''}</b>
+            <span>${sub ? `<i class="sdot" style="--c:${sub.color}"></i>${esc(sub.name)}` : ''}${t.due ? `${sub ? ' · ' : ''}<span class="${over ? 'overdue' : ''}">${over ? 'überfällig seit ' : 'bis '}${due(t.due)}</span>` : ''}</span></button>
+          ${extra || '<span></span>'}</div></div>`;
     };
+    // Jede Aufgabe genau einmal: in die erste passende Gruppe (sonntags überschneiden sich „Morgen“ und „Nächste Woche“)
+    const keyOf = (t) => (GROUPS.find(([, , fn]) => fn(t)) || [])[0];
+    const body = GROUPS.map(([k, label]) => {
+      const items = list.filter((t) => keyOf(t) === k);
+      if (!items.length) return '';
+      return `<section class="grp"><div class="grp-h"><h2 class="${k === 'over' ? 'bad' : ''}">${label}</h2><span class="meta">${items.length}</span></div><div class="lst">${items.map(row).join('')}</div></section>`;
+    }).join('');
     const segBtn = (v, l) => `<button class="${f === v ? 'on' : ''}" data-action="task-filter" data-v="${v}">${l}</button>`;
+    const chip = (id, label, c) => `<button class="chip ${c ? 'chip-subj' : ''} ${sf === id ? 'on' : ''}" data-action="task-subj" data-v="${id}" ${c ? `style="--c:${c}"` : ''}>${c ? '<span class="sw"></span>' : ''}${esc(label)}</button>`;
     const openCount = st().tasks.filter((t) => !t.done).length;
     const overCount = st().tasks.filter((t) => !t.done && t.due && t.due < today).length;
     return `<div class="page view page-narrow">
-      <header class="page-head"><div><div class="eyebrow">${openCount} offen${overCount ? ` · <span style="color:var(--danger-ink)">${overCount} überfällig</span>` : ''}</div><h1 class="page-title">Aufgaben</h1></div>
-        <div class="head-actions"><button class="btn btn-primary hide-phone" data-action="add-task">${ic('plus', 'i-sm')} Hausaufgabe</button></div></header>
-      <div style="margin-bottom:16px"><div class="seg">${segBtn('open', 'Offen')}${segBtn('done', 'Erledigt')}${segBtn('all', 'Alle')}</div></div>
-      ${addTaskBtn('top')}
-      ${groups.length ? `<div class="agp">${groups.map((g) => `
-        <div class="agp-group ${g.key === 'overdue' ? 'is-overdue' : ''} ${g.key === today ? 'is-today' : ''}">
-          ${tile(g)}
-          <div class="tasks card">${g.items.map((t) => taskRow(t)).join('')}</div>
-        </div>`).join('')}</div>`
-        : `<div class="empty"><b>${f === 'done' ? 'Noch nichts erledigt' : 'Keine offenen Aufgaben'}</b>${f === 'done' ? '' : 'Neue Hausaufgaben trägst du oben mit „Hausaufgabe eintragen“ ein.'}</div>`}
+      ${PL.pageHead(`${openCount} offen${overCount ? ` · <span style="color:var(--danger-ink)">${overCount} überfällig</span>` : ''}`, 'Aufgaben')}
+      <div class="seg" style="margin-bottom:12px">${segBtn('open', 'Offen')}${segBtn('done', 'Erledigt')}${segBtn('all', 'Alle')}</div>
+      ${subjIds.length > 1 ? `<div class="chips" style="margin-bottom:16px">${chip('all', 'Alle')}${subjIds.map((id) => { const s = PL.subject(id); return chip(id, s.name, s.color); }).join('')}</div>` : ''}
+      ${body || `<div class="empty"><b>${f === 'done' ? 'Noch nichts erledigt' : 'Keine offenen Aufgaben'}</b>${f === 'done' ? '' : 'Neue Hausaufgaben trägst du mit dem Plus oben rechts ein.'}</div>`}
+      <p class="foot-note hide-pc" style="padding-top:16px">Zum Abhaken nach rechts wischen.</p>
     </div>`;
   };
+
+  /* Abhaken: der Haken zeichnet sich erst sichtbar, dann wandert die Aufgabe in ihre Gruppe */
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* Liste neu zeichnen, die übrigen Zeilen gleiten an ihren neuen Platz (FLIP), statt zu springen */
+  function toggleAndReflow(id) {
+    const before = new Map();
+    document.querySelectorAll('[data-swipe-task], .lrow.task-row [data-action="toggle-task"]').forEach((x) => {
+      const key = x.dataset.swipeTask || x.dataset.id;
+      if (key && !before.has(key)) before.set(key, x.getBoundingClientRect().top);
+    });
+    PL.toggleTask(id);
+    if (calm()) return;
+    document.querySelectorAll('[data-swipe-task], .lrow.task-row [data-action="toggle-task"]').forEach((x) => {
+      const key = x.dataset.swipeTask || x.dataset.id;
+      const row = x.closest('.swipe') || x.closest('.lrow');
+      if (!key || key === id || !before.has(key) || !row || row._flip) return;
+      const dy = before.get(key) - x.getBoundingClientRect().top;
+      if (Math.abs(dy) < 1) return;
+      row._flip = true;
+      row.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+    });
+  }
+  /* Abhaken: der Haken zeichnet sich (240 ms), eine Zeile, die den Filter verlässt, blendet aus, dann wird umsortiert */
+  function toggleWithFeedback(id, el) {
+    const row = el && el.closest('.lrow');
+    if (!row || calm()) return toggleAndReflow(id);
+    if (row.dataset.pending) return;   // Doppeltippen: nur einmal umschalten
+    row.dataset.pending = '1';
+    const willBeDone = !row.classList.contains('done');
+    row.classList.toggle('done', willBeDone);
+    const f = PL.ui.taskFilter;
+    const leaves = location.hash.startsWith('#/aufgaben') ? (f === 'open' && willBeDone) || (f === 'done' && !willBeDone) : willBeDone;
+    const box = row.closest('.swipe') || row;
+    if (leaves) setTimeout(() => box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' }), 120);
+    setTimeout(() => toggleAndReflow(id), 280);
+  }
+
+  /* Wischen nach rechts zum Abhaken: folgt dem Finger, Gummiband nach links, Entscheidung aus Weg und Schwung */
+  (function swipeTasks() {
+    let row = null, wrap = null, x0 = 0, y0 = 0, dx = 0, mode = null, id = null, hist = [];
+    document.addEventListener('pointerdown', (e) => {
+      const r = e.target.closest && e.target.closest('[data-swipe-task]');
+      if (!r || e.pointerType === 'mouse' || e.target.closest('.on-btn')) return;
+      row = r; wrap = r.parentElement; x0 = e.clientX; y0 = e.clientY; dx = 0; mode = null; id = e.pointerId; hist = [{ x: e.clientX, t: performance.now() }];
+      row.classList.remove('settle');
+    });
+    document.addEventListener('pointermove', (e) => {
+      if (!row || e.pointerId !== id) return;
+      const mx = e.clientX - x0, my = e.clientY - y0;
+      if (!mode) { if (Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my)) { mode = 'x'; try { row.setPointerCapture(id); } catch (err) { /* egal */ } } else if (Math.abs(my) > 10) { mode = 'y'; row = null; return; } }
+      if (mode !== 'x') return;
+      hist.push({ x: e.clientX, t: performance.now() }); if (hist.length > 6) hist.shift();
+      const wd = row.offsetWidth, w2 = wd * 0.6;
+      dx = mx > 0 ? (mx < w2 ? mx : w2 + (mx - w2) * 0.25) : (mx * 0.55 * 60) / (60 + Math.abs(mx));
+      const a = hist[0], b = hist[hist.length - 1], v = b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0;
+      wrap.classList.add('active');
+      wrap.classList.toggle('armed', dx + v * 200 > wd * 0.3 && v > -0.1);
+      row.style.transform = `translateX(${dx}px)`;
+    });
+    const end = () => {
+      if (!row) return;
+      const r = row, w = wrap; row = null;
+      if (mode !== 'x') return;
+      const a = hist[0], b = hist[hist.length - 1], v = b && a && b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0;
+      const go = dx + v * 200 > r.offsetWidth * 0.3 && v > -0.1;
+      w.classList.remove('armed');
+      r.dataset.swiped = '1';
+      r.classList.add('settle');
+      if (!go) {   // zurückfedern
+        r.style.transform = '';
+        setTimeout(() => { delete r.dataset.swiped; w.classList.remove('active'); }, 340);
+        return;
+      }
+      // Commit: die Zeile gleitet in Wischrichtung hinaus, erst danach wird umgeschaltet
+      r.style.transform = `translateX(${r.offsetWidth}px)`;
+      let fired = false;
+      const commit = () => { if (fired) return; fired = true; toggleAndReflow(r.dataset.swipeTask); };
+      r.addEventListener('transitionend', (ev) => { if (ev.target === r && ev.propertyName === 'transform') commit(); }, { once: true });
+      setTimeout(commit, 360);
+    };
+    document.addEventListener('pointerup', end);
+    document.addEventListener('pointercancel', end);
+    // Nach einem Wisch kein versehentliches Öffnen der Aufgabe
+    document.addEventListener('click', (e) => { const r = e.target.closest && e.target.closest('[data-swipe-task]'); if (r && r.dataset.swiped) { e.stopPropagation(); e.preventDefault(); } }, true);
+  })();
 
   PL.toggleTask = function (id) {
     const t = st().tasks.find((x) => x.id === id);
@@ -639,7 +875,7 @@
         </div>
         <aside class="ss-side">
           ${subs.length ? `<div class="field" style="order:1"><span class="prop-label">${ic('layers')} Fach</span>${subjChips(subs, f.subjectId)}</div>` : ''}
-          <div class="opt-row" style="order:4;border-top:0"><div><div class="t">${ic('flag')}Wichtig</div><div class="d">Wird mit !!! markiert</div></div><label class="switch"><input type="checkbox" id="tImp" ${f.important ? 'checked' : ''}><span></span></label></div>
+          <div class="opt-row" style="order:4;border-top:0"><div><div class="t">${ic('flag')}Wichtig</div><div class="d">Wird mit einer Fahne markiert und steht oben</div></div><label class="switch"><input type="checkbox" id="tImp" ${f.important ? 'checked' : ''}><span></span></label></div>
           <div class="field" style="order:5;margin-top:6px"><label for="tOn" class="prop-label">${ic('notebook')} OneNote-Seite <span style="font-weight:400">(optional)</span></label>
             <input id="tOn" class="input" value="${esc(f.onenote ? f.onenote.web || f.onenote.app : '')}" placeholder="Link zur Seite einfügen" autocomplete="off" inputmode="url">
             <div class="due-hint">In OneNote die Seite rechts anklicken bzw. gedrückt halten → „Link zu Seite kopieren“</div>

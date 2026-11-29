@@ -39,16 +39,17 @@
   /* ---- Sheet ---- */
   const layer = () => document.getElementById('sheetLayer');
   const sheetEl = () => document.getElementById('sheet');
-  let lastFocus = null, closeTimer = null;
+  let lastFocus = null, closeTimer = null, closeEnd = null;
   /* opts: wide, split (zwei Spalten am Computer), cls (weitere Klassen), layer ('top' = oben statt mittig), onMount */
   PL.openSheet = function (html, opts = {}) {
     // Ein gerade schließendes Fenster darf das neue nicht mehr wegräumen
     if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+    const sh = sheetEl();
+    if (closeEnd) { sh.removeEventListener('animationend', closeEnd); closeEnd = null; }
     const l = layer();
     if (l.hidden) lastFocus = document.activeElement;
-    const sh = sheetEl();
     sh.className = 'sheet' + (opts.wide ? ' wide' : '') + (opts.split ? ' two-col' : '') + (opts.cls ? ' ' + opts.cls : '');
-    sh.style.transform = '';
+    sh.style.transform = ''; sh.style.transition = '';
     sh.innerHTML = '<div class="sheet-handle"></div>' + html;
     sh.scrollTop = 0;
     l.className = 'sheet-layer' + (opts.layer ? ' ' + opts.layer : '');
@@ -63,41 +64,58 @@
     if (l.hidden || l.classList.contains('closing')) return;
     const sh = sheetEl();
     sh.classList.add('closing'); l.classList.add('closing');
-    closeTimer = setTimeout(() => {
-      closeTimer = null;
-      l.hidden = true; l.className = 'sheet-layer'; sh.innerHTML = ''; sh.style.transform = '';
+    // Aufräumen, sobald die Ausfahr-Animation wirklich endet (sheetDown, padDown, popOut oder das Überblenden
+    // bei weniger Bewegung). Das Netz greift nur, falls kein animationend kommt.
+    const done = () => {
+      if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+      if (closeEnd) { sh.removeEventListener('animationend', closeEnd); closeEnd = null; }
+      l.hidden = true; l.className = 'sheet-layer'; sh.innerHTML = ''; sh.style.transform = ''; sh.style.transition = '';
       document.body.style.overflow = '';
       if (lastFocus && lastFocus.focus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
-    }, 200);
+    };
+    closeEnd = (e) => { if (e.target === sh) done(); };
+    sh.addEventListener('animationend', closeEnd);
+    closeTimer = setTimeout(done, 600);
   };
+  /* Kopf wie in iOS: links Schließen, Titel in der Mitte (Speichern steht unten im Fenster) */
   PL.sheetHead = (title, sub) => `
-    <div class="sheet-head">
-      <div><h2 class="sheet-title">${title}</h2>${sub ? `<div class="card-sub">${sub}</div>` : ''}</div>
-      <button class="icon-btn" data-action="close-sheet" aria-label="Schließen">${PL.icon('x')}</button>
+    <div class="sheet-head ios">
+      <button type="button" class="btn btn-ghost sh-x" data-action="close-sheet">Schließen</button>
+      <div class="sh-t"><h2 class="sheet-title">${title}</h2>${sub ? `<div class="card-sub">${sub}</div>` : ''}</div>
+      <span aria-hidden="true"></span>
     </div>`;
 
-  /* Herunterwischen schließt das Sheet (mobil) */
+  /* Herunterwischen schließt das Sheet (mobil): folgt dem Finger, entscheidet nach Weg oder Schwung,
+     sonst federt es mit der Sheet-Kurve zurück. Einmal gebunden, das #sheet-Element bleibt bestehen. */
   function enableSwipe(sh) {
-    const handle = sh.querySelector('.sheet-handle');
-    if (!handle) return;
-    let y0 = null, x0 = 0, dy = 0;
-    const start = (e) => { if (sh.scrollTop > 0 || e.target.closest('.chips, .seg')) return; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; sh.style.transition = 'none'; };
+    if (sh._swipe) return;
+    sh._swipe = true;
+    let y0 = null, x0 = 0, dy = 0, hist = [];
+    const start = (e) => {
+      if (!sh.querySelector('.sheet-handle') || sh.scrollTop > 0 || e.target.closest('.chips, .seg')) return;
+      y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; hist = [{ y: y0, t: performance.now() }]; sh.style.transition = 'none';
+    };
     const move = (e) => {
       if (y0 == null) return;
       const t = e.touches[0];
       // seitliches Wischen ist kein Schließen
       if (!dy && Math.abs(t.clientX - x0) > Math.abs(t.clientY - y0)) { y0 = null; return; }
-      dy = Math.max(0, t.clientY - y0); if (dy > 0) { sh.style.transform = `translateY(${dy}px)`; }
+      dy = Math.max(0, t.clientY - y0);
+      hist.push({ y: t.clientY, t: performance.now() }); if (hist.length > 6) hist.shift();
+      if (dy > 0) sh.style.transform = `translateY(${dy}px)`;
     };
     const end = () => {
       if (y0 == null) return;
-      sh.style.transition = 'transform .2s ease';
-      if (dy > 110) PL.closeSheet(); else sh.style.transform = '';
       y0 = null;
+      const a = hist[0], b = hist[hist.length - 1], v = a && b && b.t > a.t ? (b.y - a.y) / (b.t - a.t) : 0;   // px/ms
+      if (dy > 110 || (v > 0.5 && dy > 16)) { sh.style.transition = ''; PL.closeSheet(); return; }
+      sh.style.transition = 'transform 320ms cubic-bezier(0.32, 0.72, 0, 1)';
+      sh.style.transform = '';
     };
     sh.addEventListener('touchstart', start, { passive: true });
     sh.addEventListener('touchmove', move, { passive: true });
     sh.addEventListener('touchend', end);
+    sh.addEventListener('touchcancel', end);
   }
 
   /* ---- Toast ---- */
@@ -107,7 +125,7 @@
     t.className = 'toast';
     t.innerHTML = `${PL.icon('check')}<span>${PL.esc(msg)}</span>${undo ? '<button type="button">Rückgängig</button>' : ''}`;
     box.appendChild(t);
-    const kill = () => { t.classList.add('out'); setTimeout(() => t.remove(), 200); };
+    const kill = () => { if (t.classList.contains('out')) return; t.classList.add('out'); setTimeout(() => t.remove(), 180); };
     if (undo) t.querySelector('button').onclick = () => { undo(); kill(); };
     setTimeout(kill, undo ? 5000 : 2600);
   };

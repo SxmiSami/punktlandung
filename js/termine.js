@@ -86,8 +86,8 @@
     return `<section class="card ev-hero k-${PL.eventKind(e)}" ${sub ? `style="--c:${sub.color}"` : ''}>
       <button type="button" class="ev-hero-main" data-action="open-event" data-id="${e.id}">
         <div class="ev-hero-txt">
-          <div class="ev-hero-eyebrow">Nächste${e.type === 'Test' ? 'r' : e.type === 'Referat' ? 's' : ''} ${esc(e.type)}</div>
           <div class="ev-hero-title">${esc(PL.eventName(e))}</div>
+          <div class="ev-hero-eyebrow">Nächste${e.type === 'Test' ? 'r' : e.type === 'Referat' ? 's' : ''} ${esc(e.type)}</div>
           <div class="ev-hero-when">${ic('calendar', 'i-sm')} ${esc(longDay(e.date))}</div>
           ${slot ? `<div class="ev-hero-when">${ic('clock', 'i-sm')} ${slot}</div>` : ''}
           <div class="ev-hero-tags">${files ? `<span class="tag">${ic('file', 'i-sm')} ${files} ${files === 1 ? 'Datei' : 'Dateien'}</span>` : ''}${soon > 1 ? `<span class="tag">${soon} Prüfungen in 2 Wochen</span>` : ''}</div>
@@ -189,8 +189,7 @@
       </details>` : '';
 
     return `<div class="page view">
-      <header class="page-head"><div><div class="eyebrow">${seg || ''}</div><h1 class="page-title">Kalender</h1></div>
-        <button class="btn btn-primary" data-action="add-event">${ic('plus', 'i-sm')} Termin</button></header>
+      ${PL.pageHead(seg || '', 'Kalender')}
       <div class="ev-layout">
         <div class="ev-col">
           ${heroHtml(upAll)}

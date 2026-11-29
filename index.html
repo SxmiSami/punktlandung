@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Punktlandung</title>
   <meta name="description" content="Noten eintragen, Halbjahre verwalten und deinen Abischnitt live berechnen.">
-  <meta name="theme-color" content="#0E0E10" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F4F4F2" media="(prefers-color-scheme: light)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,22 +15,24 @@
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <script>
-    /* Seitenleiste schon vor dem ersten Zeichnen richtig breit (schmal am iPad oder eingeklappt) */
+    /* Gerüst schon vor dem ersten Zeichnen wählen (js/shell.js hält es danach aktuell):
+       f-phone = Tab-Leiste unten · f-pad = iPad, Leiste oben · f-desk = Seitenleiste (ab 900 px quer) */
     (function () {
-      var w = window.innerWidth, c = false;
-      try { c = localStorage.getItem('punktlandung:sidebar') === 'rail'; } catch (e) { /* egal */ }
-      if (w >= 768 && (w < 1100 || c)) document.documentElement.classList.add('rail');
-      if (/Mac|iPhone|iPad/.test(navigator.platform || '')) document.documentElement.classList.add('mac');
+      var r = document.documentElement, q = new URLSearchParams(location.search).get('device');
+      var pad = q ? q === 'ipad' : (navigator.maxTouchPoints > 1 && /iPad|Macintosh/.test(navigator.userAgent) && Math.min(screen.width, screen.height) >= 700);
+      if (pad) r.dataset.device = 'ipad';
+      r.classList.add(pad ? 'f-pad' : (innerWidth >= 900 && innerWidth > innerHeight ? 'f-desk' : 'f-phone'));
+      try { if (pad && innerWidth > innerHeight && localStorage.getItem('punktlandung:pad-sb') === 'on') r.classList.add('sb-on'); } catch (e) { /* egal */ }
+      if (/Mac|iPhone|iPad/.test(navigator.platform || '')) r.classList.add('mac');
     })();
   </script>
   <div class="app" id="app">
+    <header class="padbar" id="padbar"></header>
+    <div class="cbar" id="cbar" aria-hidden="true"></div>
     <aside class="sidebar" id="sidebar" aria-label="Navigation">
       <div class="sb-top">
         <a class="brand" href="#/" aria-label="Punktlandung – Übersicht">
@@ -38,6 +40,7 @@
           <span class="brand-name">Punktlandung</span>
         </a>
         <button class="sb-btn sb-hide-rail" data-action="search" aria-label="Suchen" title="Suchen (Strg K)"><svg class="i"><use href="#i-search"/></svg></button>
+        <button class="sb-btn sb-pad" data-action="sidebar-toggle" aria-label="Seitenleiste ausblenden"><svg class="i"><use href="#i-sidebar"/></svg></button>
       </div>
       <button class="sb-new" data-action="new-entry" title="Neu eintragen">
         <svg class="i"><use href="#i-plus"/></svg><span>Eintragen</span>
@@ -75,6 +78,7 @@
       <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></symbol>
       <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
       <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
       <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
       <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
@@ -88,7 +92,7 @@
       <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/></symbol>
       <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
       <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 20h16"/></symbol>
-      <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8Z"/></symbol>
+      <symbol id="i-sparkle" viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v7.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V12M12 8v13M12 8S10.5 3.5 8 4.5 9 8 12 8Zm0 0s1.5-4.5 4-3.5S15 8 12 8Z"/></symbol>
       <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></symbol>
       <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
       <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
@@ -137,6 +141,7 @@
   <script src="js/store.js"></script>
   <script src="js/calc.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/seg.js"></script>
   <script src="js/views.js"></script>
   <script src="js/sheets.js"></script>
   <script src="js/plan.js"></script>
@@ -150,6 +155,7 @@
   <script src="js/chat.js"></script>
   <script src="js/chatui.js"></script>
   <script src="js/whatsnew.js"></script>
+  <script src="js/onboarding.js"></script>
   <script src="js/admin.js"></script>
   <script src="js/shell.js"></script>
   <script src="js/app.js"></script>
