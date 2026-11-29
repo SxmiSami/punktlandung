@@ -11,7 +11,8 @@
   const SUBJ_KEY = 'punktlandung:sb-subjects';
   const isMac = root.classList.contains('mac');
   const keyName = isMac ? '⌘' : 'Strg';
-  const PAD_KEY = 'punktlandung:pad-sb';
+  // iPad quer: Seitenleiste ist Standard, die Reiter oben wählt man per Knopf (gemerkt als 'tabs'). Neuer Schlüssel, damit alle mit Seitenleiste starten.
+  const PAD_KEY = 'punktlandung:pad-nav';
   const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* egal */ } };
 
@@ -27,7 +28,7 @@
     frame = frameOf();
     ['phone', 'pad', 'desk'].forEach((f) => root.classList.toggle('f-' + f, f === frame));
     // iPad quer: Seitenleiste bleibt, wie man sie verlassen hat; hoch ist sie eine Schublade und startet zu
-    if (frame === 'pad') root.classList.toggle('sb-on', landscape() ? get(PAD_KEY) === 'on' : root.classList.contains('sb-on') && !wasLand);
+    if (frame === 'pad') root.classList.toggle('sb-on', landscape() ? get(PAD_KEY) !== 'tabs' : root.classList.contains('sb-on') && !wasLand);
     else root.classList.remove('sb-on');
     wasLand = landscape();
     const side = document.getElementById('sidebar');
@@ -393,7 +394,7 @@
   function toggleSidebar(force) {
     if (frame !== 'pad') return;
     const on = force != null ? force : !root.classList.contains('sb-on');
-    if (landscape()) set(PAD_KEY, on ? 'on' : 'off');
+    if (landscape()) set(PAD_KEY, on ? 'side' : 'tabs');
     // Quer: Inhalt und Leiste springen an den neuen Platz und gleiten per transform dorthin (FLIP, kein Layout pro Bild)
     const mainEl = document.getElementById('main'), main = mainEl && (mainEl.firstElementChild || mainEl), bar = document.getElementById('padbar');
     const x0 = main ? main.getBoundingClientRect().left : 0, b0 = bar ? bar.getBoundingClientRect().left : 0;
