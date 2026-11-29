@@ -9,6 +9,8 @@
   /* ================= Datum & Wochen ================= */
   PL.addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
   PL.mondayOf = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+  /* Montag der Woche, die der Kalender als „diese Woche“ zeigt: am Wochenende schon die nächste */
+  PL.planMonday = () => { const d = new Date(), m = PL.mondayOf(d); return d.getDay() === 0 || d.getDay() === 6 ? PL.addDays(m, 7) : m; };
   PL.isoWeek = (d) => {
     const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
     const day = x.getUTCDay() || 7;
@@ -422,7 +424,7 @@
 
     const s = st().settings;
     const edit = PL.ui.planEdit || !st().lessons.length;
-    const monday = PL.addDays(PL.mondayOf(new Date()), PL.ui.planWeek * 7);
+    const monday = PL.addDays(PL.planMonday(), PL.ui.planWeek * 7);
     const friday = PL.addDays(monday, 4);
     const wt = PL.weekType(monday);
     const n = s.periods.length;

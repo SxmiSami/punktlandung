@@ -425,7 +425,7 @@
       </div>`, {
       onMount(sh) {
         sh.querySelector('[data-cal]').onclick = () => {
-          const mon = PL.mondayOf(PL.parseDate(x.date)), cur = PL.mondayOf(new Date());
+          const mon = PL.mondayOf(PL.parseDate(x.date)), cur = PL.planMonday();
           PL.ui.planMode = 'week';
           PL.ui.planWeek = Math.round((mon - cur) / (7 * 864e5));
           PL.closeSheet();
