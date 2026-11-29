@@ -11,7 +11,7 @@
   const SUBJ_KEY = 'punktlandung:sb-subjects';
   const isMac = root.classList.contains('mac');
   const keyName = isMac ? '⌘' : 'Strg';
-  // iPad quer: Seitenleiste ist Standard, die Reiter oben wählt man per Knopf (gemerkt als 'tabs'). Neuer Schlüssel, damit alle mit Seitenleiste starten.
+  // iPad quer: Reiter oben sind Standard, die Seitenleiste wählt man per Knopf (gemerkt als 'side')
   const PAD_KEY = 'punktlandung:pad-nav';
   const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* egal */ } };
@@ -28,7 +28,7 @@
     frame = frameOf();
     ['phone', 'pad', 'desk'].forEach((f) => root.classList.toggle('f-' + f, f === frame));
     // iPad quer: Seitenleiste bleibt, wie man sie verlassen hat; hoch ist sie eine Schublade und startet zu
-    if (frame === 'pad') root.classList.toggle('sb-on', landscape() ? get(PAD_KEY) !== 'tabs' : root.classList.contains('sb-on') && !wasLand);
+    if (frame === 'pad') root.classList.toggle('sb-on', landscape() ? get(PAD_KEY) === 'side' : root.classList.contains('sb-on') && !wasLand);
     else root.classList.remove('sb-on');
     wasLand = landscape();
     const side = document.getElementById('sidebar');

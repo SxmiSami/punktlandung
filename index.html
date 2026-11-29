@@ -27,7 +27,7 @@
       var pad = q ? q === 'ipad' : (navigator.maxTouchPoints > 1 && /iPad|Macintosh/.test(navigator.userAgent) && Math.min(screen.width, screen.height) >= 700);
       if (pad) r.dataset.device = 'ipad';
       r.classList.add(pad ? 'f-pad' : (innerWidth >= 900 && innerWidth > innerHeight ? 'f-desk' : 'f-phone'));
-      try { if (pad && innerWidth > innerHeight && localStorage.getItem('punktlandung:pad-nav') !== 'tabs') r.classList.add('sb-on'); } catch (e) { /* egal */ }
+      try { if (pad && innerWidth > innerHeight && localStorage.getItem('punktlandung:pad-nav') === 'side') r.classList.add('sb-on'); } catch (e) { /* egal */ }
       if (/Mac|iPhone|iPad/.test(navigator.platform || '')) r.classList.add('mac');
     })();
   </script>
