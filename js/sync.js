@@ -236,13 +236,18 @@
   S.afterAuth = function (kind) {
     S.loading = kind === 'login' && !hasData(PL.state);
     if (S.loading) PL.render && PL.render();
-    setTimeout(async () => {
-      try { await S.syncNow(); } catch (e) { /* Status zeigt den Fehler */ }
+    // Erst abgleichen, wenn das Fenster wirklich zu ist (seine Ausfahr-Animation dauert je nach Gerät 170–600 ms);
+    // solange es offen ist, überspringt syncNow den Abgleich. Höchstens 2 s warten.
+    const t0 = Date.now();
+    const run = async () => {
+      if (sheetOpen() && Date.now() - t0 < 2000) { setTimeout(run, 60); return; }
+      try { await S.syncNow({ force: true }); } catch (e) { /* Status zeigt den Fehler */ }
       S.loading = false;
       if (kind === 'signup' && !hasData(PL.state)) { PL.startSetup(); return; }
       if (/^#\/setup/.test(location.hash)) { PL.ui.setup = null; location.hash = '#/'; }
       else PL.render && PL.render();
-    }, 240); // Fenster schließt in 200 ms – vorher würde der Abgleich übersprungen
+    };
+    setTimeout(run, 60);
   };
 
   S.client.auth.onAuthStateChange((event, session) => {
