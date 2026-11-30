@@ -668,7 +668,7 @@
     return `<div class="page view page-narrow">
       ${PL.pageHead(`${openCount} offen${overCount ? ` · <span style="color:var(--danger-ink)">${overCount} überfällig</span>` : ''}`, 'Aufgaben')}
       <div class="seg" style="margin-bottom:12px">${segBtn('open', 'Offen')}${segBtn('done', 'Erledigt')}${segBtn('all', 'Alle')}</div>
-      ${subjIds.length > 1 ? `<div class="chips" style="margin-bottom:16px">${chip('all', 'Alle')}${subjIds.map((id) => { const s = PL.subject(id); return chip(id, s.name, s.color); }).join('')}</div>` : ''}
+      ${subjIds.length > 1 ? `<div class="chips slide" style="margin-bottom:16px">${chip('all', 'Alle')}${subjIds.map((id) => { const s = PL.subject(id); return chip(id, s.name, s.color); }).join('')}</div>` : ''}
       ${body || `<div class="empty"><b>${f === 'done' ? 'Noch nichts erledigt' : 'Keine offenen Aufgaben'}</b>${f === 'done' ? '' : 'Neue Hausaufgaben trägst du mit dem Plus oben rechts ein.'}</div>`}
       <p class="foot-note hide-pc" style="padding-top:16px">Zum Abhaken nach rechts wischen.</p>
     </div>`;

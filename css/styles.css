@@ -2695,3 +2695,41 @@ html.f-pad .padbar {
 @media (min-width: 720px) { .untis-alert { align-items: center; } .untis-alert .ua-btns { margin-left: 0; } }
 .untis-alert .btn-ghost { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 .lst-foot.ua-foot { color: var(--danger-ink); }
+
+/* ============================================================
+   Gleitende Markierung auch für Filter-Chips und die Tagesleiste (js/seg.js)
+   Gleiches Prinzip wie .seg und die iPad-Leiste: ein Feld wandert zum aktiven Knopf.
+   ============================================================ */
+/* Filter-Chips: Die Flächen der übrigen Chips liegen ganz unten (::after, z-index -2), das Feld darüber (-1),
+   die Schrift oben – so gleitet das schwarze Feld sichtbar unter den Nachbar-Chips hindurch. */
+.chips.slide { position: relative; isolation: isolate; }
+.chips.slide.seg-ind::before {
+  content: ''; position: absolute; z-index: -1; top: 0; left: 0; height: 32px;
+  width: var(--seg-w); transform: translateX(var(--seg-x));
+  border-radius: 16px; background: var(--text); pointer-events: none;
+}
+.chips.slide.seg-ind > .chip { position: relative; background: transparent; }
+.chips.slide.seg-ind > .chip::after { content: ''; position: absolute; z-index: -2; inset: 0; border-radius: inherit; background: var(--card); }
+.card .chips.slide.seg-ind > .chip::after { background: var(--card-2); }
+.chips.slide.seg-ind > .chip.on::after { background: transparent; }
+.chips.slide.seg-anim::before { transition: transform var(--seg-dur, 240ms) var(--spring), width var(--seg-dur, 240ms) var(--spring); }
+.chips.slide > .chip:active { transform: scale(.97); }
+.chips.slide > .chip { transition: color .15s, transform .15s; }
+
+/* Tagesleiste (iPhone): helles Feld gleitet von Tag zu Tag */
+.days { position: relative; isolation: isolate; }
+.days.seg-ind::before {
+  content: ''; position: absolute; z-index: -1; top: 0; bottom: 0; left: 0;
+  width: var(--seg-w); transform: translateX(var(--seg-x));
+  border-radius: 12px; background: var(--card); pointer-events: none;
+}
+.days.seg-ind > .day[aria-pressed="true"] { background: transparent; }
+.days.seg-anim::before { transition: transform var(--seg-dur, 240ms) var(--spring), width var(--seg-dur, 240ms) var(--spring); }
+.days > .day { transition: color 150ms ease, transform 150ms var(--ease-out); }
+
+/* Weniger Bewegung: Feld springt, Farben blenden weiter weich über */
+@media (prefers-reduced-motion: reduce) {
+  .seg.seg-anim::before, .chips.slide.seg-anim::before, .days.seg-anim::before { transition: none; }
+}
+/* Mit Feld trägt der aktive Knopf keinen eigenen Hintergrund – auch nicht kurz ausblendend nach dem Neuzeichnen */
+.seg.seg-ind > button.on { transition: color .15s, transform .15s; }

@@ -275,7 +275,7 @@
           ${unread ? `<button class="btn btn-sm" data-action="feed-read-all">${ic('check', 'i-sm')} <span class="hide-mobile">Alle gelesen</span></button>` : ''}
         </div></header>
       <div style="max-width:760px">
-        <div class="chips feed-chips" style="margin-bottom:16px">${chips}</div>
+        <div class="chips slide feed-chips" style="margin-bottom:16px">${chips}</div>
         ${listHtml(items) || empty}
         ${notes.map((n) => `<p class="hint" style="margin:10px 4px">${ic('info', 'i-sm')} ${esc(n)}</p>`).join('')}
       </div>

@@ -224,7 +224,7 @@
           </button>
           <div class="files-bar">
             ${PL.sync.user ? `<div class="seg">${segBtn('mine', 'Meine', notes.length)}${segBtn('shared', 'Von anderen', shared.length)}</div>` : ''}
-            <div class="chips">${chips}</div>
+            <div class="chips slide">${chips}</div>
           </div>
           ${body}
         </div>

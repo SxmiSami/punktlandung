@@ -196,7 +196,7 @@
           ${monthHtml(evs)}
         </div>
         <div class="ev-col">
-          <div class="chips" style="margin-bottom:12px">${FILTERS.map(chip).join('')}</div>
+          <div class="chips slide" style="margin-bottom:12px">${FILTERS.map(chip).join('')}</div>
           ${list}
           ${pastHtml}
         </div>
