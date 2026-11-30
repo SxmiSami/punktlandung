@@ -68,6 +68,9 @@
     if (/pl_already/.test(m)) return 'Diese Person ist schon in der Gruppe.';
     if (/pl_not_member/.test(m)) return 'Du bist nicht mehr in diesem Chat.';
     if (/pl_not_signed_in/.test(m)) return 'Bitte melde dich zuerst an.';
+    if ((x = m.match(/pl_slow:(\d+)/))) return `Nicht so schnell – warte ${x[1] === '1' ? 'eine Sekunde' : x[1] + ' Sekunden'}.`;
+    if (/pl_slow/.test(m)) return 'Nicht so schnell – warte kurz und versuch es nochmal.';
+    if (/pl_too_long|chat_messages_body_check|char_length/.test(m)) return `Die Nachricht ist zu lang (höchstens ${C.MAX_LEN.toLocaleString('de-DE')} Zeichen).`;
     if (/pl_no_gif_key/.test(m)) return 'GIFs sind noch nicht eingerichtet (GIPHY-Schlüssel in js/config.js, siehe SYNC-EINRICHTEN.md).';
     if (/pl_gif_key/.test(m)) return 'Der GIPHY-Schlüssel in js/config.js funktioniert nicht.';
     if (/pl_gif_net/.test(m)) return 'GIFs konnten nicht geladen werden. Bist du online?';
@@ -228,9 +231,35 @@
   }
 
   /* ---------- Senden ---------- */
+  C.MAX_LEN = 2000;   // wie Discord; die Datenbank prüft das auch (supabase/chat.sql)
+
+  /* Spam-Bremse: schnelles Schreiben geht, Dauerfeuer nicht.
+     Höchstens 5 Nachrichten in 5 Sekunden und 30 pro Minute (GIFs, Zettel und Termine zählen mit).
+     Die Datenbank hat dieselbe Bremse, etwas großzügiger – falls jemand die App umgeht. */
+  const RATE = [{ n: 5, ms: 5000 }, { n: 30, ms: 60000 }];
+  const sentAt = [];
+  C.slowWait = function () {   // Sekunden bis zur nächsten erlaubten Nachricht (0 = jetzt)
+    const now = Date.now();
+    while (sentAt.length && now - sentAt[0] > 60000) sentAt.shift();
+    let wait = 0;
+    for (const r of RATE) {
+      const inWin = sentAt.filter((t) => now - t < r.ms);
+      if (inWin.length >= r.n) wait = Math.max(wait, inWin[inWin.length - r.n] + r.ms - now);
+    }
+    return Math.ceil(wait / 1000);
+  };
+  C.gate = function () {
+    const w = C.slowWait();
+    if (w > 0) throw new Error('pl_slow:' + w);
+  };
+
   C.send = async function (chatId, kind, body, payload) {
     if (!me()) throw new Error('Bitte melde dich zuerst an.');
-    const msg = { id: uuid(), chat_id: chatId, sender: me(), sender_name: C.myName(), kind, body: String(body || '').slice(0, 2000), payload: payload || null, created_at: new Date().toISOString(), pending: true };
+    body = String(body || '');
+    if (body.length > C.MAX_LEN) throw new Error('pl_too_long');
+    C.gate();
+    sentAt.push(Date.now());
+    const msg = { id: uuid(), chat_id: chatId, sender: me(), sender_name: C.myName(), kind, body, payload: payload || null, created_at: new Date().toISOString(), pending: true };
     (C.msgs[chatId] = C.msgs[chatId] || []).push(msg);
     const chat = C.chat(chatId);
     if (chat) { chat.last = msg; sortChats(); }
@@ -265,6 +294,7 @@
 
   C.sendNote = async function (chatId, note) {
     const F = PL.files;
+    C.gate();   // nicht erst hochladen und dann bremsen
     if (!note.cloud) await F.setCloud(note, true);
     const sub = PL.subject(note.subjectId);
     return C.send(chatId, 'note', note.title, {

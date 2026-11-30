@@ -156,7 +156,8 @@
       <form class="chat-compose" data-chat-form autocomplete="off">
         <button type="button" class="icon-btn" data-action="chat-attach" data-id="${chat.id}" aria-label="Lernzettel oder Termin senden" title="Lernzettel oder Termin senden" ${chat.stub ? 'disabled' : ''}>${ic('plus')}</button>
         <button type="button" class="icon-btn gif-btn" data-action="chat-gif" data-id="${chat.id}" aria-label="GIF senden" title="GIF senden" ${chat.stub ? 'disabled' : ''}>GIF</button>
-        <textarea class="input" data-chat-input rows="1" maxlength="2000" placeholder="Nachricht" aria-label="Nachricht" enterkeyhint="send"></textarea>
+        <textarea class="input" data-chat-input rows="1" placeholder="Nachricht" aria-label="Nachricht" enterkeyhint="send"></textarea>
+        <span class="chat-count" data-chat-count aria-live="polite" hidden></span>
         <button type="submit" class="icon-btn chat-send" aria-label="Senden" data-send>${ic('send')}<span class="send-l">Senden</span></button>
       </form>`;
   }
@@ -214,9 +215,17 @@
     const sc = root.querySelector('[data-chat-scroll]');
     const msgs = root.querySelector('[data-chat-msgs]');
     msgs._html = msgs.innerHTML;
+    const count = root.querySelector('[data-chat-count]');
+    const fmt = (n) => n.toLocaleString('de-DE');
+    const updCount = () => {   // Zähler erst kurz vor der Grenze zeigen
+      const n = ta.value.length;
+      count.hidden = n < C.MAX_LEN - 200;
+      count.textContent = `${fmt(n)} / ${fmt(C.MAX_LEN)}`;
+      count.classList.toggle('over', n > C.MAX_LEN);
+    };
     ta.value = C.drafts[id] || '';
-    grow(ta);
-    ta.addEventListener('input', () => { C.drafts[id] = ta.value; grow(ta); });
+    grow(ta); updCount();
+    ta.addEventListener('input', () => { C.drafts[id] = ta.value; grow(ta); updCount(); });
     ta.addEventListener('focus', () => { hadFocus = true; setTimeout(() => { if (stickBottom) sc.scrollTop = sc.scrollHeight; }, 250); });
     ta.addEventListener('blur', () => { hadFocus = false; });
     ta.addEventListener('keydown', (e) => {
@@ -228,7 +237,11 @@
     function submit() {
       const text = ta.value.trim();
       if (!text || !C.chat(id)) return;
-      ta.value = ''; C.drafts[id] = ''; grow(ta);
+      // Zu lang oder zu schnell: Text bleibt stehen
+      if (text.length > C.MAX_LEN) { PL.toast(`Zu lang – ${fmt(text.length - C.MAX_LEN)} Zeichen zu viel (höchstens ${fmt(C.MAX_LEN)})`); return; }
+      const wait = C.slowWait();
+      if (wait) { PL.toast(C.err(new Error('pl_slow:' + wait))); return; }
+      ta.value = ''; C.drafts[id] = ''; grow(ta); updCount();
       stickBottom = true;
       C.send(id, 'text', text).catch((err) => PL.toast(C.err(err)));
     }

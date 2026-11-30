@@ -334,3 +334,37 @@ exception when undefined_object then
   raise notice 'Realtime-Publikation fehlt – Nachrichten kommen dann alle paar Sekunden statt sofort.';
 end;
 $$;
+
+-- 7) Spam-Bremse: schnelles Schreiben geht, Dauerfeuer nicht.
+-- Die App bremst schon bei 5 Nachrichten in 5 Sekunden und 30 pro Minute.
+-- Hier etwas großzügiger, damit nur blockiert wird, wer die App umgeht.
+-- Gilt nur für Nachrichten, die Leute selbst schreiben (nicht für Hinweise wie "… ist beigetreten").
+create index if not exists chat_messages_sender_time on public.chat_messages (sender, created_at desc);
+
+create or replace function public.pl_chat_rate_limit()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  n5 int;
+  n60 int;
+begin
+  if new.kind = 'system' or new.sender is null then return new; end if;
+  -- gleichzeitige Inserts derselben Person nacheinander zählen
+  perform pg_advisory_xact_lock(hashtext('pl_chat_rate:' || new.sender::text));
+  select count(*) filter (where m.created_at > now() - interval '5 seconds'),
+         count(*)
+    into n5, n60
+    from public.chat_messages m
+    where m.sender = new.sender and m.kind <> 'system' and m.created_at > now() - interval '60 seconds';
+  if n5 >= 8 or n60 >= 40 then
+    raise exception 'pl_slow' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.pl_chat_rate_limit() from public, anon, authenticated;
+
+drop trigger if exists chat_messages_rate_limit on public.chat_messages;
+create trigger chat_messages_rate_limit before insert on public.chat_messages
+  for each row execute function public.pl_chat_rate_limit();

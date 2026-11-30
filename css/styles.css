@@ -1674,6 +1674,10 @@ details.faq code, code { font-family: var(--mono); background: var(--card-2); pa
 .chat-compose .icon-btn { width: 42px; height: 42px; border-radius: 50%; flex: none; }
 .chat-compose textarea.input { flex: 1; height: 42px; min-height: 42px; max-height: 140px; resize: none; padding: 10px 15px; border-radius: 21px; line-height: 1.4; overflow-y: auto; background: var(--card); border-color: transparent; }
 .chat-compose textarea.input:focus { box-shadow: none; border-color: var(--line-strong); }
+.chat-compose { position: relative; }
+.chat-count { position: absolute; right: 14px; bottom: calc(100% + 6px); padding: 2px 8px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font: 600 11.5px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
+.chat-count[hidden] { display: none; }
+.chat-count.over { color: var(--danger-ink); border-color: currentColor; }
 .chat-send { background: var(--accent) !important; color: #fff !important; }
 .chat-send:hover { background: color-mix(in srgb, var(--accent) 88%, #000) !important; }
 .chat-send .i { width: 18px; height: 18px; margin: 1px 2px 0 0; }
