@@ -1938,6 +1938,14 @@ html.f-pad .chat-compose .send-l { display: none; }
 .lrow .t span { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lrow .r { text-align: right; font-size: 14px; color: var(--muted); white-space: nowrap; }
 .lrow .r.soon { color: var(--accent-2); font-weight: 500; }
+/* Chats auf der Übersicht: Zeit oben, Zähler darunter */
+.lrow.dchat { --inset: 62px; }
+.lrow.dchat[hidden] { display: none; }
+.lrow.dchat .r { display: grid; justify-items: end; gap: 4px; font-size: 13px; }
+.lrow.dchat.unread .t b { font-weight: 650; }
+.lrow.dchat.unread .t span { color: var(--text); }
+.lrow.dchat.unread .dchat-time { color: var(--accent-2); font-weight: 500; }
+.lst-foot[hidden] { display: none; }
 .lrow .chev { color: var(--muted); opacity: .6; width: 16px; height: 16px; }
 .lrow.link { cursor: pointer; }
 .lrow.link:active { background: color-mix(in srgb, var(--text) 6%, transparent); }

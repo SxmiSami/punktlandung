@@ -6,7 +6,7 @@ Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION
 ## 0.17.0
 - **Neues Design** (Branch `redesign`, siehe `DESIGN.md`): iOS-artige gruppierte Listen, Systemschrift, Palette „Marker“ (hell: Grau, weiße Karten, schwarzer Hauptknopf mit gelber Schrift; dunkel: Schwarz mit Gelb). Hinweise in Orange, Klausuren als neutrales Schild
 - **Drei Gerüste**: iPhone mit Tab-Leiste unten und kompaktem Titel beim Scrollen; iPad mit den fünf Bereichen als Leiste oben und ausklappbarer Seitenleiste; PC mit Seitenleiste links. Plus-Knopf jetzt rechts im Seitenkopf
-- **Übersicht** immer gleich: Heute (laufende Stunde mit Jetzt-Linie), Als Nächstes, Letzte Noten, verdeckter Abischnitt. Kennzahlen und Diagramme sind auf die Seiten Noten und Abitur gewandert
+- **Übersicht** immer gleich: Heute (laufende Stunde mit Jetzt-Linie), Als Nächstes, Chats (so viele, wie passen), verdeckter Abischnitt. Kennzahlen und Diagramme sind auf die Seiten Noten und Abitur gewandert
 - **Noten**: Tabelle Fach × Halbjahr (breit) bzw. Leistungs- und Grundkurse pro Halbjahr (iPhone), Umschalter Fächer | Abitur; **Fach** mit Verlauf und Halbjahresnote; **Abitur** mit Meter für Block I/II, Ziel-Rechner mit Plus/Minus, bearbeitbarer Halbjahrestabelle
 - **Kalender**: am iPhone Tagesleiste mit den Stunden des Tages, am iPad/PC Wochenraster mit Seitenspalte (Klausuren mit Countdown, Belastung)
 - **Aufgaben**: nach Fälligkeit gruppiert, Filter nach Fach, Abhaken per Tippen oder Wischen nach rechts, wichtige Aufgaben mit Fahne

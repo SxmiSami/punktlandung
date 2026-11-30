@@ -65,6 +65,7 @@
     if (changed) { sc2.scrollTop = 0; if (sc2 !== sc) sc.scrollTop = 0; lastRoute = key; PL.shell.routeChanged(); }
     else { main.querySelectorAll('.view').forEach((v) => (v.style.animation = 'none')); sc2.scrollTop = y; }
     if (r.name === 'chat' && PL.chatMounted) PL.chatMounted(r.arg);
+    if (PL.fitDashChats) PL.fitDashChats();
     // Titel bleibt immer „Punktlandung“: Safari nimmt ihn beim „Zum Home-Bildschirm“ als App-Namen
     document.title = 'Punktlandung';
   }

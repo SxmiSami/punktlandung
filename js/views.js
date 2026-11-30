@@ -281,19 +281,6 @@
     </section>`;
   }
 
-  /* Letzte Noten: Fach, Art und Datum, Punkte rechtsbündig */
-  function recentGroup() {
-    const recent = st().grades.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 4);
-    const row = (g) => {
-      const sub = PL.subject(g.subjectId);
-      const title = g.title || (g.cat === 'K' ? 'Klausur' : 'Sonstige Mitarbeit');
-      return `<button class="lrow link" data-action="open-grade" data-id="${g.id}">${sub ? `<span class="subj-code" style="--c:${sub.color}">${esc(sub.short)}</span>` : '<span class="ico-tile"></span>'}
-        <span class="t"><b>${esc(sub ? sub.name + (sub.lk ? ' LK' : '') : title)}</b><span>${esc(title)} · ${esc(PL.fmtDate(g.date).replace(/ \d{4}$/, ''))}</span></span><span class="pts">${g.points}</span></button>`;
-    };
-    return `<section class="grp"><div class="grp-h"><h2>Letzte Noten</h2><a class="link-btn" href="#/faecher">Alle ${ic('chevron-right')}</a></div>
-      <div class="lst">${recent.length ? recent.map(row).join('') : '<div class="empty"><b>Noch keine Noten</b>Tippe auf Plus, um deine erste Note einzutragen.</div>'}</div></section>`;
-  }
-
   /* Abiturschnitt verdeckt: drei Punkte und Auge, Tippen deckt ihn für die Sitzung auf */
   const ABI_KEY = 'punktlandung:abi-shown';
   const abiShown = () => { try { return sessionStorage.getItem(ABI_KEY) === '1'; } catch (e) { return false; } };
@@ -320,7 +307,7 @@
     [...btn.children].forEach((c) => c.animate(calm ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: calm ? 160 : 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }));
   };
 
-  /* Übersicht: immer gleich aufgebaut (Heute, Als Nächstes, Letzte Noten, verdeckter Abischnitt).
+  /* Übersicht: immer gleich aufgebaut (Heute, Als Nächstes, verdeckter Abischnitt, Chats).
      Kennzahlen, Verlauf und Verteilung stehen auf den Seiten Noten und Abitur. */
   PL.views.dashboard = function () {
     const s = st().settings;
@@ -331,8 +318,8 @@
       ${pageHead(`<span>${dateLine}</span>${semPill()}`, 'Übersicht', bellHtml())}
       <div class="dash-top">${top}</div>
       <div class="dash2">
-        <div class="col"><div class="o1">${PL.todayGroup()}</div><div class="o3">${recentGroup()}</div></div>
-        <div class="col"><div class="o2">${PL.nextGroup()}</div><div class="o4">${abiGroup()}</div></div>
+        <div class="col"><div class="o1">${PL.todayGroup()}</div>${PL.chatGroup ? `<div class="o4">${PL.chatGroup()}</div>` : ''}</div>
+        <div class="col"><div class="o2">${PL.nextGroup()}</div><div class="o3">${abiGroup()}</div></div>
       </div>
     </div>`;
   };

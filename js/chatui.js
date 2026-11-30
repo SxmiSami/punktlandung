@@ -162,6 +162,51 @@
       </form>`;
   }
 
+  /* ---------- Übersicht: neueste Chats, nur so viele, wie neben „Als Nächstes“ passen ---------- */
+  const DASH_MAX = 8, DASH_MIN = 2, DASH_STACKED = 3;
+  PL.chatGroup = function () {
+    if (!C.available()) return '';
+    const head = `<div class="grp-h"><h2>Chats</h2>${S().user && C.chats.length ? `<a class="link-btn" href="#/chat">Alle ${ic('chevron-right')}</a>` : ''}</div>`;
+    const box = (body) => `<section class="grp" data-dash-chats>${head}<div class="lst">${body}</div></section>`;
+    if (!S().user) return box(`<div class="empty"><b>Chatte mit deinen Freunden</b>Einzeln oder in Gruppen, mit Lernzetteln und Klausurterminen.<br><button class="btn btn-sm btn-primary" data-action="login" style="margin-top:12px">Anmelden</button></div>`);
+    if (!C.loaded) return box(C.error ? `<div class="empty"><b>Chats konnten nicht geladen werden</b><button class="btn btn-sm" data-action="chat-reload" style="margin-top:12px">${ic('refresh', 'i-sm')} Nochmal versuchen</button></div>` : '<div class="empty">Chats werden geladen …</div>');
+    if (!C.chats.length) return box(`<div class="empty"><b>Noch keine Chats</b>Schreib Freunden, die auch Punktlandung nutzen.<br><button class="btn btn-sm btn-primary" data-action="new-chat" style="margin-top:12px">${ic('plus', 'i-sm')} Neuer Chat</button></div>`);
+    const row = (c) => {
+      const n = c.unread, last = c.last;
+      return `<a class="lrow link dchat ${n ? 'unread' : ''}" href="#/chat/${c.id}" data-chat-row>${C.avatar(c, 'sm')}
+        <span class="t"><b>${esc(C.title(c))}</b><span>${esc(C.preview(last, c))}</span></span>
+        <span class="r"><span class="dchat-time">${listTime(last ? last.created_at : c.createdAt)}</span>${n ? `<span class="chat-unread">${n > 99 ? '99+' : n}</span>` : ''}</span></a>`;
+    };
+    const total = C.chats.length;
+    return box(`${C.chats.slice(0, DASH_MAX).map(row).join('')}
+      <a class="lst-foot" href="#/chat" data-chat-more data-total="${total}"${total > DASH_MAX ? '' : ' hidden'}><span data-chat-more-n>${total - DASH_MAX} weitere</span>${ic('chevron-right')}</a>`);
+  };
+  /* Kürzt die Liste, bis die linke Spalte nicht höher ist als die rechte (Heute + Chats ≈ Als Nächstes + Abischnitt).
+     Übereinander (iPhone, iPad hoch) gibt es keine Nachbarspalte: dann feste Anzahl. */
+  PL.fitDashChats = function () {
+    const grp = document.querySelector('[data-dash-chats]');
+    if (!grp) return;
+    const rows = [...grp.querySelectorAll('[data-chat-row]')];
+    if (!rows.length) return;
+    const more = grp.querySelector('[data-chat-more]');
+    const total = +more.dataset.total;
+    const show = (k) => {
+      rows.forEach((r, i) => { r.hidden = i >= k; });
+      const rest = total - k;
+      more.hidden = rest <= 0;
+      more.querySelector('[data-chat-more-n]').textContent = `${rest} weitere`;
+    };
+    const col = grp.closest('.col'), other = col && [...col.parentElement.children].find((c) => c !== col);
+    const stacked = !other || getComputedStyle(col).display === 'contents' || Math.abs(col.offsetLeft - other.offsetLeft) < 4;
+    if (stacked) { show(Math.min(DASH_STACKED, rows.length)); return; }
+    let k = rows.length;
+    show(k);
+    const target = other.offsetHeight;
+    while (k > DASH_MIN && col.offsetHeight > target) show(--k);
+  };
+  let fitT = 0;
+  window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(PL.fitDashChats, 60); });
+
   /* ---------- Seite ---------- */
   const modeOf = (arg) => [S().user ? 1 : 0, C.error || '', C.loaded ? 1 : 0, arg ? 1 : 0].join(':');
   const settingsBtn = () => `<a class="icon-btn hide-desk" href="#/einstellungen" aria-label="Einstellungen">${ic('settings')}${PL.syncDot()}</a>`;
