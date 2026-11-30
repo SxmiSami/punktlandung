@@ -18,9 +18,11 @@
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   const activeIn = (g) => g.matches('.days') ? g.querySelector(':scope > .day[aria-pressed="true"]')
     : g.querySelector(g.matches('.seg') ? ':scope > button.on' : ':scope > .chip.on');
-  // Wiedererkennen nach dem Neuzeichnen: Aktion + Wert jedes Knopfs (Zähler im Text ändern sich, die nicht)
+  // Wiedererkennen nach dem Neuzeichnen: Aktion + Wert jedes Knopfs (Zähler im Text ändern sich, die nicht).
+  // Kein data-goto: Bei Fächer/Abitur hat nur der jeweils andere Knopf ein Sprungziel – der Umschalter sähe sonst
+  // auf beiden Seiten verschieden aus.
   const keyOf = (g) => [...g.children].filter((b) => !b.classList.contains('seg-pill'))
-    .map((b) => (b.dataset.action || b.dataset.goto || '') + ':' + (b.dataset.v ?? b.dataset.sem ?? b.textContent.trim())).join('|');
+    .map((b) => (b.dataset.action || '') + ':' + (b.dataset.v ?? b.dataset.sem ?? b.textContent.trim())).join('|');
   let carry = null;   // { key, x, w, t } – Position des Felds beim letzten Klick
 
   const pillOf = (g) => {
@@ -46,7 +48,12 @@
     // Start: bei echtem Wechsel die sichtbare Position; nach dem Neuzeichnen die beim Klick gemerkte
     let from = null;
     if (g._on && g._on !== on) from = shown(p);
-    else if (!g._on && carry && Date.now() - carry.t < 1200 && carry.key === keyOf(g)) { from = carry; carry = null; }
+    else if (!g._on && carry && Date.now() - carry.t < 1200 && carry.key === keyOf(g)) {
+      from = carry; carry = null;
+      // Seitenwechsel per Umschalter (z. B. Fächer → Abitur): Seite nicht einblenden, sonst verschwimmt das Gleiten
+      const view = g.closest('.view');
+      if (view) view.style.animation = 'none';
+    }
     g._on = on;
     p.style.width = w + 'px';
     p.style.transform = `translateX(${x}px)`;
