@@ -448,7 +448,7 @@
     'demo-exit': () => PL.confirmSheet('Eigene Daten anlegen?', 'Die Beispieldaten werden gelöscht. Danach wählst du deine eigenen Fächer.', 'Beispieldaten löschen', () => {
       const fresh = PL.emptyState();
       fresh.notes = PL.state.notes; fresh.devices = PL.state.devices; fresh.deletedNotes = PL.state.deletedNotes;
-      fresh.settings.theme = PL.state.settings.theme;
+      fresh.settings.theme = PL.state.settings.theme; fresh.settings.palette = PL.state.settings.palette;
       PL.replaceState(fresh);
       PL.startSetup();
     }),

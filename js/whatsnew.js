@@ -28,7 +28,7 @@
     const item = (it) => `<div class="wn-item">
         <span class="wn-ic">${ic(it.icon || 'sparkle')}</span>
         <div><b>${esc(it.title)}</b><span>${esc(it.text)}</span>${it.link ? `<a href="${esc(it.link[1])}" target="_blank" rel="noopener noreferrer">${esc(it.link[0])} ${ic('chevron-right', 'i-sm')}</a>` : ''}</div>
-      </div>`;
+      </div>${it.preview === 'palettes' && PL.paletteTiles ? `<div class="wn-pal">${PL.paletteTiles()}</div>` : ''}`;
     PL.openSheet(`
       ${PL.sheetHead(all || multi ? 'Was ist neu' : `Neu in Version ${esc(entries[0].v)}`, all ? 'Letzte Updates' : '')}
       ${entries.map((e) => `${multi ? `<div class="sec-title">Version ${esc(e.v)}</div>` : ''}<div class="wn-list">${e.items.map(item).join('')}</div>`).join('')}

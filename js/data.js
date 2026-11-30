@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.17.28';
+PL.VERSION = '0.18.0';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.18.0', items: [
+    { icon: 'sparkle', title: 'Wähle dein Farbschema', text: 'Neben Marker gibt es jetzt Apple, Koralle, Lime, Navy und Monochrom, jeweils hell und dunkel. Tippe unten eins an, um es auszuprobieren. Später findest du es unter Einstellungen → Profil & Darstellung.', preview: 'palettes' },
+  ] },
   { v: '0.17.0', items: [
     { icon: 'home', title: 'Neues Design', text: 'Ruhige Listen wie in iOS, Systemschrift und Textmarker-Gelb als einzige Akzentfarbe. Die Übersicht zeigt immer Heute, Als Nächstes, deine Chats und den Abischnitt – verdeckt, bis du ihn antippst.' },
     { icon: 'device', title: 'iPhone, iPad und PC', text: 'Am iPhone die Leiste unten, am iPad dieselben Bereiche als Leiste oben mit ausklappbarer Seitenleiste, am PC die Seitenleiste links.' },

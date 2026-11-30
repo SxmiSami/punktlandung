@@ -360,6 +360,9 @@ Fachfarben sind Nutzerdaten, keine Systemtöne (Beispieldaten: Mathe #3B82F6, Bi
 
 **The Mix-Don't-Paint Rule.** Fach- und Statusfarben werden immer mit der Kartenfarbe gemischt (`color-mix`), damit sie in beiden Modi ruhig bleiben. Eine pure Fachfarbe als Fläche gibt es nicht.
 
+### Farbschemata (ab 0.18)
+Die Werte oben beschreiben das Standardschema **Marker**. Unter Einstellungen → Profil & Darstellung gibt es fünf weitere (`settings.palette`, Liste `PL.PALETTES` in `js/ui.js`, Tokens unter `[data-palette]` in `css/styles.css`): **Apple** (#F5F5F7, #1D1D1F, Blau #007AFF als Akzent und Hauptknopf), **Koralle** (Papier #F6F4F1, Stein #E4DED2, Koralle #F95C4B, Hauptknopf schwarz mit Korallen-Schrift), **Lime** (#F7F7F1, Graphit #6F7780, Neon-Lime #C7FF2E nur als Fläche, hell als Schrift auf dem schwarzen Knopf), **Navy** (#0A3C6E als Hauptknopf, #1783C1 als Akzent) und **Monochrom** (Graustufen, Akzent ist Tinte). Ein Schema setzt Grund, Karten, Tinten, Akzent, Markerstrich, Hauptknopf und Markierung für beide Modi; Status-, Noten-, Fach- und Untis-Farben gehören keinem Schema. Die Regeln oben gelten sinngemäß: „Marker“ heißt dann die Akzentfarbe des Schemas. Hell-Blöcke stehen als `[data-palette]:not([data-theme="dark"])`, damit sie nicht in den dunklen Modus durchsickern; `data-theme`/`data-palette` können auch auf einzelnen Elementen stehen (Mini-Vorschau `PL.paletteMini`).
+
 ## Typography
 
 **Display Font:** -apple-system / SF Pro Display (mit Segoe UI Variable Display, Segoe UI, system-ui)

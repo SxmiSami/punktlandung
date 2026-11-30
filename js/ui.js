@@ -27,24 +27,74 @@
 
   /* ---- Theme ---- */
   const mq = window.matchMedia('(prefers-color-scheme: light)');
+  /* Farbschemata aus INSPO/farben (Tokens in css/styles.css unter [data-palette]) */
+  PL.PALETTES = [
+    { id: 'marker', name: 'Marker', d: 'Schwarz und Textmarker-Gelb', sw: ['#F4F4F2', '#111111', '#FFD700'] },
+    { id: 'apple', name: 'Apple', d: 'Systemgrau und Blau', sw: ['#F5F5F7', '#1D1D1F', '#007AFF'] },
+    { id: 'coral', name: 'Koralle', d: 'Papier, Stein und Koralle', sw: ['#F6F4F1', '#000000', '#F95C4B'] },
+    { id: 'lime', name: 'Lime', d: 'Graphit und Neon-Lime', sw: ['#F7F7F1', '#0A0A0A', '#C7FF2E'] },
+    { id: 'navy', name: 'Navy', d: 'Dunkelblau und klares Blau', sw: ['#F2F5F8', '#0A3C6E', '#1783C1'] },
+    { id: 'mono', name: 'Monochrom', d: 'Nur Graustufen', sw: ['#FFFFFF', '#616161', '#212121'] },
+  ];
+  /* Mini-Übersicht in einem Farbschema, ohne Text: Titel, Plus, Stunden mit Fachkacheln (laufende Stunde markiert),
+     Aufgaben mit Kreisen. Trägt data-palette/data-theme selbst, also gelten die echten Tokens aus css/styles.css.
+     Das Handy läuft unten aus der Kachel. */
+  const SUBJ = ['#D946EF', '#3B82F6', '#EAB308'];
+  PL.paletteMini = function (id, mode) {
+    const ln = (a, b) => `<span class="pm-ln"><i style="width:${a}%"></i><i style="width:${b}%"></i></span>`;
+    return `<span class="pm-stage" aria-hidden="true"><span class="pm" data-palette="${id}" data-theme="${mode || PL.theme || 'light'}"><span class="pm-in">
+      <span class="pm-top"><i class="pm-t"></i><span class="pm-plus">${PL.icon('plus')}</span></span>
+      <i class="pm-sub"></i>
+      <i class="pm-h"></i>
+      <span class="pm-card">
+        <span class="pm-row"><i class="pm-sq" style="--c:${SUBJ[0]}"></i>${ln(62, 38)}</span>
+        <span class="pm-row now"><i class="pm-sq" style="--c:${SUBJ[1]}"></i>${ln(48, 30)}<i class="pm-live"></i></span>
+        <span class="pm-row"><i class="pm-sq" style="--c:${SUBJ[2]}"></i>${ln(56, 34)}</span>
+      </span>
+      <i class="pm-h short"></i>
+      <span class="pm-card">
+        <span class="pm-row"><i class="pm-ck"></i>${ln(70, 40)}</span>
+        <span class="pm-row"><i class="pm-ck"></i>${ln(52, 30)}</span>
+      </span>
+    </span></span></span>`;
+  };
+  /* Auswahl-Raster: Mini-Übersicht + Name, Antippen wählt das Schema (Einstellungen und „Was ist neu“) */
+  PL.paletteTiles = function () {
+    const cur = PL.palette || PL.state.settings.palette || 'marker';
+    return `<div class="pal-grid" role="radiogroup" aria-label="Farbschema">${PL.PALETTES.map((x) => `<button type="button" class="pal${cur === x.id ? ' on' : ''}" role="radio" aria-checked="${cur === x.id}" aria-label="${x.name}: ${x.d}" data-action="pick-palette" data-v="${x.id}">
+        ${PL.paletteMini(x.id)}<span class="pal-nm">${x.name}</span></button>`).join('')}</div>`;
+  };
+  PL.extraActions = Object.assign(PL.extraActions || {}, {
+    'pick-palette': (d) => {
+      PL.state.settings.palette = d.v;
+      PL.save();
+      // Ein offenes Fenster wird nicht neu gezeichnet: Auswahl dort direkt nachziehen
+      document.querySelectorAll('.pal[data-v]').forEach((b) => { const on = b.dataset.v === d.v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+    },
+  });
   PL.applyTheme = function () {
     const pref = PL.state.settings.theme;
     const t = pref === 'auto' ? (mq.matches ? 'light' : 'dark') : pref;
+    const p = PL.PALETTES.some((x) => x.id === PL.state.settings.palette) ? PL.state.settings.palette : 'marker';
     const root = document.documentElement, was = root.dataset.theme;
-    const prev = PL.theme || was;
+    const prev = (PL.theme || was) + '/' + (PL.palette || root.dataset.palette);
     PL.theme = t;   // sofort gültig, auch während die Überblendung noch läuft (shell.js liest das)
-    if (prev === t) return;   // auch: Wechsel schon unterwegs – render() ruft das mehrmals
+    PL.palette = p;
+    if (prev === t + '/' + p) return;   // auch: Wechsel schon unterwegs – render() ruft das mehrmals
     const set = () => {
       root.dataset.theme = t;
-      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', t === 'light' ? '#FFFFFF' : '#0F0F11'));
+      root.dataset.palette = p;
+      document.querySelectorAll('.pm').forEach((m) => { m.dataset.theme = t; });   // Mini-Vorschauen zeigen den aktuellen Modus
+      const bg = getComputedStyle(root).getPropertyValue('--page').trim() || (t === 'light' ? '#FFFFFF' : '#000000');
+      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', bg));
     };
-    // Hell ↔ Dunkel blendet weich über statt schlagartig die ganze Fläche umzuschalten (auch bei weniger Bewegung:
+    // Hell ↔ Dunkel und Farbschema blenden weich über statt schlagartig die ganze Fläche umzuschalten (auch bei weniger Bewegung:
     // eine Überblendung bewegt nichts). Beim ersten Setzen und im Hintergrund ohne Übergang.
     if (was && document.startViewTransition && document.visibilityState === 'visible') {
       const vt = document.startViewTransition(set);
       vt.ready.catch(() => {});   // übersprungen ist kein Fehler
       // Netz: zeichnet der Browser gerade nicht (z. B. verdeckt), nicht auf den Übergang warten
-      setTimeout(() => { if (root.dataset.theme !== t && PL.theme === t) { try { vt.skipTransition(); } catch (e) {} if (root.dataset.theme !== t) set(); } }, 300);
+      setTimeout(() => { if ((root.dataset.theme !== t || root.dataset.palette !== p) && PL.theme === t && PL.palette === p) { try { vt.skipTransition(); } catch (e) {} if (root.dataset.theme !== t || root.dataset.palette !== p) set(); } }, 300);
     } else set();
   };
   mq.addEventListener && mq.addEventListener('change', PL.applyTheme);
