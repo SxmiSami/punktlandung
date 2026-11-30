@@ -432,70 +432,82 @@
     const wt = PL.weekType(monday);
     const n = s.periods.length;
     const today = PL.today();
-    if (PL.untis && !edit) PL.untis.ensureWeek(monday);
-    const col = (d) => `${2 + 2 * d} / span 2`;
-    const slide = PL.ui.planSlide; PL.ui.planSlide = null;
+    // Ansicht: fünf Wochen als durchgehender Streifen (zwei davor, zwei danach), damit man
+    // beim Wischen die Nachbarwoche schon sieht. Bearbeiten: nur die eine Woche.
+    const NW = edit ? 1 : 5, C = edit ? 0 : 2;
+    const mondays = Array.from({ length: NW }, (_, k) => PL.addDays(monday, (k - C) * 7));
+    if (PL.untis && !edit) { PL.untis.ensureWeek(monday); PL.untis.ensureWeek(mondays[C + 1]); PL.untis.ensureWeek(mondays[C - 1]); }
+    // Spalten im Streifen: 10 pro Woche (2 pro Tag, für halbe Stunden)
+    const col = (k, d, lane) => lane == null ? `${1 + 10 * k + 2 * d} / span 2` : `${1 + 10 * k + 2 * d + lane} / span 1`;
     // Termine (Klausuren, Tests, Referate …) als eigene Zeile über den Stunden
-    const evCells = edit || !PL.weekEventCell ? [] : DAYS.map((_, i) => PL.weekEventCell(PL.isoDate(PL.addDays(monday, i))));
-    const ev = evCells.some(Boolean) ? 1 : 0;
+    const evCells = mondays.map((m) => edit || !PL.weekEventCell ? [] : DAYS.map((_, i) => PL.weekEventCell(PL.isoDate(PL.addDays(m, i)))));
+    const ev = evCells.some((w) => w.some(Boolean)) ? 1 : 0;
+    const nowM = nowMin();
+    const rangeOf = (m) => { const f = PL.addDays(m, 4); return `${m.getDate()}. ${PL.MONTHS[m.getMonth()]} – ${f.getDate()}. ${PL.MONTHS[f.getMonth()]}`; };
 
-    let cells = '';
-    cells += `<div class="tt-corner">${wt ? `<span class="ab-badge">${wt}</span>` : ''}</div>`;
-    DAYS.forEach((d, i) => {
-      const date = PL.addDays(monday, i);
-      const isT = PL.isoDate(date) === today;
-      cells += `<div class="tt-day ${isT ? 'today' : ''}" style="grid-column:${col(i)}"><span>${d}</span><b>${date.getDate()}</b></div>`;
-      if (ev) cells += `<div class="tt-evs" style="grid-row:2;grid-column:${col(i)}">${evCells[i]}</div>`;
-    });
-    if (ev) cells += `<div class="tt-evs-lbl" style="grid-row:2">${ic('calendar', 'i-sm')}</div>`;
+    // Feste Spalte links: Ecke, Termin-Symbol, Uhrzeiten – bleibt beim Wischen stehen
+    let fixed = `<div class="tt-corner">${wt ? `<span class="ab-badge">${wt}</span>` : ''}</div>`;
+    if (ev) fixed += `<div class="tt-evs-lbl" style="grid-row:2">${ic('calendar', 'i-sm')}</div>`;
     for (let p = 1; p <= n; p++) {
       const per = s.periods[p - 1];
-      cells += `<div class="tt-time" style="grid-row:${p + 1 + ev}"><b>${p}</b><span>${esc(per.start)}</span><span class="tt-end">${esc(per.end)}</span></div>`;
-      for (let d = 0; d < 5; d++) {
-        cells += edit
-          ? `<button class="tt-slot" style="grid-row:${p + 1 + ev};grid-column:${col(d)}" data-action="add-lesson" data-day="${d}" data-period="${p}" aria-label="${DAYS[d]} ${p}. Stunde hinzufügen">${ic('plus', 'i-sm')}</button>`
-          : `<div class="tt-cell" style="grid-row:${p + 1 + ev};grid-column:${col(d)}"></div>`;
-      }
+      fixed += `<div class="tt-time" style="grid-row:${p + 1 + ev}"><b>${p}</b><span>${esc(per.start)}</span><span class="tt-end">${esc(per.end)}</span></div>`;
     }
-    const nowM = nowMin();
-    for (let d = 0; d < 5; d++) {
-      const date = PL.addDays(monday, d), iso = PL.isoDate(date);
-      if (edit) {
-        // Bearbeiten: nur der feste Plan, ohne Untis-Änderungen
-        PL.blocksOn(date, { raw: true }).forEach((b) => {
-          if (b.from > n) return;
-          const sub = PL.subject(b.subjectId);
-          cells += `<button class="tt-block editing" style="--c:${sub.color};grid-column:${col(d)};grid-row:${b.from + 1} / span ${Math.min(b.to, n) - b.from + 1}" data-action="edit-lesson" data-ids="${b.ids.join(',')}">
-            <b>${esc(sub.short)}</b>${b.room ? `<span>${esc(b.room)}</span>` : ''}${b.week ? `<i class="wk">${b.week}</i>` : ''}<i class="ed">${ic('edit', 'i-sm')}</i></button>`;
-        });
-        continue;
-      }
-      PL.dayItems(date).forEach((it, idx) => {
-        if (it.from > n) return;
-        const live = iso === today && it.status !== 'off' && toMin(it.start) <= nowM && nowM <= toMin(it.end);
-        const gc = it.lanes === 2 ? `${2 + 2 * d + it.lane} / span 1` : col(d);
-        const tch = teacherHtml(it);
-        const label = it.status === 'exam' ? 'Klausur' : it.status === 'eva' ? 'EVA' : it.status === 'off' ? 'Entfällt' : it.status === 'chg' ? (it.newRoom ? 'Raum' : it.kind === 'extra' ? 'Änderung' : 'Vertretung') : '';
-        cells += `<button class="tt-block st-${it.status || 'ok'} ${live ? 'live' : ''} ${it.lanes === 2 ? 'half' : ''}" style="--c:${it.color};grid-column:${gc};grid-row:${it.from + 1 + ev} / span ${Math.min(it.to, n) - it.from + 1}" data-action="lesson-info" data-date="${iso}" data-i="${idx}">
-          <b>${esc(it.short)}</b>${label ? `<em>${label}</em>` : ''}${it.room || it.newRoom ? `<span class="rm">${roomHtml(it)}</span>` : ''}${tch ? `<span class="tch">${tch}</span>` : ''}${it.week ? `<i class="wk">${it.week}</i>` : ''}${it.tasks ? `<i class="hw" title="Hausaufgabe fällig">${ic('tasks', 'i-sm')}${it.tasks.length > 1 ? it.tasks.length : ''}</i>` : ''}
-        </button>`;
+
+    let cells = '';
+    mondays.forEach((mon, k) => {
+      DAYS.forEach((d, i) => {
+        const date = PL.addDays(mon, i);
+        const isT = PL.isoDate(date) === today;
+        cells += `<div class="tt-day ${isT ? 'today' : ''}" style="grid-column:${col(k, i)}"><span>${d}</span><b>${date.getDate()}</b></div>`;
+        if (ev && evCells[k][i]) cells += `<div class="tt-evs" style="grid-row:2;grid-column:${col(k, i)}">${evCells[k][i]}</div>`;
       });
-    }
-
-    // Jetzt-Linie in der heutigen Spalte (wie im Kalender von Motion)
-    const ti = DAYS.findIndex((_, i) => PL.isoDate(PL.addDays(monday, i)) === today);
-    if (!edit && ti >= 0) {
       for (let p = 1; p <= n; p++) {
-        const a = toMin(s.periods[p - 1].start), b = toMin(s.periods[p - 1].end);
-        const prevEnd = p > 1 ? toMin(s.periods[p - 2].end) : a;
-        let f = null;
-        if (nowM >= a && nowM <= b) f = (nowM - a) / Math.max(1, b - a);
-        else if (nowM > prevEnd && nowM < a) f = 0;  // Pause: Linie an den Anfang der nächsten Stunde
-        if (f != null) { cells += `<div class="tt-now" style="grid-row:${p + 1 + ev};grid-column:${col(ti)}" aria-hidden="true"><i style="top:${(f * 100).toFixed(1)}%"></i></div>`; break; }
+        for (let d = 0; d < 5; d++) {
+          cells += edit
+            ? `<button class="tt-slot" style="grid-row:${p + 1 + ev};grid-column:${col(k, d)}" data-action="add-lesson" data-day="${d}" data-period="${p}" aria-label="${DAYS[d]} ${p}. Stunde hinzufügen">${ic('plus', 'i-sm')}</button>`
+            : `<div class="tt-cell" style="grid-row:${p + 1 + ev};grid-column:${col(k, d)}"></div>`;
+        }
       }
-    }
+      for (let d = 0; d < 5; d++) {
+        const date = PL.addDays(mon, d), iso = PL.isoDate(date);
+        if (edit) {
+          // Bearbeiten: nur der feste Plan, ohne Untis-Änderungen
+          PL.blocksOn(date, { raw: true }).forEach((b) => {
+            if (b.from > n) return;
+            const sub = PL.subject(b.subjectId);
+            cells += `<button class="tt-block editing" style="--c:${sub.color};grid-column:${col(k, d)};grid-row:${b.from + 1} / span ${Math.min(b.to, n) - b.from + 1}" data-action="edit-lesson" data-ids="${b.ids.join(',')}">
+              <b>${esc(sub.short)}</b>${b.room ? `<span>${esc(b.room)}</span>` : ''}${b.week ? `<i class="wk">${b.week}</i>` : ''}<i class="ed">${ic('edit', 'i-sm')}</i></button>`;
+          });
+          continue;
+        }
+        PL.dayItems(date).forEach((it, idx) => {
+          if (it.from > n) return;
+          const live = iso === today && it.status !== 'off' && toMin(it.start) <= nowM && nowM <= toMin(it.end);
+          const gc = it.lanes === 2 ? col(k, d, it.lane) : col(k, d);
+          const tch = teacherHtml(it);
+          const label = it.status === 'exam' ? 'Klausur' : it.status === 'eva' ? 'EVA' : it.status === 'off' ? 'Entfällt' : it.status === 'chg' ? (it.newRoom ? 'Raum' : it.kind === 'extra' ? 'Änderung' : 'Vertretung') : '';
+          cells += `<button class="tt-block st-${it.status || 'ok'} ${live ? 'live' : ''} ${it.lanes === 2 ? 'half' : ''}" style="--c:${it.color};grid-column:${gc};grid-row:${it.from + 1 + ev} / span ${Math.min(it.to, n) - it.from + 1}" data-action="lesson-info" data-date="${iso}" data-i="${idx}"${k !== C ? ' tabindex="-1"' : ''}>
+            <b>${esc(it.short)}</b>${label ? `<em>${label}</em>` : ''}${it.room || it.newRoom ? `<span class="rm">${roomHtml(it)}</span>` : ''}${tch ? `<span class="tch">${tch}</span>` : ''}${it.week ? `<i class="wk">${it.week}</i>` : ''}${it.tasks ? `<i class="hw" title="Hausaufgabe fällig">${ic('tasks', 'i-sm')}${it.tasks.length > 1 ? it.tasks.length : ''}</i>` : ''}
+          </button>`;
+        });
+      }
+      // Jetzt-Linie in der heutigen Spalte (wie im Kalender von Motion)
+      const ti = DAYS.findIndex((_, i) => PL.isoDate(PL.addDays(mon, i)) === today);
+      if (!edit && ti >= 0) {
+        for (let p = 1; p <= n; p++) {
+          const a = toMin(s.periods[p - 1].start), b = toMin(s.periods[p - 1].end);
+          const prevEnd = p > 1 ? toMin(s.periods[p - 2].end) : a;
+          let f = null;
+          if (nowM >= a && nowM <= b) f = (nowM - a) / Math.max(1, b - a);
+          else if (nowM > prevEnd && nowM < a) f = 0;  // Pause: Linie an den Anfang der nächsten Stunde
+          if (f != null) { cells += `<div class="tt-now" style="grid-row:${p + 1 + ev};grid-column:${col(k, ti)}" aria-hidden="true"><i style="top:${(f * 100).toFixed(1)}%"></i></div>`; break; }
+        }
+      }
+    });
+    // Kopfzeile oben (KW, Datum, A/B) beim Wischen mitführen
+    const weeksData = mondays.map((m) => { const w = PL.weekType(m); return { kw: PL.isoWeek(m), wt: w || '', range: rangeOf(m) }; });
 
-    const range = `${monday.getDate()}. ${PL.MONTHS[monday.getMonth()]} – ${friday.getDate()}. ${PL.MONTHS[friday.getMonth()]}`;
+    const range = rangeOf(monday);
     const legend = PL.untis && PL.untis.connected() && !edit
       ? `<div class="tt-legend"><span class="lg off">Entfall</span><span class="lg moved">Raum-/Lehreränderung</span><span class="lg eva">EVA</span><span class="lg exam">Klausur</span>${ev ? `<span class="lg ev">${ic('calendar', 'i-sm')} Termine der Woche</span>` : ''}<span class="lg hw">${ic('tasks', 'i-sm')} Hausaufgabe</span></div>` : '';
     const hint = edit
@@ -517,8 +529,10 @@
       <div class="cal2"><div class="cal-main">
       ${edit ? '' : `<div class="only-narrow">${phoneDay(monday)}</div>`}
       <div class="${edit ? '' : 'only-wide'}"><div>
-      <section class="card tt-card ${s.ttDesign === 'b' ? 'tt-b' : ''} ${edit ? 'is-edit' : ''} ${slide ? 'slide-' + slide : ''}" data-swipe-week>
-        <div class="tt" style="grid-template-rows:auto${ev ? ' auto' : ''} repeat(${n}, var(--tt-row))">${cells}</div>
+      <section class="card tt-card ${s.ttDesign === 'b' ? 'tt-b' : ''} ${edit ? 'is-edit' : ''}">
+        <div class="tt" style="grid-template-rows:auto${ev ? ' auto' : ''} repeat(${n}, var(--tt-row))">${fixed}
+          <div class="tt-vp" ${edit ? '' : `data-strip data-weeks="${esc(JSON.stringify(weeksData))}"`}><div class="tt-track ${edit ? '' : 'strip'}">${cells}</div></div>
+        </div>
       </section>
       ${legend}
       <p class="foot-note">${hint}</p></div></div></div>
@@ -558,10 +572,182 @@
   };
 
   /* Woche wechseln: wischen (Handy/iPad) oder Pfeiltasten (PC) */
+  /* iPad/PC: der Wochenstreifen. Folgt dem Finger 1:1, nimmt beim Loslassen den Schwung mit
+     und rastet mit einer Feder (ohne Nachschwingen) auf dem nächsten Montag ein. Greift man
+     während der Bewegung wieder zu, geht es von der aktuellen Stelle aus weiter. */
+  const strip = (function weekStrip() {
+    const C = 2;                      // Index der gezeigten Woche im Streifen (0..4)
+    const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let s = null;                     // { vp, track, stride, weeks, shown }
+    let x = 0;                        // Versatz in px, positiv = nach rechts gezogen (frühere Woche)
+    let drag = null, anim = null, wheel = null, pending = false;
+
+    // Während Ziehen/Einrasten nicht neu zeichnen (z. B. wenn Untis-Daten ankommen) – danach nachholen
+    // (Ein Finger, der nie losgelassen gemeldet wird, darf nichts dauerhaft blockieren.)
+    PL.renderHold = () => {
+      const dragging = drag && drag.h && performance.now() - drag.last < 4000;
+      if (dragging || anim || wheel) { pending = true; return true; }
+      return false;
+    };
+
+    function find(from) {
+      const vp = from ? from.closest('.tt-vp[data-strip]') : document.querySelector('.tt-vp[data-strip]');
+      if (!vp || !vp.offsetWidth) return null;
+      const track = vp.firstElementChild;
+      const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+      let weeks = [];
+      try { weeks = JSON.parse(vp.dataset.weeks || '[]'); } catch (e) { /* leer lassen */ }
+      return { vp, track, stride: vp.clientWidth + gap, weeks, shown: C };
+    }
+    const max = () => C * s.stride;
+    // Am Rand des Streifens weich bremsen statt hart anschlagen
+    function rubber(v) {
+      const m = max(), o = Math.abs(v) - m;
+      if (o <= 0) return v;
+      const d = s.stride, k = 0.55;
+      return Math.sign(v) * (m + (o * d * k) / (d + k * o));
+    }
+    function apply() {
+      s.track.style.transform = `translate3d(calc(-${C} * (100% + var(--g)) / 5 + ${x}px), 0, 0)`;
+      // KW-Anzeige wechselt, sobald die Nachbarwoche mehr als halb zu sehen ist
+      const idx = Math.max(0, Math.min(4, C - Math.round(x / s.stride)));
+      if (idx === s.shown || !s.weeks[idx]) return;
+      s.shown = idx;
+      const w = s.weeks[idx], page = s.vp.closest('.page') || document;
+      const lab = page.querySelector('.week-label');
+      if (lab) { lab.querySelector('b').textContent = `KW ${w.kw}${w.wt ? ` · ${w.wt}-Woche` : ''}`; lab.querySelector('span').textContent = w.range; }
+      const badge = s.vp.parentElement.querySelector('.tt-corner');
+      if (badge) badge.innerHTML = w.wt ? `<span class="ab-badge">${w.wt}</span>` : '';
+    }
+    // Wohin der Schwung den Streifen tragen würde (Apples Formel für Scroll-Abbremsung)
+    const project = (v) => (v / 1000) * 0.998 / (1 - 0.998);
+
+    function settle(target, v0, done) {
+      if (anim) cancelAnimationFrame(anim.raf);
+      // Feder nach Apple: Dämpfung 1 (kein Nachschwingen), Ansprechzeit 0,38 s
+      const w = (2 * Math.PI) / 0.38, K = w * w, D = 2 * w;
+      let v = v0, last = performance.now();
+      anim = { target, v, raf: 0, done };
+      const step = (now) => {
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        const n = Math.max(1, Math.ceil(dt / 0.004)), h = dt / n;
+        for (let i = 0; i < n; i++) { v += (-K * (x - target) - D * v) * h; x += v * h; }
+        anim.v = v;
+        if (Math.abs(x - target) < 0.4 && Math.abs(v) < 12) { x = target; apply(); anim = null; done(); return; }
+        apply();
+        anim.raf = requestAnimationFrame(step);
+      };
+      anim.raf = requestAnimationFrame(step);
+    }
+    function commit(k) {
+      anim = null; drag = null; wheel = null;
+      x = 0;
+      if (k) { PL.ui.planWeek += k; PL.ui.planDay = k > 0 ? 0 : 4; }
+      if (k || pending) { pending = false; PL.render(); }
+      if (k && reduce()) { const t = document.querySelector('.tt-vp[data-strip] .tt-track'); if (t) t.classList.add('fade-in'); }
+    }
+    // Ziel wählen: dahin, wo der Schwung hinführt – höchstens eine Woche weiter als gerade sichtbar
+    function release(v) {
+      const cur = Math.round(-x / s.stride);
+      let k = Math.round(-(x + project(v)) / s.stride);
+      k = Math.max(cur - 1, Math.min(cur + 1, Math.max(-C, Math.min(C, k))));
+      if (reduce()) { commit(k); return; }
+      settle(-k * s.stride, v, () => commit(k));
+    }
+    // Pfeile, Tastatur, „Heute“
+    function go(step) {
+      if (!s || !s.vp.isConnected) s = find();
+      if (!s || drag || reduce()) return false;
+      const from = anim ? Math.round(-anim.target / s.stride) : 0;
+      const k = from + step;
+      if (Math.abs(k) > C) return false;
+      settle(-k * s.stride, anim ? anim.v : 0, () => commit(k));
+      return true;
+    }
+
+    // Finger, Stift und Maus
+    document.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || !e.isPrimary) return;
+      const f = e.target.closest && e.target.closest('.tt-vp[data-strip]');
+      if (!f) return;
+      if (!s || s.vp !== f) { s = find(f); x = 0; }
+      if (!s) return;
+      const caught = !!anim;
+      if (anim) { cancelAnimationFrame(anim.raf); anim = null; }   // mitten in der Bewegung greifen
+      drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, base: x, raw: x, h: caught, moved: caught, last: performance.now(), hist: [{ x, t: performance.now() }] };
+      if (caught) s.vp.classList.add('dragging');
+    });
+    document.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      if (!drag.h) {
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }  // scrollt senkrecht
+        if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return;
+        drag.h = true; drag.moved = true;
+        drag.sx += Math.sign(dx) * 10;   // kein Sprung um die Schwelle
+        s.vp.classList.add('dragging');
+        try { s.vp.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
+      }
+      drag.raw = drag.base + (e.clientX - drag.sx);
+      x = rubber(drag.raw);
+      const t = performance.now();
+      drag.last = t;
+      drag.hist.push({ x: drag.raw, t });
+      while (drag.hist.length > 2 && t - drag.hist[0].t > 90) drag.hist.shift();
+      apply();
+    });
+    function end(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      const d = drag; drag = null;
+      s.vp.classList.remove('dragging');
+      if (d.moved) s.suppress = performance.now();
+      if (!d.h) { if (d.moved) release(0); return; }
+      const h = d.hist, a = h[0], b = h[h.length - 1];
+      // Finger stand vor dem Loslassen still → kein Schwung mehr
+      const still = performance.now() - b.t > 60;
+      const v = e.type === 'pointercancel' || still || b.t - a.t < 8 ? 0 : ((b.x - a.x) / (b.t - a.t)) * 1000;
+      release(Math.max(-6000, Math.min(6000, v)));
+    }
+    document.addEventListener('pointerup', end);
+    document.addEventListener('pointercancel', end);
+    // Nach dem Ziehen keine Stunde öffnen
+    document.addEventListener('click', (e) => {
+      if (s && s.suppress && performance.now() - s.suppress < 400 && e.target.closest && e.target.closest('.tt-vp')) { e.stopPropagation(); e.preventDefault(); }
+      if (s) s.suppress = 0;
+    }, true);
+
+    // Trackpad (waagerecht wischen am Mac/PC): gleiches Verhalten, rastet ein, wenn die Bewegung endet
+    document.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) && !wheel) return;
+      const f = e.target.closest && e.target.closest('.tt-vp[data-strip]');
+      if (!f || drag) return;
+      e.preventDefault();
+      if (!s || s.vp !== f) { s = find(f); x = 0; }
+      if (!s) return;
+      if (anim) { cancelAnimationFrame(anim.raf); anim = null; }
+      const t = performance.now();
+      if (!wheel) wheel = { raw: x, hist: [], timer: 0 };
+      wheel.raw -= e.deltaMode === 1 ? e.deltaX * 16 : e.deltaX;
+      x = rubber(wheel.raw);
+      wheel.hist.push({ x: wheel.raw, t });
+      while (wheel.hist.length > 2 && t - wheel.hist[0].t > 90) wheel.hist.shift();
+      apply();
+      clearTimeout(wheel.timer);
+      wheel.timer = setTimeout(() => {
+        const h = wheel.hist, a = h[0], b = h[h.length - 1];
+        const v = b.t - a.t > 8 && performance.now() - b.t < 60 ? ((b.x - a.x) / (b.t - a.t)) * 1000 : 0;
+        wheel = null;
+        release(Math.max(-3000, Math.min(3000, v)));
+      }, 90);
+    }, { passive: false });
+
+    return { go };
+  })();
+
   PL.changeWeek = function (step) {
+    if (step && strip.go(step)) return;
     PL.ui.planWeek += step;
     PL.ui.planDay = step > 0 ? 0 : 4;
-    PL.ui.planSlide = step > 0 ? 'next' : 'prev';
     PL.render();
   };
   (function swipeWeeks() {
@@ -594,7 +780,7 @@
       } else reset();
     });
     document.addEventListener('keydown', (e) => {
-      const go = document.querySelector('[data-swipe-week]') ? PL.changeWeek : document.querySelector('[data-swipe-month]') ? PL.changeMonth : null;
+      const go = document.querySelector('[data-swipe-week], .tt-vp') ? PL.changeWeek : document.querySelector('[data-swipe-month]') ? PL.changeMonth : null;
       if (!go || !document.getElementById('sheetLayer').hidden) return;
       const tag = (e.target.tagName || '').toLowerCase();
       if (['input', 'textarea', 'select'].includes(tag) || e.ctrlKey || e.metaKey || e.altKey) return;

@@ -1233,8 +1233,18 @@ details.faq code, code { font-family: var(--mono); background: var(--card-2); pa
 .week-label span { font-size: 12.5px; color: var(--muted); }
 @media (min-width: 720px) { .week-label { flex: 0 0 auto; min-width: 200px; } }
 .tt-card { padding: 12px; overflow: hidden; }
-.tt { --tt-row: 54px; display: grid; grid-template-columns: 40px repeat(10, minmax(0, 1fr)); gap: 4px; position: relative; }
-@media (min-width: 720px) { .tt { --tt-row: 58px; grid-template-columns: 56px repeat(10, minmax(0, 1fr)); gap: 6px; } }
+.tt { --tt-row: 54px; --g: 4px; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: var(--g); position: relative; }
+@media (min-width: 720px) { .tt { --tt-row: 58px; --g: 6px; grid-template-columns: 56px minmax(0, 1fr); } }
+/* Wochenstreifen: Zeitspalte bleibt stehen, die Tage (mit Kopfzeile) laufen darunter durch.
+   Die Zeilen teilen sich per subgrid das Raster, damit alles auf einer Höhe bleibt. */
+.tt-vp { grid-column: 2; grid-row: 1 / -1; min-width: 0; display: grid; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); overflow: hidden; overflow: clip; touch-action: pan-y; }
+.tt-track { grid-column: 1; grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; grid-template-columns: repeat(10, minmax(0, 1fr)); column-gap: var(--g); }
+/* 5 Wochen: Breite = 5 Wochen + 4 Lücken; Startposition = mittlere Woche */
+.tt-track.strip { width: calc(500% + 4 * var(--g)); grid-template-columns: repeat(50, minmax(0, 1fr)); transform: translate3d(calc(-2 * (100% + var(--g)) / 5), 0, 0); will-change: transform; }
+.tt-vp[data-strip] { cursor: grab; user-select: none; -webkit-user-select: none; }
+.tt-vp.dragging { cursor: grabbing; }
+.tt-vp.dragging .tt-block:active { transform: none; }
+.tt-track.fade-in { animation: fade 160ms var(--ease-out); }
 .tt-corner { grid-row: 1; grid-column: 1; display: grid; place-items: center; }
 .ab-badge { font: 600 12px var(--mono); width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-2); }
 .tt-day { grid-row: 1; text-align: center; padding: 4px 0 6px; line-height: 1.1; }
@@ -1306,7 +1316,6 @@ details.faq code, code { font-family: var(--mono); background: var(--card-2); pa
 .tt-legend .exam::before { background: var(--st-exam); }
 .tt-legend .hw::before, .tt-legend .ev::before { display: none; }
 .tt-legend .i { width: 14px; height: 14px; }
-.tt-card .tt { will-change: transform; }
 .tt-card.slide-next .tt { animation: slideNext .22s ease; }
 .tt-card.slide-prev .tt { animation: slidePrev .22s ease; }
 @keyframes slideNext { from { transform: translateX(40px); opacity: .3; } to { transform: none; opacity: 1; } }
@@ -2229,7 +2238,7 @@ html.f-desk .cal2 { grid-template-columns: minmax(0, 1fr) 320px; }
 
 /* Wochenraster: Fachfarbe als Hauch, Hervorhebung als feiner Rahmen rundherum */
 .tt-card { padding: 8px; background: var(--card); }
-.tt { gap: 4px; }
+.tt { --g: 4px; }
 .tt-day span { font-size: 12px; }
 .tt-day b { font: 600 17px var(--display); min-width: 30px; height: 30px; }
 .tt-day.today b { background: none; color: var(--accent-2); }
