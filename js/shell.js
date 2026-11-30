@@ -8,7 +8,6 @@
   const esc = PL.esc, ic = PL.icon;
   const root = document.documentElement;
   const SB_KEY = 'punktlandung:sidebar';
-  const SUBJ_KEY = 'punktlandung:sb-subjects';
   const isMac = root.classList.contains('mac');
   const keyName = isMac ? '⌘' : 'Strg';
   // iPad quer: Reiter oben sind Standard, die Seitenleiste wählt man per Knopf (gemerkt als 'side')
@@ -71,17 +70,6 @@
       if (g.label) h += `<div class="sb-label"><span>${g.label}</span></div>`;
       h += items.map(link).join('');
     });
-    const subs = PL.sortedSubjects();
-    if (subs.length) {
-      const closed = get(SUBJ_KEY) === 'closed';
-      h += `<div class="sb-label ${closed ? 'closed' : ''}"><button type="button" data-action="sb-subjects" aria-expanded="${!closed}">Deine Fächer ${ic('chevron-down')}</button></div>`;
-      if (!closed) {
-        h += subs.map((s) => {
-          const a = PL.subjectAvg(s.id);
-          return `<a class="side-link side-subj ${r.name === 'fach' && r.arg === s.id ? 'active' : ''}" href="#/fach/${s.id}" style="--c:${s.color}" title="${esc(s.name)}"><span class="sdot"></span><span class="lbl">${esc(s.name)}</span><span class="avg">${a != null ? PL.fmt(a, 1) : ''}</span></a>`;
-        }).join('');
-      }
-    }
     return h;
   }
 
@@ -457,7 +445,6 @@
     'theme-toggle': () => toggleTheme(),
     'sidebar-toggle': () => toggleSidebar(),
     'sidebar-close': () => closeDrawer(),
-    'sb-subjects': () => { set(SUBJ_KEY, get(SUBJ_KEY) === 'closed' ? 'open' : 'closed'); PL.render(); },
     'demo-exit': () => PL.confirmSheet('Eigene Daten anlegen?', 'Die Beispieldaten werden gelöscht. Danach wählst du deine eigenen Fächer.', 'Beispieldaten löschen', () => {
       const fresh = PL.emptyState();
       fresh.notes = PL.state.notes; fresh.devices = PL.state.devices; fresh.deletedNotes = PL.state.deletedNotes;

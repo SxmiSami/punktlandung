@@ -230,9 +230,6 @@ html:not(.f-phone) .dock { display: none !important; }
 .side-nav::-webkit-scrollbar { display: none; }
 .side-nav > *, .side-foot > * { flex-shrink: 0; }
 .sb-label { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 16px 8px 4px; font-size: 12px; font-weight: 500; color: var(--muted); }
-.sb-label button { display: inline-flex; align-items: center; gap: 4px; color: inherit; border-radius: 6px; }
-.sb-label .i { width: 14px; height: 14px; transition: transform .15s; }
-.sb-label.closed .i { transform: rotate(-90deg); }
 .sb-sep { display: none; }
 .side-link {
   position: relative; display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 8px; border-radius: 8px;
@@ -244,9 +241,6 @@ html:not(.f-phone) .dock { display: none !important; }
 .side-link.active .i, .side-link[aria-current="page"] .i { color: var(--accent-2); }
 .side-link.sub { height: 32px; padding-left: 38px; font-size: 14px; }
 .side-link .count, .side-link .count.badge { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; background: none; }
-.side-subj { height: 32px; font-size: 14px; }
-.side-subj .sdot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; margin: 0 5px; }
-.side-subj .avg { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .side-foot { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; }
 .side-demo { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; background: var(--card); margin-bottom: 4px; }
 .side-demo b { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: var(--text); }
@@ -358,7 +352,6 @@ html.f-pad .side-link.sub { height: 42px; padding-left: 48px; font-size: 16px; c
 html.f-pad .side-link:active { background: var(--card-2); }
 html.f-pad .side-link .count { font-size: 15px; }
 html.f-pad .sb-label { padding: 20px 12px 6px; font: 600 15px var(--display); }
-html.f-pad .side-subj { height: 42px; font-size: 16px; }
 html.f-pad .side-news { height: 48px; padding: 0 12px; gap: 14px; color: var(--text); }
 html.f-pad .side-news b { font-size: 17px; font-weight: 400; }
 html.f-pad .side-news .ico, html.f-pad .side-news .ico .i { width: 22px; height: 22px; color: var(--accent-2); }
