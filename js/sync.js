@@ -65,6 +65,14 @@
   S.enabled = true;
   // vor dem Anlegen des Clients merken – Supabase liest den Link danach aus der Adresse
   let signupLink = /type=signup/.test(location.hash + location.search);
+  // Fehler aus einem Mail-Link (z. B. abgelaufen) – sonst würde er stillschweigend verschwinden
+  let linkError = (() => {
+    const p = new URLSearchParams((location.hash.replace(/^#\/?/, '') || '') + '&' + location.search.slice(1));
+    const code = p.get('error_code') || '', desc = p.get('error_description') || '';
+    if (!code && !desc) return null;
+    if (/expired|invalid/i.test(code + ' ' + desc)) return 'Der Link aus der E-Mail ist abgelaufen oder wurde schon benutzt. Melde dich an oder lass dir unter „Registrieren“ einen neuen Code schicken.';
+    return 'Der Link aus der E-Mail hat nicht funktioniert. Melde dich an oder lass dir unter „Registrieren“ einen neuen Code schicken.';
+  })();
   S.client =window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
   });
@@ -183,13 +191,15 @@
   function germanError(err) {
     const m = (err && err.message) || String(err || '');
     if (/invalid login credentials/i.test(m)) return 'E-Mail oder Passwort ist falsch.';
-    if (/email not confirmed/i.test(m)) return 'Bitte bestätige zuerst deine E-Mail-Adresse (Link im Postfach).';
+    if (/email not confirmed/i.test(m)) return 'Bitte bestätige zuerst deine E-Mail-Adresse (Code im Postfach).';
     if (/already registered|already been registered/i.test(m)) return 'Für diese E-Mail gibt es schon ein Konto. Melde dich an.';
     if (/password should be at least|at least 6/i.test(m)) return 'Das Passwort muss mindestens 6 Zeichen lang sein.';
     if (/should be different from the old/i.test(m)) return 'Das neue Passwort muss sich vom alten unterscheiden.';
     if (/weak|pwned|leaked/i.test(m)) return 'Dieses Passwort ist zu leicht zu erraten. Nimm ein anderes.';
     if (/reauthentication|nonce/i.test(m)) return 'Bitte melde dich neu an und versuche es dann noch einmal.';
     if (/valid email|invalid email|unable to validate email/i.test(m)) return 'Bitte gib eine gültige E-Mail-Adresse ein.';
+    if (/email rate limit/i.test(m)) return 'Gerade wurden zu viele E-Mails verschickt. Probier es in einer Stunde noch einmal.';
+    if (/security purposes|after \d+ seconds/i.test(m)) return 'Gerade wurde schon eine E-Mail verschickt. Warte etwa eine Minute.';
     if (/rate limit|too many/i.test(m)) return 'Zu viele Versuche. Warte kurz und probier es dann noch einmal.';
     if (/failed to fetch|network/i.test(m)) return 'Keine Verbindung. Bist du online?';
     return m || 'Unbekannter Fehler.';
@@ -203,6 +213,20 @@
     const { data, error } = await S.client.auth.signUp({ email, password, options: { emailRedirectTo: redirect() } });
     if (error) return { error: germanError(error) };
     return { needsConfirm: !data.session };
+  };
+  /* Bestätigung per Code aus der E-Mail statt per Link: funktioniert auch in der Homescreen-App
+     (der Link würde sich in Safari öffnen) und wird nicht von Viren-Scannern der Mail-Anbieter „verbraucht“. */
+  S.verifySignupCode = async (email, code) => {
+    const { error } = await S.client.auth.verifyOtp({ email, token: code, type: 'email' });
+    if (!error) return null;
+    if (/expired|invalid|otp/i.test(error.message || '') && !/rate limit|too many/i.test(error.message || '')) return 'Der Code stimmt nicht oder ist abgelaufen. Lass dir einen neuen schicken.';
+    return germanError(error);
+  };
+  S.resendSignupCode = async (email) => {
+    const { error } = await S.client.auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirect() } });
+    if (!error) return null;
+    if (/rate limit|too many|security purposes|after \d+ seconds/i.test(error.message || '')) return 'Gerade wurde schon eine E-Mail verschickt. Warte etwa eine Minute und probier es dann noch einmal.';
+    return germanError(error);
   };
   S.resetPassword = async (email) => {
     const { error } = await S.client.auth.resetPasswordForEmail(email, { redirectTo: redirect() });
@@ -267,6 +291,8 @@
         if (/access_token|error_description/.test(location.hash)) history.replaceState(null, '', location.pathname + '#/');
         PL.render && PL.render();
       }
+      if (linkError && !S.user) { const m = linkError; linkError = null; PL.authSheet('login', { message: m }); }
+      else linkError = null;
     }, 0);
   });
 

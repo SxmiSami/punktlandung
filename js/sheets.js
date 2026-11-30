@@ -260,12 +260,23 @@
   };
 
   /* ---------- Anmelden / Registrieren ---------- */
-  PL.authSheet = function (mode = 'login') {
+  PL.authSheet = function (mode = 'login', opts = {}) {
     const S = PL.sync;
     if (!S || !S.enabled) { PL.toast('Die Synchronisierung ist noch nicht eingerichtet'); return; }
     const html = `
       ${PL.sheetHead('Dein Konto', 'Melde dich an, damit deine Noten auf allen Geräten gleich sind.')}
       <div class="seg seg-block" data-seg="mode" style="margin-bottom:16px">${segHtml([['login', 'Anmelden'], ['signup', 'Registrieren']], mode)}</div>
+      <form data-code novalidate hidden>
+        <p style="margin:0 0 14px;color:var(--text-2)">Wir haben dir einen Code an <b data-code-mail></b> geschickt. Gib ihn hier ein, um dein Konto zu bestätigen.</p>
+        <div class="field"><label for="aCode">Code aus der E-Mail</label><input id="aCode" class="input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Code" style="letter-spacing:.2em;font-variant-numeric:tabular-nums"></div>
+        <span class="hint">Keine E-Mail da? Schau auch im Spam-Ordner nach.</span>
+        <div class="auth-msg" data-code-msg hidden style="margin-top:12px"></div>
+        <div class="sheet-foot col">
+          <button type="submit" class="btn btn-primary" data-code-submit>Bestätigen</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-code-resend>Neuen Code schicken</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-code-back>Andere E-Mail verwenden</button>
+        </div>
+      </form>
       <form data-auth novalidate>
         <div class="field"><label for="aEmail">E-Mail</label><input id="aEmail" class="input" type="email" autocomplete="email" inputmode="email" required autofocus></div>
         <div class="field"><label for="aPw">Passwort</label><input id="aPw" class="input" type="password" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}" minlength="6" required>
@@ -298,6 +309,8 @@
           try {
             if (mode === 'login') {
               const err = await S.signIn(email, pw);
+              // E-Mail noch nicht bestätigt → gleich den Code aus der Registrierungs-Mail abfragen
+              if (err && /bestätige zuerst/.test(err)) { codeStep(email, true); return; }
               if (err) { show(err); return; }
               PL.closeSheet();
               PL.toast('Angemeldet – deine Noten werden synchronisiert');
@@ -305,11 +318,56 @@
             } else {
               const r = await S.signUp(email, pw);
               if (r.error) { show(r.error); return; }
-              if (r.needsConfirm) show('Fast geschafft! Wir haben dir eine E-Mail geschickt. Klick auf den Link darin und melde dich danach hier an.', true);
+              if (r.needsConfirm) codeStep(email);
               else { PL.closeSheet(); PL.toast('Konto erstellt – du bist angemeldet'); S.afterAuth('signup'); }
             }
           } finally { submit.disabled = false; }
         };
+
+        /* Schritt 2 beim Registrieren: Code aus der E-Mail eingeben */
+        const authForm = sh.querySelector('[data-auth]');
+        const codeForm = sh.querySelector('[data-code]');
+        const codeIn = sh.querySelector('#aCode');
+        const codeMsg = sh.querySelector('[data-code-msg]');
+        const codeSubmit = sh.querySelector('[data-code-submit]');
+        const resendBtn = sh.querySelector('[data-code-resend]');
+        const segEl = sh.querySelector('[data-seg="mode"]');
+        let codeEmail = '', fromLogin = false;
+        const showCode = (text, ok) => { codeMsg.hidden = !text; codeMsg.textContent = text || ''; codeMsg.classList.toggle('ok', !!ok); };
+        const codeStep = (email, viaLogin) => {
+          codeEmail = email; fromLogin = !!viaLogin;
+          sh.querySelector('[data-code-mail]').textContent = email;
+          authForm.hidden = true; segEl.hidden = true; codeForm.hidden = false;
+          codeIn.value = ''; showCode('');
+          setTimeout(() => codeIn.focus(), 50);
+        };
+        codeIn.oninput = () => {
+          const v = codeIn.value.replace(/\D/g, '');
+          if (v !== codeIn.value) codeIn.value = v;
+        };
+        codeForm.onsubmit = async (e) => {
+          e.preventDefault();
+          const code = codeIn.value.replace(/\D/g, '');
+          if (code.length < 6) { showCode('Gib den Code aus der E-Mail ein.'); return; }
+          codeSubmit.disabled = true; showCode('');
+          try {
+            const err = await S.verifySignupCode(codeEmail, code);
+            if (err) { showCode(err); return; }
+            PL.closeSheet();
+            PL.toast(fromLogin ? 'E-Mail bestätigt – du bist angemeldet' : 'Konto bestätigt – du bist angemeldet');
+            S.afterAuth(fromLogin ? 'login' : 'signup');
+          } finally { codeSubmit.disabled = false; }
+        };
+        resendBtn.onclick = async () => {
+          resendBtn.disabled = true;
+          const err = await S.resendSignupCode(codeEmail);
+          showCode(err || 'Neuer Code ist unterwegs.', !err);
+          setTimeout(() => { resendBtn.disabled = false; }, err ? 0 : 30000);
+        };
+        sh.querySelector('[data-code-back]').onclick = () => {
+          codeForm.hidden = true; authForm.hidden = false; segEl.hidden = false; show('');
+        };
+        if (opts.message) show(opts.message);
         sh.querySelector('[data-forgot]').onclick = async () => {
           const email = sh.querySelector('#aEmail').value.trim();
           if (!email) { show('Gib zuerst deine E-Mail-Adresse ein.'); return; }

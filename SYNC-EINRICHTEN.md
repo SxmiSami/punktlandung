@@ -26,7 +26,25 @@ Damit die Bestätigungs-Mails zurück zur App führen:
 3. Unter **Redirect URLs** auf „Add URL“ und dieselbe Adresse noch einmal eintragen.
 4. Speichern.
 
-*Optional:* Unter **Authentication → Sign In / Providers → Email** kannst du **„Confirm email“** ausschalten. Dann musst du deine E-Mail nach dem Registrieren nicht erst bestätigen.
+### Bestätigungs-Mail mit Code statt Link
+
+Beim Registrieren gibt man in der App einen 6-stelligen Code aus der E-Mail ein. Ein Link würde sich auf dem iPhone in Safari statt in der Homescreen-App öffnen, und manche Mail-Anbieter „verbrauchen“ Links beim Virenscan. Dafür muss die Mail den Code enthalten:
+
+1. **Authentication → Emails → Templates → „Confirm signup“**.
+2. **Subject:** `Dein Code für Punktlandung`
+3. **Body** komplett ersetzen durch:
+   ```html
+   <h2>Willkommen bei Punktlandung</h2>
+   <p>Gib diesen Code in der App ein, um dein Konto zu bestätigen:</p>
+   <p style="font-size:28px;font-weight:700;letter-spacing:6px">{{ .Token }}</p>
+   <p>Der Code ist eine Stunde gültig. Wenn du dich nicht registriert hast, kannst du diese Mail ignorieren.</p>
+   ```
+   Keinen Link (`{{ .ConfirmationURL }}`) mit hineinnehmen: Ruft ein Virenscanner den Link auf, ist auch der Code verbraucht.
+4. Speichern.
+
+### Eigener Mail-Versand (empfohlen, sobald mehrere Leute die App nutzen)
+
+Ohne eigenen Mail-Versand schickt Supabase nur **etwa 2 Mails pro Stunde für das ganze Projekt**. Danach heißt es beim Registrieren „Gerade wurden zu viele E-Mails verschickt“. Abhilfe: einen kostenlosen Mail-Dienst (z. B. Resend oder Brevo) unter **Authentication → Emails → SMTP Settings** eintragen und danach unter **Authentication → Rate Limits** die Grenze für E-Mails hochsetzen.
 
 ## 4. Schlüssel in die App eintragen
 
