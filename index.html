@@ -2,7 +2,9 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover">
+  <!-- Kein „user-scalable=no“: nur Home-Bildschirm-Apps befolgen es, und dort kam auf dem iPad die kleine schwebende Tastatur.
+       Zwei-Finger-Zoom sperrt js/app.js, maximum-scale=1 verhindert das Hineinzoomen beim Antippen von Feldern. -->
   <title>Punktlandung</title>
   <meta name="description" content="Noten eintragen, Halbjahre verwalten und deinen Abischnitt live berechnen.">
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
