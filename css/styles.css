@@ -2035,6 +2035,41 @@ html.f-pad.sb-on .two { grid-template-columns: minmax(0, 1fr); }
 .foot-note { padding: 8px 16px 0; margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
 .acc { color: var(--accent-2); }
 
+/* Fächer: eine Kachel pro Fach, nur echte Noten (keine Prognose) */
+.ft-sum { padding: 0 4px 16px; color: var(--text-2); font-size: 15px; line-height: 1.4; }
+.ft-sum b { color: var(--text); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ft-sum .muted { color: var(--muted); }
+.ft-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+html.f-pad .ft-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+html.f-desk .ft-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.ftile {
+  display: flex; flex-direction: column; gap: 0; min-width: 0; padding: 14px 14px 12px;
+  border-radius: var(--radius); background: var(--card); color: var(--text); text-align: left;
+  transition: background-color .15s, transform 140ms var(--ease-out);
+}
+.ftile:active { transform: scale(.98); background: color-mix(in srgb, var(--text) 4%, var(--card)); }
+@media (hover: hover) and (pointer: fine) { .ftile:hover { background: color-mix(in srgb, var(--text) 3%, var(--card)); } }
+.ftile:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.ft-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.ft-tags { display: flex; gap: 4px; }
+.ft-name { margin-top: 12px; font-weight: 600; font-size: 16px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ft-avg { display: flex; flex-direction: column; margin-top: 8px; }
+.ft-avg b { font: 600 34px/1 var(--display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.ft-avg span { margin-top: 4px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.ft-avg.none b { color: var(--faint); }
+.ft-sems { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+.ft-sem { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.ft-sem .k { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.ft-sem b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ft-sem.cur .k { color: var(--text); font-weight: 600; }
+.ft-sem.out b { text-decoration: line-through; color: var(--muted); }
+.ft-foot { margin-top: 10px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ft-foot .soon { color: var(--accent-2); font-weight: 500; }
+.ft-add { align-items: flex-start; justify-content: space-between; min-height: 120px; background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.ft-add .ft-name { color: var(--text-2); font-weight: 500; }
+@media (hover: hover) and (pointer: fine) { .ft-add:hover { background: var(--card); } }
+@media (prefers-reduced-motion: reduce) { .ftile { transition: background-color .15s; } .ftile:active { transform: none; } }
+
 /* Noten: Halbjahres-Schnitt, Tabelle Fach × Halbjahr */
 .n-sum { display: flex; align-items: baseline; gap: 8px; padding: 0 4px 16px; color: var(--text-2); font-size: 15px; }
 .n-sum b { color: var(--text); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }

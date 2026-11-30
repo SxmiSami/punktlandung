@@ -7,7 +7,7 @@
   PL.NAV = [
     { id: '', label: 'Übersicht', icon: 'home' },
     { id: 'neu', label: 'Neuigkeiten', icon: 'bell', noTab: true },
-    { id: 'faecher', label: 'Noten', icon: 'bars' },
+    { id: 'faecher', label: 'Fächer', icon: 'bars' },
     { id: 'plan', label: 'Kalender', icon: 'calendar' },
     { id: 'aufgaben', label: 'Aufgaben', icon: 'tasks' },
     { id: 'dateien', label: 'Dateien', icon: 'file' },
@@ -407,7 +407,7 @@
   }
   PL.gradeRow = gradeRow;
 
-  /* ================= Noten (Fächer) ================= */
+  /* ================= Fächer ================= */
   const nextEventOf = (subjectId) => st().events.filter((e) => e.subjectId === subjectId && e.date >= PL.today() && PL.LOAD_WEIGHTS[e.type]).sort((a, b) => a.date.localeCompare(b.date))[0];
   /* „heute“, „morgen“, „in 6 Tagen“ (mitten im Satz klein, Substantive bleiben groß) */
   const relLower = (iso) => { const t = PL.relDays(PL.daysUntil(iso)); return /^(Heute|Morgen|Gestern)$/.test(t) ? t.toLowerCase() : t; };
@@ -416,68 +416,59 @@
   const chev = () => ic('chevron-right', 'chev');
   /* Umschalter Fächer | Abitur (am PC steht Abitur in der Seitenleiste) */
   const notenTabs = (on) => `<div class="hide-pc" style="margin:0 0 16px"><div class="seg"><button class="${on === 'f' ? 'on' : ''}" ${on === 'f' ? '' : 'data-goto="#/faecher"'}>Fächer</button><button class="${on === 'a' ? 'on' : ''}" ${on === 'a' ? '' : 'data-goto="#/abitur"'}>Abitur</button></div></div>`;
-  /* Letzte Einzelnote eines Fachs als Untertitel: „Klausur · 19. Nov“ */
-  const lastGradeText = (subId, sem) => {
-    const g = PL.gradesOf(subId, sem).sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
-    return g ? `${g.title || (g.cat === 'K' ? 'Klausur' : 'Mitarbeit')} · ${shortDate(g.date)}` : 'Noch keine Noten';
-  };
+
+  /* Fächer als Kacheln: nur echte Noten, keine Prognose.
+     Schnitt = Mittel der Halbjahresnoten, die es schon gibt (Zeugnisnote oder aus Einzelnoten gerechnet). */
+  function subjTile(sub, cur) {
+    const a = PL.subjectAvg(sub.id);
+    const slot = PL.examSlotOf(sub.id);
+    const tags = slot >= 0 ? `<span class="tag">P${slot + 1}</span>` : '';
+    const sems = [0, 1, 2, 3].map((i) => {
+      const act = PL.semesterActual(sub.id, i);
+      const out = act && PL.getOverride(sub.id, i).out;
+      return `<span class="ft-sem ${i === cur ? 'cur' : ''} ${out ? 'out' : ''}"><span class="k">${esc(PL.semName(i))}</span><b>${act ? act.points : '–'}</b></span>`;
+    }).join('');
+    const nx = nextEventOf(sub.id);
+    const soon = nx && PL.daysUntil(nx.date) <= 2;
+    const n = PL.gradesOf(sub.id).length;
+    const label = a != null ? `${esc(sub.name)}: Schnitt ${PL.fmt(a, 1)} Punkte` : `${esc(sub.name)}: noch keine Noten`;
+    return `<a class="ftile" href="#/fach/${sub.id}" aria-label="${label}">
+      <span class="ft-top">${code(sub)}<span class="ft-tags">${tags}</span></span>
+      <span class="ft-name">${esc(sub.name)}</span>
+      ${a != null
+        ? `<span class="ft-avg"><b>${PL.fmt(a, 1)}</b><span>Punkte · Note ${PL.fmt(PL.toNote(a), 1)}</span></span>`
+        : '<span class="ft-avg none"><b>–</b><span>Noch keine Noten</span></span>'}
+      <span class="ft-sems">${sems}</span>
+      <span class="ft-foot">${nx ? `<span class="${soon ? 'soon' : ''}">${esc(nx.type)} ${relLower(nx.date)}</span>` : `<span>${n === 1 ? '1 Note' : `${n} Noten`}</span>`}</span>
+    </a>`;
+  }
 
   PL.views.subjects = function () {
     const s = st().settings, cur = s.currentSem;
-    if (PL.ui.notenSem == null) PL.ui.notenSem = cur;
-    const hj = PL.ui.notenSem;
     const subs = PL.sortedSubjects();
     const lk = subs.filter((x) => x.lk), gk = subs.filter((x) => !x.lk);
-    const tagP = (sub) => { const slot = PL.examSlotOf(sub.id); return slot >= 0 ? `<span class="tag">P${slot + 1}</span>` : ''; };
-
-    /* Hochformat: Halbjahr wählen, Leistungs- und Grundkurse als Listen */
-    const row = (sub) => {
-      const c = PL.semesterCell(sub.id, hj);
-      const sub2 = c.kind === 'real' ? (hj === cur ? lastGradeText(sub.id, hj) : c.source === 'override' ? 'Zeugnisnote' : 'Abgeschlossen') : c.kind === 'prog' ? 'Prognose' : 'Noch keine Noten';
-      return `<a class="lrow link" href="#/fach/${sub.id}">${code(sub)}<span class="t"><b>${esc(sub.name)}</b><span>${esc(sub2)}</span></span>
-        <span style="display:flex;align-items:center;gap:8px">${tagP(sub)}<span class="pts ${c.kind === 'real' ? '' : 'est'}">${c.points != null ? (c.kind === 'prog' ? '≈' : '') + c.points : '–'}</span>${chev()}</span></a>`;
-    };
-    const avg = PL.overallAvg(hj);
-    const narrow = `<div class="only-narrow">
-      <div class="seg seg-block" style="margin-bottom:12px">${[0, 1, 2, 3].map((i) => `<button class="${i === hj ? 'on' : ''}" data-action="noten-sem" data-v="${i}">${esc(PL.semName(i))}</button>`).join('')}</div>
-      <div class="n-sum">Schnitt ${esc(PL.semName(hj))} <b>${avg != null ? PL.fmt(avg, 1) : '–'}</b> Punkte${hj > cur ? ' · Prognose' : ''}</div>
-      ${lk.length ? `<section class="grp"><div class="grp-h"><h2>Leistungskurse</h2><span class="meta">zählen ${s.lkWeight}-fach</span></div><div class="lst">${lk.map(row).join('')}</div></section>` : ''}
-      <section class="grp"><div class="grp-h"><h2>${lk.length ? 'Grundkurse' : 'Fächer'}</h2></div><div class="lst">${gk.map(row).join('')}
-        <button class="lrow link" data-action="add-subject"><span class="ico-tile">${ic('plus')}</span><span class="t"><b>Fach hinzufügen</b></span><span></span></button></div></section>
-    </div>`;
-
-    /* Querformat: Tabelle Fach × Halbjahr, daneben letzte Noten und Auswertung */
-    const th = [0, 1, 2, 3].map((i) => `<th class="${i === cur ? 'cur' : ''}">${esc(PL.semName(i))}</th>`).join('');
-    const tr = (sub) => `<tr class="link" data-goto="#/fach/${sub.id}" tabindex="0"><td><span class="nm">${code(sub)}<span>${esc(sub.name)}</span>${sub.lk ? '<span class="lk-mark">LK</span>' : ''}${tagP(sub)}</span></td>
-      ${[0, 1, 2, 3].map((i) => { const c = PL.semesterCell(sub.id, i); return `<td class="${i === cur ? 'cur' : ''} ${c.kind === 'real' ? '' : 'prog'} ${c.out ? 'out' : ''}">${c.points != null ? (c.kind === 'prog' ? '≈' : '') + c.points : '–'}</td>`; }).join('')}
-      <td class="avg">${(() => { const a = PL.subjectAvg(sub.id); return a != null ? PL.fmt(a, 1) : '–'; })()}</td></tr>`;
-    const vals = [0, 1, 2, 3].map((i) => PL.overallAvg(i));
-    const goal = (() => { const g = Number(s.goal); return g >= 1 && g <= 4 ? 17 - 3 * g : null; })();
-    const recent = st().grades.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 4);
-    const wide = `<div class="only-wide n-wide">
-      <div><div class="lst"><table class="matrix">
-        <thead><tr><th>Fach</th>${th}<th>Ø</th></tr></thead>
-        <tbody>${subs.map(tr).join('')}</tbody>
-        <tfoot><tr><td>Schnitt <span class="muted" style="font-weight:400">· LK ${s.lkWeight}-fach</span></td>${vals.map((v, i) => `<td class="${i === cur ? 'cur' : ''}">${v != null ? PL.fmt(v, 1) : '–'}</td>`).join('')}<td class="avg">${(() => { const a = PL.overallAvg(); return a != null ? PL.fmt(a, 1) : '–'; })()}</td></tr></tfoot>
-      </table>
-      <button class="lst-foot" data-action="add-subject" style="width:100%"><span style="display:flex;align-items:center;gap:8px">${ic('plus')}Fach hinzufügen</span></button></div></div>
-      <div class="n-side">
-        <section class="grp"><div class="grp-h"><h2>Letzte Noten</h2></div><div class="lst">${recent.length ? recent.map((g) => { const sub = PL.subject(g.subjectId); return `<button class="lrow link" data-action="open-grade" data-id="${g.id}">${code(sub)}<span class="t"><b>${esc(sub ? sub.name : '')}</b><span>${esc(g.title || (g.cat === 'K' ? 'Klausur' : 'Mitarbeit'))} · ${shortDate(g.date)}</span></span><span class="pts">${g.points}</span></button>`; }).join('') : '<div class="empty">Noch keine Noten</div>'}</div></section>
-        <section class="grp"><div class="lst"><a class="lrow link" href="#/abitur"><span class="ico-tile">${ic('cap')}</span><span class="t"><b>Abitur-Rechner</b><span>Block I, Block II, Ziel-Rechner, Zulassung</span></span>${chev()}</a></div></section>
-        <section class="grp"><div class="grp-h"><h2>Schnitt pro Halbjahr</h2><span class="meta">LK ${s.lkWeight}-fach</span></div><div class="lst pad">${PL.semChart(vals, cur, goal)}</div></section>
-        <section class="grp"><div class="grp-h"><h2>Punkteverteilung</h2><span class="meta">${st().grades.length} Noten</span></div><div class="lst pad">${PL.histogram(PL.distribution())}</div></section>
-      </div>
-    </div>`;
+    const avg = PL.overallAvg();
+    const addTile = `<button class="ftile ft-add" data-action="add-subject"><span class="ico-tile">${ic('plus')}</span><span class="ft-name">Fach hinzufügen</span></button>`;
+    const grid = (arr, add) => `<div class="ft-grid">${arr.map((x) => subjTile(x, cur)).join('')}${add ? addTile : ''}</div>`;
+    const sum = `<div class="ft-sum">${avg != null
+      ? `Schnitt aus deinen Noten <b>${PL.fmt(avg, 1)}</b> Punkte · Note ${PL.fmt(PL.toNote(avg), 1)}${lk.length ? ` <span class="muted">· LK ${s.lkWeight}-fach</span>` : ''}`
+      : 'Noch keine Noten eingetragen'}</div>`;
+    const body = !subs.length
+      ? `<div class="lst"><div class="empty"><b>Noch keine Fächer</b>Leg deine Fächer an, dann erscheinen sie hier als Kacheln.</div></div>${grid([], true)}`
+      : lk.length
+        ? `<section class="grp"><div class="grp-h"><h2>Leistungskurse</h2></div>${grid(lk)}</section>
+           <section class="grp"><div class="grp-h"><h2>Grundkurse</h2></div>${grid(gk, true)}</section>`
+        : grid(subs, true);
     return `<div class="page view">
-      ${pageHead(`${esc(PL.semName(cur))} läuft · ${subs.length} Fächer`, 'Noten')}
-      ${notenTabs('f')}${narrow}${wide}
+      ${pageHead(`${esc(PL.semName(cur))} läuft · ${subs.length} Fächer`, 'Fächer')}
+      ${notenTabs('f')}${sum}${body}
     </div>`;
   };
 
   /* ================= Fach-Detail ================= */
   /* Verlauf: eine Reihe in Akzentfarbe, offene Halbjahre gestrichelt mit hohlen Punkten, Werte beim Antippen */
   function semLine(sub) {
-    const cells = [0, 1, 2, 3].map((i) => PL.semesterCell(sub.id, i));
+    const cells = [0, 1, 2, 3].map((i) => { const a = PL.semesterActual(sub.id, i); return a ? { kind: 'real', points: a.points } : { kind: 'empty', points: null }; });
     const vals = cells.map((c) => (c.points != null ? c.points : null));
     if (!vals.some((v) => v != null)) return '<div class="empty">Noch keine Halbjahresnoten</div>';
     const W = 320, H = 136, pl = 28, pr = 16, pt = 20, pb = 24;
@@ -509,7 +500,7 @@
 
   PL.views.subject = function (id) {
     const sub = PL.subject(id);
-    if (!sub) return `<div class="page view"><a class="back-link" href="#/faecher">${ic('chevron-left')} Noten</a><div class="empty"><b>Fach nicht gefunden</b></div></div>`;
+    if (!sub) return `<div class="page view"><a class="back-link" href="#/faecher">${ic('chevron-left')} Fächer</a><div class="empty"><b>Fach nicht gefunden</b></div></div>`;
     const s = st().settings;
     if (PL.ui.detailSem == null) PL.ui.detailSem = s.currentSem;
     const sem = PL.ui.detailSem;
@@ -538,7 +529,7 @@
     const nextEx = nx ? `<section class="grp"><div class="grp-h"><h2>Nächste${nx.type === 'Klausur' || nx.type === 'Abiprüfung' ? '' : 'r'} ${esc(nx.type)}</h2></div><div class="lst">
       <button class="lrow link" data-action="open-event" data-id="${nx.id}"><span class="ico-tile">${ic('calendar')}</span><span class="t"><b>${esc(PL.eventName ? PL.eventName(nx) : nx.title || nx.type)}</b><span>${shortDate(nx.date)}${PL.eventSlotText ? ' · ' + PL.eventSlotText(nx) : ''}</span></span><span class="r ${PL.daysUntil(nx.date) <= 2 ? 'soon' : ''}">${relLower(nx.date)}</span></button></div></section>` : '';
     return `<div class="page view">
-      <a class="back-link" href="#/faecher">${ic('chevron-left')}Noten</a>
+      <a class="back-link" href="#/faecher">${ic('chevron-left')}Fächer</a>
       ${pageHead(esc(meta), esc(sub.name), `<button class="icon-btn" data-action="edit-subject" data-id="${sub.id}" aria-label="Fach bearbeiten" title="Fach bearbeiten">${ic('edit')}</button>`)}
       <div class="two">
         <div>${hero}${semTabs}
@@ -824,7 +815,6 @@
 
   PL.extraActions = Object.assign(PL.extraActions || {}, {
     'abi-reveal': (d, el) => PL.abiReveal(el),
-    'noten-sem': (d) => { PL.ui.notenSem = Number(d.v); PL.render(); },
     'goal-step': (d) => PL.goalStep(Number(d.d)),
     'setup-hide': () => { st().settings.setupDone = true; PL.save(); PL.toast('Ausgeblendet – Einrichtung findest du unter Einstellungen'); },
   });
