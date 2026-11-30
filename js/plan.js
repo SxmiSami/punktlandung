@@ -531,7 +531,7 @@
       <div class="${edit ? '' : 'only-wide'}"><div>
       <section class="card tt-card ${s.ttDesign === 'b' ? 'tt-b' : ''} ${edit ? 'is-edit' : ''}">
         <div class="tt" style="grid-template-rows:auto${ev ? ' auto' : ''} repeat(${n}, var(--tt-row))">${fixed}
-          <div class="tt-vp" ${edit ? '' : `data-strip data-weeks="${esc(JSON.stringify(weeksData))}"`}><div class="tt-track ${edit ? '' : 'strip'}">${cells}</div></div>
+          <div class="tt-vp" ${edit ? '' : `data-strip data-week="${PL.ui.planWeek}" data-weeks="${esc(JSON.stringify(weeksData))}"`}><div class="tt-track ${edit ? '' : 'strip'}">${cells}</div></div>
         </div>
       </section>
       ${legend}
@@ -580,7 +580,7 @@
     const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     let s = null;                     // { vp, track, stride, weeks, shown }
     let x = 0;                        // Versatz in px, positiv = nach rechts gezogen (frühere Woche)
-    let drag = null, anim = null, wheel = null, pending = false;
+    let drag = null, anim = null, wheel = null, pending = false, idle = 0;
 
     // Während Ziehen/Einrasten nicht neu zeichnen (z. B. wenn Untis-Daten ankommen) – danach nachholen
     // (Ein Finger, der nie losgelassen gemeldet wird, darf nichts dauerhaft blockieren.)
@@ -597,7 +597,28 @@
       const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
       let weeks = [];
       try { weeks = JSON.parse(vp.dataset.weeks || '[]'); } catch (e) { /* leer lassen */ }
-      return { vp, track, stride: vp.clientWidth + gap, weeks, shown: C };
+      return { vp, track, stride: vp.clientWidth + gap, weeks, shown: C, week: Number(vp.dataset.week) || 0 };
+    }
+    // Streifen übernehmen; nach dem Neuzeichnen steht er wieder in der Mitte
+    function bind(vp) {
+      if (s && s.vp === vp && vp.isConnected) {
+        const st = vp.clientWidth + (parseFloat(getComputedStyle(s.track).columnGap) || 0);
+        if (st && st !== s.stride) { x = (x / s.stride) * st; s.stride = st; }   // Fenstergröße geändert
+        return s;
+      }
+      s = find(vp); x = 0;
+      return s;
+    }
+    // Neu aufbauen erst in einer Ruhepause: der Streifen hat schon alles, was man sieht.
+    // So kostet das Einrasten keinen Ruckler, und man kann gleich weiterwischen.
+    function later() {
+      clearTimeout(idle);
+      idle = setTimeout(() => {
+        if (drag || anim || wheel) { later(); return; }
+        if (!s || !s.vp.isConnected) return;
+        if (x === 0 && !pending) return;
+        pending = false; PL.render();
+      }, 1200);
     }
     const max = () => C * s.stride;
     // Am Rand des Streifens weich bremsen statt hart anschlagen
@@ -608,7 +629,7 @@
       return Math.sign(v) * (m + (o * d * k) / (d + k * o));
     }
     function apply() {
-      s.track.style.transform = `translate3d(calc(-${C} * (100% + var(--g)) / 5 + ${x}px), 0, 0)`;
+      s.track.style.transform = `translate3d(${(-C * s.stride + x).toFixed(2)}px, 0, 0)`;
       // KW-Anzeige wechselt, sobald die Nachbarwoche mehr als halb zu sehen ist
       const idx = Math.max(0, Math.min(4, C - Math.round(x / s.stride)));
       if (idx === s.shown || !s.weeks[idx]) return;
@@ -639,12 +660,20 @@
       };
       anim.raf = requestAnimationFrame(step);
     }
+    // k = Wochen ab der Woche, mit der der Streifen gezeichnet wurde
     function commit(k) {
       anim = null; drag = null; wheel = null;
-      x = 0;
-      if (k) { PL.ui.planWeek += k; PL.ui.planDay = k > 0 ? 0 : 4; }
-      if (k || pending) { pending = false; PL.render(); }
-      if (k && reduce()) { const t = document.querySelector('.tt-vp[data-strip] .tt-track'); if (t) t.classList.add('fade-in'); }
+      const prev = PL.ui.planWeek;
+      PL.ui.planWeek = s.week + k;
+      if (PL.ui.planWeek !== prev) PL.ui.planDay = PL.ui.planWeek > prev ? 0 : 4;
+      if (reduce()) {
+        // Weniger Bewegung: sofort neu zeichnen und nur überblenden
+        x = 0;
+        if (k || pending) { pending = false; PL.render(); }
+        if (k) { const t = document.querySelector('.tt-vp[data-strip] .tt-track'); if (t) t.classList.add('fade-in'); }
+        return;
+      }
+      if (k || pending) later();
     }
     // Ziel wählen: dahin, wo der Schwung hinführt – höchstens eine Woche weiter als gerade sichtbar
     function release(v) {
@@ -656,11 +685,17 @@
     }
     // Pfeile, Tastatur, „Heute“
     function go(step) {
-      if (!s || !s.vp.isConnected) s = find();
-      if (!s || drag || reduce()) return false;
-      const from = anim ? Math.round(-anim.target / s.stride) : 0;
+      const vp = document.querySelector('.tt-vp[data-strip]');
+      if (!vp || !bind(vp) || drag || reduce()) return false;
+      const from = Math.round(-(anim ? anim.target : x) / s.stride);
       const k = from + step;
-      if (Math.abs(k) > C) return false;
+      if (Math.abs(k) > C) {
+        // zu weit für den Streifen: Stand übernehmen, dann klassisch neu zeichnen
+        if (anim) { cancelAnimationFrame(anim.raf); anim = null; }
+        clearTimeout(idle); x = 0; PL.ui.planWeek = s.week + from; pending = false;
+        return false;
+      }
+      clearTimeout(idle);
       settle(-k * s.stride, anim ? anim.v : 0, () => commit(k));
       return true;
     }
@@ -669,9 +704,8 @@
     document.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || !e.isPrimary) return;
       const f = e.target.closest && e.target.closest('.tt-vp[data-strip]');
-      if (!f) return;
-      if (!s || s.vp !== f) { s = find(f); x = 0; }
-      if (!s) return;
+      if (!f || !bind(f)) return;
+      clearTimeout(idle);
       const caught = !!anim;
       if (anim) { cancelAnimationFrame(anim.raf); anim = null; }   // mitten in der Bewegung greifen
       drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, base: x, raw: x, h: caught, moved: caught, last: performance.now(), hist: [{ x, t: performance.now() }] };
@@ -722,8 +756,8 @@
       const f = e.target.closest && e.target.closest('.tt-vp[data-strip]');
       if (!f || drag) return;
       e.preventDefault();
-      if (!s || s.vp !== f) { s = find(f); x = 0; }
-      if (!s) return;
+      if (!wheel && !bind(f)) return;
+      clearTimeout(idle);
       if (anim) { cancelAnimationFrame(anim.raf); anim = null; }
       const t = performance.now();
       if (!wheel) wheel = { raw: x, hist: [], timer: 0 };
