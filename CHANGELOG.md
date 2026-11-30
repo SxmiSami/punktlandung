@@ -9,7 +9,7 @@ Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION
 - **Übersicht** immer gleich: Heute (laufende Stunde mit Jetzt-Linie), Als Nächstes, Chats (so viele, wie passen), verdeckter Abischnitt. Kennzahlen und Diagramme sind auf die Seiten Noten und Abitur gewandert
 - **Noten**: Tabelle Fach × Halbjahr (breit) bzw. Leistungs- und Grundkurse pro Halbjahr (iPhone), Umschalter Fächer | Abitur; **Fach** mit Verlauf und Halbjahresnote; **Abitur** mit Meter für Block I/II, Ziel-Rechner mit Plus/Minus, bearbeitbarer Halbjahrestabelle
 - **Kalender**: am iPhone Tagesleiste mit den Stunden des Tages, am iPad/PC Wochenraster mit Seitenspalte (Klausuren mit Countdown, Belastung)
-- **Aufgaben**: nach Fälligkeit gruppiert, Filter nach Fach, Abhaken per Tippen oder Wischen nach rechts, wichtige Aufgaben mit Fahne
+- **Aufgaben**: nach Tagen gruppiert (Heute, Morgen, Übermorgen, In 3 Tagen …), Fach im Eintragen-Fenster mit Umrandung markiert, Fenster am iPad breiter, Filter nach Fach, Abhaken per Tippen oder Wischen nach rechts, wichtige Aufgaben mit Fahne
 - **Willkommen im Stories-Stil**: vier Folien mit lebenden App-Ausschnitten, unten „Konto erstellen“ und „Anmelden“
 - Fenster mit Kopf „Schließen | Titel“, Bewegungen mit zwei Kurven, bei „Weniger Bewegung“ nur Überblenden
 - Testmodus `?frisch`: startet leer im Willkommen und speichert nichts

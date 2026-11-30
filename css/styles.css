@@ -2732,3 +2732,16 @@ html.f-pad .padbar {
 
 /* Mit Feld trägt der aktive Knopf keinen eigenen Hintergrund – auch nicht kurz ausblendend nach dem Neuzeichnen */
 .seg.seg-ind > button.on { transition: color .15s, transform .15s; }
+
+/* Auswahl in Fenstern (Fach, Bis wann): Umrandung statt invertierter Fläche,
+   das Fach in seiner eigenen Farbe – vorher wirkte die Auswahl am iPad ausgegraut */
+.sheet .chips .chip { transition: background-color .15s, color .15s, box-shadow .15s; }
+.sheet .chips .chip.on { background: var(--card); color: var(--text); box-shadow: inset 0 0 0 2px var(--text); }
+.sheet .chips .chip.chip-subj.on {
+  background: color-mix(in srgb, var(--c) 12%, var(--card));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 65%, var(--text));
+}
+
+/* iPad: Aufgaben-Fenster breiter; quer mit zwei Spalten wie am Computer */
+html.f-pad .sheet.two-col { max-width: 680px; }
+@media (min-width: 900px) and (min-height: 501px) { html.f-pad .sheet.two-col { max-width: 880px; } }

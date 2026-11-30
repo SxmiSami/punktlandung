@@ -843,43 +843,46 @@
     const f = PL.ui.taskFilter;
     const sf = PL.ui.taskSubj || 'all';
     const today = PL.today();
-    const tomorrow = PL.isoDate(PL.addDays(new Date(), 1));
-    const sunday = PL.isoDate(PL.addDays(PL.mondayOf(new Date()), 6));
-    const nextSunday = PL.isoDate(PL.addDays(PL.mondayOf(new Date()), 13));
     let list = st().tasks.slice();
     if (f === 'open') list = list.filter((t) => !t.done);
     if (f === 'done') list = list.filter((t) => t.done);
     const subjIds = [...new Set(st().tasks.filter((t) => t.subjectId && (f !== 'open' || !t.done)).map((t) => t.subjectId))].filter((id) => PL.subject(id));
     if (sf !== 'all') list = list.filter((t) => t.subjectId === sf);
     list.sort((a, b) => (f === 'done' ? (b.due || '').localeCompare(a.due || '') : (a.due || '9').localeCompare(b.due || '9')) || (b.important - a.important));
-    const GROUPS = [
-      ['over', 'Überfällig', (t) => !t.done && t.due && t.due < today],
-      ['today', 'Heute', (t) => !t.done && t.due === today],
-      ['tomorrow', 'Morgen', (t) => !t.done && t.due === tomorrow],
-      ['week', 'Diese Woche', (t) => !t.done && t.due && t.due > tomorrow && t.due <= sunday],
-      ['next', 'Nächste Woche', (t) => !t.done && t.due && t.due > sunday && t.due <= nextSunday],
-      ['later', 'Später', (t) => !t.done && t.due && t.due > nextSunday],
-      ['none', 'Ohne Datum', (t) => !t.done && !t.due],
-      ['done', 'Erledigt', (t) => t.done],
-    ];
-    const due = (iso) => { const n = PL.daysUntil(iso); return n === 0 ? 'heute' : n === 1 ? 'morgen' : n === -1 ? 'gestern' : `${DAYS_LONG[(PL.parseDate(iso).getDay() + 6) % 7].slice(0, 2)}, ${shortDate(iso)}`; };
+    /* Gruppen nach Tagen bis zur Abgabe: Heute, Morgen, Übermorgen, In 3 Tagen, In 4 Tagen … */
+    const dayName = (n) => (n === 0 ? 'Heute' : n === 1 ? 'Morgen' : n === 2 ? 'Übermorgen' : `In ${n} Tagen`);
+    const weekday = (iso) => `${DAYS_LONG[(PL.parseDate(iso).getDay() + 6) % 7]}, ${shortDate(iso)}`;
+    const keyOf = (t) => (t.done ? 'done' : !t.due ? 'none' : t.due < today ? 'over' : '#' + PL.daysUntil(t.due));
+    const ago = (iso) => { const n = -PL.daysUntil(iso); return n === 1 ? 'gestern' : `${n} Tagen`; };
+    // nur dort ein Datum in der Zeile, wo die Überschrift es nicht schon sagt
+    const dueText = (t, k) => {
+      if (!t.due || k[0] === '#') return '';
+      if (k === 'over') return `<span class="overdue">überfällig seit ${ago(t.due)}</span>`;
+      const n = PL.daysUntil(t.due);
+      return `<span>bis ${n >= 0 && n <= 2 ? dayName(n).toLowerCase() : weekday(t.due)}</span>`;
+    };
     const row = (t) => {
       const sub = PL.subject(t.subjectId);
-      const over = !t.done && t.due && t.due < today;
+      const dt = dueText(t, keyOf(t));
       const extra = t.onenote ? `<button class="on-btn" data-action="task-onenote" data-id="${t.id}" aria-label="In OneNote öffnen">${ic('notebook')}OneNote</button>` : t.untisId ? '<span class="tag">Untis</span>' : '';
       return `<div class="swipe"><div class="under ${t.done ? 'undo' : ''}" aria-hidden="true">${ic('check')}<span>${t.done ? 'Wieder offen' : 'Erledigt'}</span></div>
         <div class="lrow task-row ${t.done ? 'done' : ''}" data-swipe-task="${t.id}" style="--inset:52px">
           <button class="chk" data-action="toggle-task" data-id="${t.id}" aria-label="${t.done ? 'Wieder offen' : 'Erledigt'}: ${esc(t.title)}">${ic('check')}</button>
           <button class="task-main t" data-action="open-task" data-id="${t.id}"><b>${esc(t.title)}${t.important ? `<span class="imp" aria-label="wichtig">${ic('flag')}</span>` : ''}</b>
-            <span>${sub ? `<i class="sdot" style="--c:${sub.color}"></i>${esc(sub.name)}` : ''}${t.due ? `${sub ? ' · ' : ''}<span class="${over ? 'overdue' : ''}">${over ? 'überfällig seit ' : 'bis '}${due(t.due)}</span>` : ''}</span></button>
+            ${sub || dt ? `<span>${sub ? `<i class="sdot" style="--c:${sub.color}"></i>${esc(sub.name)}` : ''}${sub && dt ? ' · ' : ''}${dt}</span>` : ''}</button>
           ${extra || '<span></span>'}</div></div>`;
     };
-    // Jede Aufgabe genau einmal: in die erste passende Gruppe (sonntags überschneiden sich „Morgen“ und „Nächste Woche“)
-    const keyOf = (t) => (GROUPS.find(([, , fn]) => fn(t)) || [])[0];
-    const body = GROUPS.map(([k, label]) => {
+    // Reihenfolge: Überfällig, dann jeder Tag einzeln aufsteigend, Ohne Datum, Erledigt
+    const keys = [...new Set(list.map(keyOf))].sort((a, b) => {
+      const w = (k) => (k === 'over' ? -1 : k === 'none' ? 1e6 : k === 'done' ? 2e6 : Number(k.slice(1)));
+      return w(a) - w(b);
+    });
+    const body = keys.map((k) => {
       const items = list.filter((t) => keyOf(t) === k);
-      if (!items.length) return '';
-      return `<section class="grp"><div class="grp-h"><h2 class="${k === 'over' ? 'bad' : ''}">${label}</h2><span class="meta">${items.length}</span></div><div class="lst">${items.map(row).join('')}</div></section>`;
+      const day = k[0] === '#' ? Number(k.slice(1)) : null;
+      const label = day !== null ? dayName(day) : k === 'over' ? 'Überfällig' : k === 'none' ? 'Ohne Datum' : 'Erledigt';
+      const meta = day !== null ? weekday(items[0].due) : String(items.length);
+      return `<section class="grp"><div class="grp-h"><h2 class="${k === 'over' ? 'bad' : ''}">${label}</h2><span class="meta">${meta}</span></div><div class="lst">${items.map(row).join('')}</div></section>`;
     }).join('');
     const segBtn = (v, l) => `<button class="${f === v ? 'on' : ''}" data-action="task-filter" data-v="${v}">${l}</button>`;
     const chip = (id, label, c) => `<button class="chip ${c ? 'chip-subj' : ''} ${sf === id ? 'on' : ''}" data-action="task-subj" data-v="${id}" ${c ? `style="--c:${c}"` : ''}>${c ? '<span class="sw"></span>' : ''}${esc(label)}</button>`;
@@ -1117,6 +1120,11 @@
       onMount(sh) {
         const due = sh.querySelector('#tDue'), qBox = sh.querySelector('[data-quick]');
         const hint = sh.querySelector('[data-due-hint]');
+        // Textfeld wächst mit dem Text, damit lange Aufgaben ganz sichtbar sind
+        const title = sh.querySelector('#tTitle');
+        const fit = () => { title.style.height = 'auto'; title.style.height = title.scrollHeight + 'px'; };
+        title.addEventListener('input', fit);
+        requestAnimationFrame(fit);
         const refreshQuick = () => { qBox.innerHTML = quickHtml(); qBox.hidden = !next.length; hint.innerHTML = dueHint(); };
         if (subs.length) bindChips(sh, (id) => {
           // war "Übernächste" gewählt, bleibt es dabei – sonst nächste Stunde
