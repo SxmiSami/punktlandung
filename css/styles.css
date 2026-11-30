@@ -778,14 +778,11 @@ button.wl-cell:hover { filter: brightness(1.05); }
 .seg-block { display: flex; width: 100%; }
 .seg-block button { flex: 1 1 0; min-width: 0; padding: 0 8px; }
 .card .seg { background: var(--card-2); }
-/* Gleitendes Feld (js/seg.js): Feld liegt unter den Buttons und wandert zum aktiven */
+/* Gleitendes Feld (js/seg.js): echtes Element .seg-pill unter den Buttons, per Web-Animation bewegt wie die iPad-Leiste */
 .seg { position: relative; }
-.seg.seg-ind::before {
-  content: ''; position: absolute; top: 2px; bottom: 2px; left: 0;
-  width: var(--seg-w); transform: translateX(var(--seg-x));
-  background: var(--seg-on); border-radius: 8px; box-shadow: var(--shadow-sm); pointer-events: none;
-}
-.seg.seg-anim::before { transition: transform .35s cubic-bezier(.2, 0, 0, 1), width .25s cubic-bezier(.4, 0, .2, 1); }
+.seg-pill { display: none; position: absolute; top: 0; left: 0; width: 0; pointer-events: none; }
+.seg-ind > .seg-pill { display: block; }
+.seg > .seg-pill { z-index: 0; top: 2px; bottom: 2px; background: var(--seg-on); border-radius: 8px; box-shadow: var(--shadow-sm); }
 .seg.seg-ind > button { position: relative; z-index: 1; }
 .seg.seg-ind > button.on { background: transparent; box-shadow: none; }
 .seg > button:active:not(:disabled) { transform: scale(.97); }
@@ -2359,7 +2356,6 @@ html.f-pad .padbar { transition: background-color 200ms var(--ease-out), box-sha
 html.f-pad .sidebar { transition: transform 340ms var(--spring), visibility 0s linear 340ms; }
 html.f-pad.sb-on .sidebar { transition: transform 460ms var(--spring); }
 html.f-pad .sheet-layer.closing .sheet-backdrop { animation-duration: .34s; }
-.seg.seg-anim::before { transition: transform var(--seg-dur, 240ms) var(--spring), width var(--seg-dur, 240ms) var(--spring); }
 .switch span::after { transition: transform 240ms var(--spring); }
 .chk { transition: background-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out), transform 100ms var(--ease-out); }
 .toast { animation: toastIn .3s var(--spring); }
@@ -2380,7 +2376,7 @@ html.f-pad .sheet-layer.closing .sheet-backdrop { animation-duration: .34s; }
   .tt-card.slide-next .tt, .tt-card.slide-prev .tt, .mcal.slide-next, .mcal.slide-prev { animation: fade 160ms var(--ease-out) !important; }
   html.f-pad .sidebar { transform: none !important; opacity: 0; transition: opacity 200ms var(--ease-out), visibility 0s linear 200ms !important; }
   html.f-pad.sb-on .sidebar { opacity: 1; transition: opacity 200ms var(--ease-out) !important; }
-  html.f-pad .main, html.f-pad .padbar, .seg.seg-anim::before, .switch span::after, .swipe .lrow.settle { transition: none !important; }
+  html.f-pad .main, html.f-pad .padbar, .switch span::after, .swipe .lrow.settle { transition: none !important; }
   .cbar, .ptitle, .chart-tip { transform: none !important; }
   .chk .i { transition: stroke-dashoffset 120ms linear; }
 }
@@ -2703,33 +2699,19 @@ html.f-pad .padbar {
 /* Filter-Chips: Die Flächen der übrigen Chips liegen ganz unten (::after, z-index -2), das Feld darüber (-1),
    die Schrift oben – so gleitet das schwarze Feld sichtbar unter den Nachbar-Chips hindurch. */
 .chips.slide { position: relative; isolation: isolate; }
-.chips.slide.seg-ind::before {
-  content: ''; position: absolute; z-index: -1; top: 0; left: 0; height: 32px;
-  width: var(--seg-w); transform: translateX(var(--seg-x));
-  border-radius: 16px; background: var(--text); pointer-events: none;
-}
+.chips.slide > .seg-pill { z-index: -1; height: 32px; border-radius: 16px; background: var(--text); }
 .chips.slide.seg-ind > .chip { position: relative; background: transparent; }
 .chips.slide.seg-ind > .chip::after { content: ''; position: absolute; z-index: -2; inset: 0; border-radius: inherit; background: var(--card); }
 .card .chips.slide.seg-ind > .chip::after { background: var(--card-2); }
 .chips.slide.seg-ind > .chip.on::after { background: transparent; }
-.chips.slide.seg-anim::before { transition: transform var(--seg-dur, 240ms) var(--spring), width var(--seg-dur, 240ms) var(--spring); }
 .chips.slide > .chip:active { transform: scale(.97); }
 .chips.slide > .chip { transition: color .15s, transform .15s; }
 
 /* Tagesleiste (iPhone): helles Feld gleitet von Tag zu Tag */
 .days { position: relative; isolation: isolate; }
-.days.seg-ind::before {
-  content: ''; position: absolute; z-index: -1; top: 0; bottom: 0; left: 0;
-  width: var(--seg-w); transform: translateX(var(--seg-x));
-  border-radius: 12px; background: var(--card); pointer-events: none;
-}
+.days > .seg-pill { z-index: -1; bottom: 0; border-radius: 12px; background: var(--card); }
 .days.seg-ind > .day[aria-pressed="true"] { background: transparent; }
-.days.seg-anim::before { transition: transform var(--seg-dur, 240ms) var(--spring), width var(--seg-dur, 240ms) var(--spring); }
 .days > .day { transition: color 150ms ease, transform 150ms var(--ease-out); }
 
-/* Weniger Bewegung: Feld springt, Farben blenden weiter weich über */
-@media (prefers-reduced-motion: reduce) {
-  .seg.seg-anim::before, .chips.slide.seg-anim::before, .days.seg-anim::before { transition: none; }
-}
 /* Mit Feld trägt der aktive Knopf keinen eigenen Hintergrund – auch nicht kurz ausblendend nach dem Neuzeichnen */
 .seg.seg-ind > button.on { transition: color .15s, transform .15s; }
