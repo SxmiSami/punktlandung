@@ -188,7 +188,8 @@ returns trigger
 language plpgsql security definer set search_path = ''
 as $$
 begin
-  new.owner_email := coalesce((select u.email from auth.users u where u.id = new.owner), '');
+  -- Jede angemeldete Person kann diese Liste lesen: keine E-Mail speichern (seit 0.17.16)
+  new.owner_email := '';
   return new;
 end;
 $$;

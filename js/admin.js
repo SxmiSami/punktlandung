@@ -2,13 +2,36 @@
    Die Rechte prüft die Datenbank (supabase/admin.sql) – hier wird die Ansicht nur ein- oder ausgeblendet. */
 (function () {
   const esc = PL.esc, ic = PL.icon;
-  const ADMIN_EMAIL = 'samuel.hollenhorst@gmail.com';
   const F = () => PL.files;
   const client = () => PL.sync.client;
   const dateOf = (iso) => (iso ? PL.fmtDate(String(iso).slice(0, 10)) : '');
 
   const A = PL.admin = {};
-  A.is = () => !!(PL.sync && PL.sync.enabled && PL.sync.user && (PL.sync.user.email || '').toLowerCase() === ADMIN_EMAIL);
+
+  /* Wer Admin ist, weiß nur die Datenbank (Tabelle pl_admins). Einmal pro Konto nachfragen,
+     bis die Antwort da ist, gilt man als kein Admin; danach wird neu gezeichnet. */
+  let checked = null, admin = false, asking = null;
+  A.is = function () {
+    const S = PL.sync;
+    const uid = S && S.enabled && S.client && S.user ? S.user.id : null;
+    if (!uid) return false;
+    if (checked === uid) return admin;
+    if (asking !== uid) {
+      asking = uid;
+      S.client.rpc('pl_is_admin').then(({ data, error }) => {
+        if (asking !== uid) return;
+        asking = null;
+        if (error) return; // offline o. Ä.: beim nächsten Aufruf erneut fragen
+        checked = uid; admin = data === true;
+        if (admin && PL.render) PL.render();
+      }, () => { if (asking === uid) asking = null; });
+    }
+    return false;
+  };
+
+  /* E-Mails nur für den Admin, über pl_admin_users (für „Für alle“ steht keine E-Mail mehr in der Liste) */
+  A.emails = new Map();
+  A.emailOf = (id) => A.emails.get(id) || '';
 
   A.err = function (e) {
     const m = (e && (e.message || e.error_description || e.error)) || String(e || '');
@@ -22,6 +45,7 @@
   A.users = async function () {
     const { data, error } = await client().rpc('pl_admin_users');
     if (error) throw error;
+    (data || []).forEach((u) => { if (u.id && u.email) A.emails.set(u.id, u.email); });
     return data || [];
   };
 
@@ -44,7 +68,7 @@
   };
 
   A.confirmRemove = function (p, after) {
-    const who = p.owner_name || p.owner_email || 'jemandem';
+    const who = p.owner_name || A.emailOf(p.owner) || 'jemandem';
     PL.confirmSheet('Für alle löschen?', `„${p.title || 'Datei'}“ von ${who} ist dann für niemanden mehr unter „Für alle“ zu sehen. Die Person, die sie geteilt hat, behält ihre Datei.`, 'Für alle löschen', async () => {
       try { await A.removePublic(p.id); PL.toast('Für alle gelöscht'); }
       catch (e) { PL.toast(A.err(e)); }
@@ -122,11 +146,17 @@
       ${err ? `<div class="auth-msg" style="margin-bottom:14px">${esc(err === 'setup' ? F().err(new Error('public_files does not exist')) : 'Die Liste konnte nicht geladen werden.')}</div>` : ''}
       ${list.length ? `<div class="list" style="margin-bottom:14px">${list.map((p) => `
         <div class="row" style="padding:8px 4px"><span class="row-main"><span class="row-title" style="display:block;overflow:hidden;text-overflow:ellipsis">${esc(p.title || 'Datei')}</span>
-          <span class="row-sub" style="display:block;overflow:hidden;text-overflow:ellipsis">${esc(p.owner_email || p.owner_name || '–')}${p.subject ? ' · ' + esc(p.subject) : ''} · ${PL.fmtBytes(p.size)} · ${dateOf(p.created_at)}</span></span>
+          <span class="row-sub" style="display:block;overflow:hidden;text-overflow:ellipsis"><span data-owner="${esc(p.owner || '')}">${esc(A.emailOf(p.owner) || p.owner_name || '–')}</span>${p.subject ? ' · ' + esc(p.subject) : ''} · ${PL.fmtBytes(p.size)} · ${dateOf(p.created_at)}</span></span>
           <button type="button" class="btn btn-sm btn-danger" data-del="${esc(p.id)}" title="Für alle löschen">${ic('trash', 'i-sm')}</button></div>`).join('')}</div>`
         : (err ? '' : '<p class="hint" style="margin:0 0 16px">Gerade ist nichts für alle geteilt.</p>')}
       <div class="sheet-foot"><button type="button" class="btn btn-primary" data-action="close-sheet">Fertig</button></div>`, {
       onMount(sh) {
+        // E-Mails einmal nachladen, dann die Liste neu zeichnen
+        if (!A.emails.size && list.some((p) => p.owner)) {
+          A.users().then(() => {
+            sh.querySelectorAll('[data-owner]').forEach((el) => { const e = A.emailOf(el.dataset.owner); if (e) el.textContent = e; });
+          }, () => {});
+        }
         sh.querySelectorAll('[data-del]').forEach((b) => {
           b.onclick = () => { const p = list.find((x) => x.id === b.dataset.del); if (p) A.confirmRemove(p, () => setTimeout(A.filesSheet, 250)); };
         });

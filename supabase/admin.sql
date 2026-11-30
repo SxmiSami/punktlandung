@@ -9,14 +9,30 @@
 -- Die Datei selbst bleibt dabei im privaten Speicher der Person, die sie geteilt hat.
 
 -- 1) Bin ich der Admin?
+--    Wer Admin ist, steht nur in der Tabelle pl_admins (Konto-ID) – keine E-Mail im öffentlichen Code.
+--    Niemand außer der Datenbank selbst darf die Tabelle lesen oder ändern.
+create table if not exists public.pl_admins (
+  user_id uuid primary key references auth.users (id) on delete cascade
+);
+alter table public.pl_admins enable row level security;
+revoke all on public.pl_admins from public, anon, authenticated;
+
+-- Übernahme aus der alten Version (Admin per E-Mail im Funktionstext): läuft nur einmal,
+-- danach steht in pl_is_admin keine E-Mail mehr und hier passiert nichts.
+insert into public.pl_admins (user_id)
+  select u.id from auth.users u, pg_proc p
+  where p.proname = 'pl_is_admin' and p.pronamespace = 'public'::regnamespace
+    and coalesce(u.email, '') <> '' and position('''' || lower(u.email) || '''' in p.prosrc) > 0
+on conflict do nothing;
+
+-- Falls du später einen Admin von Hand eintragen musst (E-Mail nur im SQL Editor eintippen, nicht hier speichern):
+--   insert into public.pl_admins (user_id) select id from auth.users where lower(email) = 'deine@email.de';
+
 create or replace function public.pl_is_admin()
 returns boolean
 language sql stable security definer set search_path = ''
 as $$
-  select exists (
-    select 1 from auth.users u
-    where u.id = auth.uid() and lower(u.email) = 'samuel.hollenhorst@gmail.com'
-  );
+  select auth.uid() is not null and exists (select 1 from public.pl_admins a where a.user_id = auth.uid());
 $$;
 
 -- 2) Alle Konten (nur für den Admin)
@@ -77,3 +93,17 @@ grant execute on function public.pl_admin_users() to authenticated;
 drop policy if exists "Eigene Veröffentlichung beenden" on public.public_files;
 create policy "Eigene Veröffentlichung beenden" on public.public_files
   for delete to authenticated using (auth.uid() = owner or public.pl_is_admin());
+
+-- 4) Keine E-Mails in „Für alle“ (seit 0.17.16)
+--    Die Liste public_files kann jede angemeldete Person lesen. Darum steht dort keine E-Mail mehr,
+--    nur der Name aus den Einstellungen. Bestehende Einträge werden geleert.
+create or replace function public.pl_public_file_fill()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  new.owner_email := '';
+  return new;
+end;
+$$;
+update public.public_files set owner_email = '' where owner_email <> '';
