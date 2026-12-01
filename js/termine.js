@@ -157,6 +157,7 @@
   }
 
   /* ---------- Ansicht ---------- */
+  const PAST_MAX = 3; // so viele vergangene Termine, bevor „ältere anzeigen“ kommt
   PL.views.events = function (seg) {
     const today = PL.today();
     const all = st().events.slice().sort((a, b) => a.date.localeCompare(b.date) || (PL.LOAD_WEIGHTS[b.type] || 0) - (PL.LOAD_WEIGHTS[a.type] || 0));
@@ -182,10 +183,11 @@
       : `<div class="empty">${all.length ? `<b>Nichts Anstehendes</b>${f === 'all' ? 'Keine kommenden Termine.' : 'In dieser Auswahl steht nichts an.'}` : '<b>Keine Termine</b>Trag Klausuren, Tests und Abiprüfungen ein – sie erscheinen mit Countdown in deiner Übersicht.'}<br><button class="btn btn-primary btn-sm" data-action="add-event">${ic('plus', 'i-sm')} Termin anlegen</button></div>`;
     const pastHtml = past.length ? `<details class="ev-past" ${PL.ui.evPastOpen ? 'open' : ''} data-past>
         <summary class="sec-title">Vergangen<span>${past.length} ${ic('chevron-down', 'i-sm')}</span></summary>
-        <section class="card ev-list">${past.map((e) => `<div class="row ev-row">${dateBox(e)}
+        <section class="card ev-list">${(PL.ui.evPastAll ? past : past.slice(0, PAST_MAX)).map((e) => `<div class="row ev-row">${dateBox(e)}
           <button class="row-main" data-action="open-event" data-id="${e.id}" style="text-align:left"><span class="row-title ev-title">${esc(PL.eventName(e))}</span>
           <span class="row-sub ev-sub">${typeTag(e)}<span class="ev-meta">${PL.relDays(PL.daysUntil(e.date))}</span></span></button>
-          ${isGraded(e) ? `<button class="btn btn-sm" data-action="event-grade" data-id="${e.id}">${ic('plus', 'i-sm')} Note</button>` : ''}</div>`).join('')}</section>
+          ${isGraded(e) ? `<button class="btn btn-sm" data-action="event-grade" data-id="${e.id}">${ic('plus', 'i-sm')} Note</button>` : ''}</div>`).join('')}
+          ${past.length > PAST_MAX ? `<button type="button" class="ev-past-more" data-action="ev-past-all">${PL.ui.evPastAll ? 'Weniger anzeigen' : `${past.length - PAST_MAX} ältere anzeigen`}</button>` : ''}</section>
       </details>` : '';
 
     return `<div class="page view">
@@ -216,6 +218,7 @@
   PL.extraActions = Object.assign(PL.extraActions || {}, {
     'ev-month': (d) => PL.changeMonth(Number(d.v)),
     'ev-filter': (d) => { PL.ui.evFilter = d.v; PL.render(); },
+    'ev-past-all': () => { PL.ui.evPastAll = !PL.ui.evPastAll; PL.render(); },
     'ev-day': (d) => {
       PL.ui.evDay = PL.ui.evDay === d.date ? null : d.date;
       PL.render();

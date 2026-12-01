@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.18.10';
+PL.VERSION = '0.18.11';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.18.11', silent: true, items: [
+    { icon: 'check', title: 'Kürzere Liste „Vergangen“', text: 'Im Kalender stehen unter „Vergangen“ nur noch die letzten drei Termine – ältere klappst du bei Bedarf auf.' },
+  ] },
   { v: '0.18.10', silent: true, items: [
     { icon: 'check', title: 'Test heißt jetzt Test', text: 'Im Stundenplan stand bei Tests fälschlich „Klausur“ an der Stunde. Jetzt steht dort die richtige Art.' },
   ] },
