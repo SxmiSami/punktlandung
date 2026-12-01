@@ -3,6 +3,9 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.18.2
+- **Neue Fächervorlagen**: Betriebswirtschaftslehre (BWL), Volkswirtschaftslehre (VWL), Mediendesign (MD), Außenhandel (AH) und Wirtschaftsrecht (WR)
+
 ## 0.18.1
 - **Fix**: Wer angemeldet „Alles löschen“ gewählt hat (oder sich mit einem leeren Konto anmeldet), hing im Willkommen fest – dort standen nur „Konto erstellen“ und „Anmelden“. Angemeldet zeigt das Willkommen jetzt „Fächer einrichten“ und „Abmelden“
 

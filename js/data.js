@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.18.1';
+PL.VERSION = '0.18.2';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.18.2', silent: true, items: [
+    { icon: 'check', title: 'Mehr Fächer zur Auswahl', text: 'Neu als Vorlage: BWL, VWL, Mediendesign, Außenhandel und Wirtschaftsrecht.' },
+  ] },
   { v: '0.18.1', silent: true, items: [
     { icon: 'check', title: 'Neu starten nach „Alles löschen“', text: 'Wer angemeldet alles gelöscht hat, kann im Willkommen jetzt direkt die Fächer neu einrichten oder sich abmelden.' },
   ] },
@@ -83,6 +86,11 @@ PL.PRESETS = [
   { short: 'MU', name: 'Musik',                color: '#8B5CF6' },
   { short: 'LI', name: 'Literatur',            color: '#EF4444' },
   { short: 'SP', name: 'Sport',                color: '#22C55E' },
+  { short: 'BWL', name: 'Betriebswirtschaftslehre', color: '#3B82F6' },
+  { short: 'VWL', name: 'Volkswirtschaftslehre',    color: '#14B8A6' },
+  { short: 'MD', name: 'Mediendesign',         color: '#D946EF' },
+  { short: 'AH', name: 'Außenhandel',          color: '#06B6D4' },
+  { short: 'WR', name: 'Wirtschaftsrecht',     color: '#64748B' },
 ];
 
 /* Punkte -> Note mit Tendenz */
