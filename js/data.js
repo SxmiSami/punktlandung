@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.18.12';
+PL.VERSION = '0.18.13';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.18.13', silent: true, items: [
+    { icon: 'check', title: 'Wochen flüssig durchklicken', text: 'Wer im Stundenplan schnell mehrere Wochen weiterklickt, sieht keinen harten Ruck mehr – die Bewegung läuft durch.' },
+  ] },
   { v: '0.18.12', silent: true, items: [
     { icon: 'check', title: 'Kalender ohne Lücke', text: 'Auf großen Bildschirmen steht „Belastung“ jetzt links unter dem Monatskalender – so bleibt dort keine leere Fläche mehr.' },
   ] },
