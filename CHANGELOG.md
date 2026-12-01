@@ -3,6 +3,9 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.18.10
+- **Fix**: Im Stundenplan stand an einer Stunde mit Test (oder Abiprüfung) immer „Klausur“ – in der Wochenansicht, in der Übersicht und im Stundenfenster. Jetzt steht dort die Art des eigenen Termins; bei Prüfungen nur aus Untis wird sie aus dem Namen erkannt (Test, Lernkontrolle, Kurzarbeit)
+
 ## 0.18.9
 - **Kalender**: Klausuren sind im Monatskalender und im Stundenplan kräftig in Fachfarbe gefüllt und haben einen Rahmen in Fachfarbe – Tests und Referate bleiben am Streifen links erkennbar, Abiprüfungen am hellen Rahmen
 
