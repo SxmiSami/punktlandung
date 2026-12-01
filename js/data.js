@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.18.14';
+PL.VERSION = '0.18.15';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.18.15', silent: true, items: [
+    { icon: 'check', title: 'Pfeile bleiben stehen', text: 'Beim Weiterblättern im Kalender und Stundenplan springt der Pfeil nicht mehr zur Seite, wenn „Heute“ erscheint – du kannst einfach weiterklicken.' },
+  ] },
   { v: '0.18.14', silent: true, items: [
     { icon: 'check', title: 'Belastung besser lesbar', text: 'Fällige Aufgaben stehen als gut lesbare Zahl im Tag und sind in der Legende erklärt. In schmalen Spalten ordnet sich die Karte kompakter an.' },
   ] },

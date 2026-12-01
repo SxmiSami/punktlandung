@@ -522,7 +522,7 @@
         <button class="icon-btn" data-action="plan-week" data-v="-1" aria-label="Vorherige Woche">${ic('chevron-left')}</button>
         <div class="week-label"><b>KW ${PL.isoWeek(monday)}${wt ? ` · ${wt}-Woche` : ''}</b><span>${range}</span></div>
         <button class="icon-btn" data-action="plan-week" data-v="1" aria-label="Nächste Woche">${ic('chevron-right')}</button>
-        ${PL.ui.planWeek !== 0 ? `<button class="btn btn-sm" data-action="plan-week" data-v="0">Heute</button>` : ''}
+        <button class="btn btn-sm" data-action="plan-week" data-v="0"${PL.ui.planWeek !== 0 ? '' : ' style="visibility:hidden" tabindex="-1" aria-hidden="true"'}>Heute</button>
         ${st().lessons.length ? `<button class="btn btn-sm ${edit ? 'btn-primary' : ''} plan-edit-btn" data-action="plan-edit" title="${edit ? 'Fertig' : 'Stundenplan bearbeiten'}" aria-label="${edit ? 'Fertig' : 'Stundenplan bearbeiten'}">${edit ? `${ic('check', 'i-sm')} Fertig` : `${ic('edit', 'i-sm')}<span class="hide-phone">Bearbeiten</span>`}</button>` : ''}
       </div>
       ${untisAlert}

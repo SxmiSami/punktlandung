@@ -3,6 +3,9 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.18.15
+- **Fix**: Beim Weiterklicken im Monatskalender (und in der Wochenansicht des Stundenplans) rutschte der Vor-Pfeil nach links, sobald „Heute“ erschien – der nächste Klick traf dann „Heute“. Der Button hält jetzt immer seinen Platz und ist nur unsichtbar, wenn man schon beim aktuellen Monat bzw. der aktuellen Woche ist
+
 ## 0.18.14
 - **Belastung**: Mehrere fällige Aufgaben an einem Tag stehen als helles Zahl-Pill statt als blasse umrandete Ziffer; die Legende erklärt Punkt und Zahl („fällige Aufgaben“). Die Karte passt sich ihrer eigenen Breite an (Container Queries) und wird in der schmalen Kalenderspalte kompakter
 
