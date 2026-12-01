@@ -3,6 +3,9 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.18.1
+- **Fix**: Wer angemeldet „Alles löschen“ gewählt hat (oder sich mit einem leeren Konto anmeldet), hing im Willkommen fest – dort standen nur „Konto erstellen“ und „Anmelden“. Angemeldet zeigt das Willkommen jetzt „Fächer einrichten“ und „Abmelden“
+
 ## 0.18.0
 - **Farbschemata**: Unter Einstellungen → Profil & Darstellung wählt jeder eins von sechs Schemata, jeweils hell und dunkel: **Marker** (wie bisher, Schwarz und Textmarker-Gelb), **Apple** (Systemgrau und Blau), **Koralle** (warmes Papier, Stein, Koralle), **Lime** (Graphit und Neon-Lime), **Navy** (Dunkelblau und klares Blau) und **Monochrom** (nur Graustufen). Grundlage sind die Paletten aus der Inspirationssammlung. Das Schema wird mit dem Konto auf alle Geräte übertragen
 - Jedes Schema zeigt sich in der Auswahl als kleine Übersicht ohne Text, im aktuellen Modus. „Was ist neu“ zeigt dieselbe Auswahl, Antippen probiert das Schema sofort aus

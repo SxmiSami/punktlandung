@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.18.0';
+PL.VERSION = '0.18.1';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.18.1', silent: true, items: [
+    { icon: 'check', title: 'Neu starten nach „Alles löschen“', text: 'Wer angemeldet alles gelöscht hat, kann im Willkommen jetzt direkt die Fächer neu einrichten oder sich abmelden.' },
+  ] },
   { v: '0.18.0', items: [
     { icon: 'sparkle', title: 'Wähle dein Farbschema', text: 'Neben Marker gibt es jetzt Apple, Koralle, Lime, Navy und Monochrom, jeweils hell und dunkel. Tippe unten eins an, um es auszuprobieren. Später findest du es unter Einstellungen → Profil & Darstellung.', preview: 'palettes' },
   ] },

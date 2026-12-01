@@ -2339,7 +2339,7 @@ details.how[open] summary .i { transform: rotate(90deg); }
 details.how p { margin: -4px 0 0; padding: 0 16px 16px; color: var(--text-2); font-size: 15px; line-height: 1.5; }
 
 /* Block-I-Tabelle: Zellen zum Antippen, Fachfarbe nur im Kürzel */
-.table-wrap { overflow-x: auto; padding: 8px 8px 0; scrollbar-width: none; }
+.table-wrap { overflow-x: auto; margin: 0; padding: 8px 8px 0; scrollbar-width: none; }
 .table-wrap::-webkit-scrollbar { display: none; }
 .abi-table { border-collapse: separate; border-spacing: 4px; width: 100%; min-width: 0; }
 .abi-table th { font: 500 12px var(--font); color: var(--muted); text-align: center; padding: 4px 2px; }
