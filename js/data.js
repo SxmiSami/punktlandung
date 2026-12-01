@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.18.4';
+PL.VERSION = '0.18.5';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.18.5', silent: true, items: [
+    { icon: 'check', title: 'Fächerauswahl aufgeräumt', text: 'BWL und VWL heißen jetzt einfach so, und der Weiter-Knopf unten hat einen ruhigen dunklen Hintergrund.' },
+  ] },
   { v: '0.18.4', silent: true, items: [
     { icon: 'check', title: 'Lange Fachnamen ganz lesbar', text: 'In der Fächerauswahl stehen lange Namen wie Betriebswirtschaftslehre jetzt vollständig da, statt abgeschnitten zu werden.' },
   ] },
@@ -92,8 +95,8 @@ PL.PRESETS = [
   { short: 'MU', name: 'Musik',                color: '#8B5CF6' },
   { short: 'LI', name: 'Literatur',            color: '#EF4444' },
   { short: 'SP', name: 'Sport',                color: '#22C55E' },
-  { short: 'BWL', name: 'Betriebswirtschaftslehre', color: '#3B82F6' },
-  { short: 'VWL', name: 'Volkswirtschaftslehre',    color: '#14B8A6' },
+  { short: 'BWL', name: 'BWL',                  color: '#3B82F6' },
+  { short: 'VWL', name: 'VWL',                  color: '#14B8A6' },
   { short: 'MD', name: 'Mediendesign',         color: '#D946EF' },
   { short: 'AH', name: 'Außenhandel',          color: '#06B6D4' },
   { short: 'WR', name: 'Wirtschaftsrecht',     color: '#64748B' },

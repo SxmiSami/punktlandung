@@ -3,6 +3,10 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.18.5
+- **Fächerauswahl**: Die Leiste mit „Weiter“ klebt jetzt direkt am unteren Rand und ist deckend dunkel – darunter und daneben scheinen keine Fächer mehr durch
+- Die Vorlagen heißen jetzt kurz **BWL** und **VWL** statt Betriebs- und Volkswirtschaftslehre
+
 ## 0.18.4
 - **Fächerauswahl**: Lange Namen (z. B. Betriebswirtschaftslehre, Sozialwissenschaften) brechen an den Wortfugen auf bis zu drei Zeilen um, statt mit „…“ abgeschnitten zu werden. Auf schmalen Handys sind die Kacheln etwas enger, damit auch „Mathematik“ oder „Philosophie“ ganz in eine Zeile passen; unter 360 px gibt es nur eine Spalte
 
