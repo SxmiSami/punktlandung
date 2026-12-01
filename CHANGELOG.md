@@ -3,6 +3,9 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.18.9
+- **Kalender**: Klausuren sind im Monatskalender und im Stundenplan kräftig in Fachfarbe gefüllt und haben einen Rahmen in Fachfarbe – Tests und Referate bleiben am Streifen links erkennbar, Abiprüfungen am hellen Rahmen
+
 ## 0.18.8
 - **Kalender**: Tests und Referate sind im Monatskalender und im Stundenplan besser zu sehen – kräftigere Fachfarbe und ein Farbstreifen links. Klausuren bleiben an ihrem Rahmen erkennbar
 
