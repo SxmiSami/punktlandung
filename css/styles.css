@@ -2593,6 +2593,9 @@ html.f-pad .side-link.active .i, html.f-pad .side-link[aria-current="page"] .i {
 .ev-hero-count, .ev-next { background: var(--card-2); box-shadow: none; }
 .ev-hero-count.soon b, .ev-hero-count.today b { color: var(--accent-2); }
 .mc-ev.k-exam, .tt-ev.k-exam, .mcal-legend .k-exam::before { box-shadow: inset 0 0 0 1px var(--muted); }
+/* Tests/Referate: Fachfarbe deutlich sichtbar, mit Streifen links – leiser als die umrandete Klausur, aber nicht im Dunkel verschwunden */
+.mc-ev.k-test, .mc-ev.k-talk, .tt-ev.k-test, .tt-ev.k-talk { background: color-mix(in srgb, var(--c) 26%, var(--card)); color: color-mix(in srgb, var(--c) 35%, var(--text)); box-shadow: inset 3px 0 0 var(--c); padding-left: 7px; }
+.mcal-legend .k-test::before { background: color-mix(in srgb, var(--muted) 30%, var(--card)); box-shadow: inset 3px 0 0 var(--muted); }
 .swipe .under { background: var(--ok); }
 .swipe.armed .under { background: color-mix(in srgb, var(--ok) 85%, #000); }
 .ev-hero-eyebrow { margin: 0 0 8px; font-weight: 500; }

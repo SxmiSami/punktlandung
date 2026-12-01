@@ -3,6 +3,9 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.18.8
+- **Kalender**: Tests und Referate sind im Monatskalender und im Stundenplan besser zu sehen – kräftigere Fachfarbe und ein Farbstreifen links. Klausuren bleiben an ihrem Rahmen erkennbar
+
 ## 0.18.7
 - **Kalender**: Bei zwei Spalten (ab 1100 px) fällt „Danach“ in der Karte zur nächsten Prüfung weg – dieselben Termine stehen direkt daneben in der Liste. Am Handy bleibt es, weil die Liste dort erst unter dem Monatskalender kommt
 

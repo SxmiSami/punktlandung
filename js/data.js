@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.18.7';
+PL.VERSION = '0.18.8';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.18.8', silent: true, items: [
+    { icon: 'check', title: 'Tests besser zu sehen', text: 'Tests und Referate stehen im Kalender jetzt in ihrer Fachfarbe mit einem Streifen links, statt fast im Dunkel zu verschwinden.' },
+  ] },
   { v: '0.18.7', silent: true, items: [
     { icon: 'check', title: 'Kalender am Computer kompakter', text: 'Bei zwei Spalten fällt „Danach“ weg – die nächsten Prüfungen stehen ja direkt daneben in der Liste.' },
   ] },
