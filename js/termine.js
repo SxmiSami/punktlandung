@@ -202,8 +202,8 @@
           ${list}
           ${pastHtml}
         </div>
+        ${all.length || st().tasks.some((t) => !t.done) ? `<div class="ev-load">${PL.workloadCard(8)}</div>` : ''}
       </div>
-      ${all.length || st().tasks.some((t) => !t.done) ? `<div class="ev-load">${PL.workloadCard(8)}</div>` : ''}
     </div>`;
   };
 
