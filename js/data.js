@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.18.3';
+PL.VERSION = '0.18.4';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.18.4', silent: true, items: [
+    { icon: 'check', title: 'Lange Fachnamen ganz lesbar', text: 'In der Fächerauswahl stehen lange Namen wie Betriebswirtschaftslehre jetzt vollständig da, statt abgeschnitten zu werden.' },
+  ] },
   { v: '0.18.3', silent: true, items: [
     { icon: 'check', title: 'Fehler behoben', text: 'Mit 5 Prüfungen zählt die Zulassung Prüfungen ab 5 Punkten jetzt richtig. „Daten aus meinem Konto“ lädt am iPhone und iPad zuverlässig. Ein neues Prüfungsfach startet ohne die Ergebnisse des alten.' },
   ] },

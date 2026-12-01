@@ -1348,13 +1348,16 @@ details.faq code, code { font-family: var(--mono); background: var(--card-2); pa
 .steps i { height: 4px; flex: 1; border-radius: 99px; background: var(--card-3); }
 .steps i.on { background: var(--accent); }
 .pick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+@media (max-width: 359px) { .pick-grid { grid-template-columns: 1fr; } }
 @media (min-width: 640px) { .pick-grid { grid-template-columns: repeat(3, 1fr); } }
 @media (min-width: 1000px) { .pick-grid { grid-template-columns: repeat(4, 1fr); } }
 .pick { --c: #888; display: flex; align-items: center; gap: 10px; padding: 11px; border-radius: 14px; text-align: left; background: var(--card); border: 2px solid transparent; transition: border-color .15s, background .15s; min-width: 0; }
 .pick .subj-code { width: 32px; height: 32px; border-radius: 9px; font-size: 12px; opacity: .45; transition: opacity .15s; }
-.pick .nm { font-weight: 500; font-size: 14px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pick .nm { font-weight: 500; font-size: 14px; line-height: 1.25; flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
 .pick .ck { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line-strong); display: grid; place-items: center; flex: none; }
 .pick .ck .i { width: 13px; height: 13px; stroke-width: 3.2; opacity: 0; color: #fff; }
+/* Schmale Handys: etwas enger, damit Namen wie „Mathematik“ oder „Philosophie“ ganz in eine Zeile passen */
+@media (max-width: 420px) { .pick { gap: 8px; padding: 10px; } .pick .nm { font-size: 13px; } .pick .subj-code { width: 30px; height: 30px; } .pick .ck { width: 20px; height: 20px; } }
 .pick.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 9%, var(--page)); }
 .pick.on .subj-code { opacity: 1; }
 .pick.on .ck { background: var(--c); border-color: var(--c); }

@@ -3,6 +3,9 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.18.4
+- **Fächerauswahl**: Lange Namen (z. B. Betriebswirtschaftslehre, Sozialwissenschaften) brechen an den Wortfugen auf bis zu drei Zeilen um, statt mit „…“ abgeschnitten zu werden. Auf schmalen Handys sind die Kacheln etwas enger, damit auch „Mathematik“ oder „Philosophie“ ganz in eine Zeile passen; unter 360 px gibt es nur eine Spalte
+
 ## 0.18.3
 - **Fix**: Mit 5 Prüfungen (je 4-fach) zählte die Zulassungsregel „mind. 2 Prüfungen mit ≥ 5 Punkten“ eine Prüfung erst ab 6,25 Punkten. Jetzt zählt jede Prüfung ab 5 Punkten, egal wie viele Prüfungen
 - **Fix**: Beim ersten Anmelden auf einem Gerät mit eigenen Daten hat „Daten aus meinem Konto“ am iPhone und iPad manchmal nichts geladen – das Fenster war beim Laden noch nicht ganz zu, die Frage kam danach erneut
