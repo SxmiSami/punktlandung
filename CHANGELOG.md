@@ -3,11 +3,11 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
-## 0.18.13
-- **Fix**: Schnelles Klicken auf die Wochenpfeile im Stundenplan stoppte alle zwei Wochen hart – der Streifen hält nur zwei Wochen vor und zurück, danach wurde die Bewegung abgebrochen und die Seite springend neu gezeichnet. Jetzt wird um die aktuelle Woche neu aufgebaut und die Bewegung an derselben Stelle mit gleichem Schwung fortgesetzt
-
 ## 0.18.14
 - **Belastung**: Mehrere fällige Aufgaben an einem Tag stehen als helles Zahl-Pill statt als blasse umrandete Ziffer; die Legende erklärt Punkt und Zahl („fällige Aufgaben“). Die Karte passt sich ihrer eigenen Breite an (Container Queries) und wird in der schmalen Kalenderspalte kompakter
+
+## 0.18.13
+- **Fix**: Schnelles Klicken auf die Wochenpfeile im Stundenplan stoppte alle zwei Wochen hart – der Streifen hält nur zwei Wochen vor und zurück, danach wurde die Bewegung abgebrochen und die Seite springend neu gezeichnet. Jetzt wird um die aktuelle Woche neu aufgebaut und die Bewegung an derselben Stelle mit gleichem Schwung fortgesetzt
 
 ## 0.18.12
 - **Kalender**: Bei zwei Spalten steht „Belastung“ links direkt unter dem Monatskalender statt unter beiden Spalten – eine lange Liste rechts lässt links keine leere Fläche mehr
