@@ -3,6 +3,11 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.18.3
+- **Fix**: Mit 5 Prüfungen (je 4-fach) zählte die Zulassungsregel „mind. 2 Prüfungen mit ≥ 5 Punkten“ eine Prüfung erst ab 6,25 Punkten. Jetzt zählt jede Prüfung ab 5 Punkten, egal wie viele Prüfungen
+- **Fix**: Beim ersten Anmelden auf einem Gerät mit eigenen Daten hat „Daten aus meinem Konto“ am iPhone und iPad manchmal nichts geladen – das Fenster war beim Laden noch nicht ganz zu, die Frage kam danach erneut
+- **Fix**: Wird für eine Abiprüfung ein anderes Fach gewählt, werden die schriftlichen und mündlichen Punkte des alten Fachs gelöscht
+
 ## 0.18.2
 - **Neue Fächervorlagen**: Betriebswirtschaftslehre (BWL), Volkswirtschaftslehre (VWL), Mediendesign (MD), Außenhandel (AH) und Wirtschaftsrecht (WR)
 

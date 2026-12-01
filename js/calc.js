@@ -132,7 +132,7 @@
       any = true;
       sum += r.value * f;
       if (r.kind === 'prog') prog++; else real++;
-      if (r.value * f >= 25 - 1e-9) { over5++; if (r.sub && r.sub.lk) over5LK = true; }
+      if (r.value >= 5 - 1e-9) { over5++; if (r.sub && r.sub.lk) over5LK = true; }
     }
     return { points: any ? Math.round(sum) : null, max: n * 15 * f, rows, prog, real, over5, over5LK, assigned: rows.filter((r) => r.sub).length };
   };

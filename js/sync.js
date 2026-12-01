@@ -155,9 +155,10 @@
     PL.replaceState(merged, { fromRemote: true });
   }
 
-  function apply(row) {
+  // force: auch wenn noch ein Fenster zu sehen ist (z. B. das Auswahlfenster, das gerade zugeht)
+  function apply(row, force) {
     // Nicht mitten in einer Eingabe die Daten austauschen – nächster Abgleich holt es nach
-    if (sheetOpen()) { setStatus('ok'); return; }
+    if (!force && sheetOpen()) { setStatus('ok'); return; }
     meta.remoteStamp = row.updated_at;
     meta.dirty = false;
     saveBase(row.data || null);
@@ -175,7 +176,7 @@
         <button type="button" class="btn" data-pick="local" style="height:auto;padding:12px;flex-direction:column;gap:2px">Daten von diesem Gerät<small style="font-weight:600;opacity:.7">${count(PL.state)}</small></button>
       </div>`, {
       onMount(sh) {
-        sh.querySelector('[data-pick="remote"]').onclick = () => { PL.closeSheet(); setTimeout(() => { apply(row); PL.toast('Daten aus deinem Konto geladen'); }, 230); };
+        sh.querySelector('[data-pick="remote"]').onclick = () => { PL.closeSheet(); setTimeout(() => { apply(row, true); PL.toast('Daten aus deinem Konto geladen'); }, 230); };
         sh.querySelector('[data-pick="local"]').onclick = async () => {
           PL.closeSheet();
           try {
