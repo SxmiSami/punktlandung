@@ -148,7 +148,7 @@
         <button class="icon-btn" data-action="ev-month" data-v="-1" aria-label="Vorheriger Monat">${ic('chevron-left')}</button>
         <div class="mcal-title"><b>${MONTHS_LONG[m]} ${y}</b><span>${sum}</span></div>
         <button class="icon-btn" data-action="ev-month" data-v="1" aria-label="Nächster Monat">${ic('chevron-right')}</button>
-        <button class="btn btn-sm" data-action="ev-month" data-v="0"${PL.ui.evMonth !== 0 ? '' : ' style="visibility:hidden" tabindex="-1" aria-hidden="true"'}>Heute</button>
+        <button class="btn btn-sm" data-action="ev-month" data-v="0"${PL.ui.evMonth !== 0 ? '' : ' disabled'}>Heute</button>
       </div>
       <div class="mcal ${slide ? 'slide-' + slide : ''}" data-swipe-month>${cells}</div>
       <div class="mcal-legend"><span class="k-abi">Abiprüfung</span><span class="k-exam">Klausur</span><span class="k-test">Test/Referat</span><span class="k-misc">Sonstiges</span></div>
