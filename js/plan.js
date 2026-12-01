@@ -692,10 +692,17 @@
       const from = Math.round(-(anim ? anim.target : x) / s.stride);
       const k = from + step;
       if (Math.abs(k) > C) {
-        // zu weit für den Streifen: Stand übernehmen, dann klassisch neu zeichnen
+        // Rand des Streifens erreicht: um die Zielwoche neu zeichnen und die Bewegung an derselben
+        // sichtbaren Stelle mit gleichem Schwung fortsetzen (vorher Abbruch + harter Sprung)
+        const off = x + from * s.stride, v = anim ? anim.v : 0;
         if (anim) { cancelAnimationFrame(anim.raf); anim = null; }
         clearTimeout(idle); x = 0; PL.ui.planWeek = s.week + from; pending = false;
-        return false;
+        PL.render();
+        const nv = document.querySelector('.tt-vp[data-strip]');
+        if (!nv || !bind(nv)) return false;
+        x = off; apply();
+        settle(-step * s.stride, v, () => commit(step));
+        return true;
       }
       clearTimeout(idle);
       settle(-k * s.stride, anim ? anim.v : 0, () => commit(k));
