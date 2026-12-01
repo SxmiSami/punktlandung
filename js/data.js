@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.18.5';
+PL.VERSION = '0.18.6';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.18.6', silent: true, items: [
+    { icon: 'check', title: 'Kalender ohne Abschneiden', text: 'Unter „Danach“ siehst du jetzt alle nächsten Prüfungen, und die Filter passen auch am Handy ganz in eine Zeile.' },
+  ] },
   { v: '0.18.5', silent: true, items: [
     { icon: 'check', title: 'Fächerauswahl aufgeräumt', text: 'BWL und VWL heißen jetzt einfach so, und der Weiter-Knopf unten hat einen ruhigen dunklen Hintergrund.' },
   ] },

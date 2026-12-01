@@ -3,6 +3,12 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.18.6
+- **Kalender**: Die Prüfungen unter „Danach“ brechen in eine neue Zeile um, statt rechts abgeschnitten zu werden – vorher war die dritte gar nicht zu sehen
+- **Kalender**: Die Filter (Alle, Klausuren, Tests & Referate, Sonstiges) passen am Handy ganz in eine Zeile
+- **Kalender**: Vergangene Termine zeigen den Titel auf bis zu zwei Zeilen wie die anstehenden, statt ihn mit „…“ zu kürzen
+- **Monatskalender**: In schmalen Tageskästchen steht nur noch das Fachkürzel statt „IF Kla…“; die Art erkennt man an der Form
+
 ## 0.18.5
 - **Fächerauswahl**: Die Leiste mit „Weiter“ klebt jetzt direkt am unteren Rand und ist deckend dunkel – darunter und daneben scheinen keine Fächer mehr durch
 - Die Vorlagen heißen jetzt kurz **BWL** und **VWL** statt Betriebs- und Volkswirtschaftslehre

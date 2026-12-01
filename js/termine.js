@@ -183,7 +183,7 @@
     const pastHtml = past.length ? `<details class="ev-past" ${PL.ui.evPastOpen ? 'open' : ''} data-past>
         <summary class="sec-title">Vergangen<span>${past.length} ${ic('chevron-down', 'i-sm')}</span></summary>
         <section class="card ev-list">${past.map((e) => `<div class="row ev-row">${dateBox(e)}
-          <button class="row-main" data-action="open-event" data-id="${e.id}" style="text-align:left"><span class="row-title" style="display:block">${esc(PL.eventName(e))}</span>
+          <button class="row-main" data-action="open-event" data-id="${e.id}" style="text-align:left"><span class="row-title ev-title">${esc(PL.eventName(e))}</span>
           <span class="row-sub ev-sub">${typeTag(e)}<span class="ev-meta">${PL.relDays(PL.daysUntil(e.date))}</span></span></button>
           ${isGraded(e) ? `<button class="btn btn-sm" data-action="event-grade" data-id="${e.id}">${ic('plus', 'i-sm')} Note</button>` : ''}</div>`).join('')}</section>
       </details>` : '';
@@ -196,7 +196,7 @@
           ${monthHtml(evs)}
         </div>
         <div class="ev-col">
-          <div class="chips slide" style="margin-bottom:12px">${FILTERS.map(chip).join('')}</div>
+          <div class="chips slide ev-filters" style="margin-bottom:12px">${FILTERS.map(chip).join('')}</div>
           ${list}
           ${pastHtml}
         </div>
