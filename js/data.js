@@ -9,6 +9,9 @@ PL.VERSION = '0.18.13';
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
   { v: '0.18.13', silent: true, items: [
+    { icon: 'check', title: 'Belastung besser lesbar', text: 'Fällige Aufgaben stehen als gut lesbare Zahl im Tag und sind in der Legende erklärt. In schmalen Spalten ordnet sich die Karte kompakter an.' },
+  ] },
+  { v: '0.18.13', silent: true, items: [
     { icon: 'check', title: 'Wochen flüssig durchklicken', text: 'Wer im Stundenplan schnell mehrere Wochen weiterklickt, sieht keinen harten Ruck mehr – die Bewegung läuft durch.' },
   ] },
   { v: '0.18.12', silent: true, items: [

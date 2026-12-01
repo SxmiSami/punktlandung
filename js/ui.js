@@ -286,9 +286,11 @@
       ${stat(busy, busy === 1 ? 'Volle Woche' : 'Volle Wochen')}
       ${stat(free, 'Ohne Prüfung')}
     </div>`;
-    const legend = `<div class="wl-legend">${[1, 2, 3, 4].map((l) => `<span><i data-l="${l}" data-tier="${LOAD_TIER[l]}"></i>${PL.LOAD_LABELS[l]}</span>`).join('')}</div>`;
+    const hasTasks = data.some((w) => w.tasks);
+    const legend = `<div class="wl-legend">${[1, 2, 3, 4].map((l) => `<span><i data-l="${l}" data-tier="${LOAD_TIER[l]}"></i>${PL.LOAD_LABELS[l]}</span>`).join('')}
+      ${hasTasks ? `<span class="wl-lg-task"><em></em><em class="n">2</em>fällige Aufgaben</span>` : ''}</div>`;
 
-    return `<section class="card ${opts.cls || ''}">
+    return `<section class="card wl-card ${opts.cls || ''}">
       <div class="card-head"><div><h2 class="card-title">${PL.icon('calendar')} Belastung</h2><div class="card-sub">Nächste ${weeks} Wochen · Klausuren, Tests, Referate und offene Aufgaben</div></div>${opts.link ? `<a class="link-btn" href="#/termine">Termine ${PL.icon('chevron-right', 'i-sm')}</a>` : ''}</div>
       ${stats}
       <div class="wl">
