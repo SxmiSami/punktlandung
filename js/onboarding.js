@@ -1,6 +1,7 @@
 /* Willkommen im Stories-Stil (aus dev/onboarding, Entwürfe „Graphit“ und „Nativ“; DESIGN.md)
    Vier Folien mit lebenden App-Ausschnitten, Fortschrittsbalken oben, unten genau zwei Knöpfe:
    „Konto erstellen“ (Registrieren → danach Fächer einrichten) und „Anmelden“ (Daten aus dem Konto holen).
+   Angemeldet mit leerem Konto (z. B. nach „Alles löschen“): „Fächer einrichten“ und „Abmelden“.
    Ist der Online-Speicher nicht erreichbar, heißen die Knöpfe „Loslegen“ und „Backup importieren“.
    Bedienung: Tippen rechts/links, Wischen, gedrückt halten pausiert, Pfeiltasten, Leertaste, Pause-Knopf.
    Hell = Nativ, Dunkel = Graphit, Farben aus den App-Tokens (Marker). Klassen mit Präfix ob-. */
@@ -219,6 +220,11 @@
     if (!sync.enabled) {
       // Online-Speicher nicht erreichbar (z. B. erster Start ohne Netz): trotzdem loslegen können
       return `<button class="ob-btn ob-btn-1" data-action="setup">Loslegen</button><button class="ob-btn ob-btn-2" data-action="import">Backup importieren</button>`;
+    }
+    if (sync.user) {
+      // Schon angemeldet, aber das Konto ist leer (z. B. nach „Alles löschen“): nicht erneut anmelden lassen,
+      // sondern gleich einrichten – oder abmelden, um ein anderes Konto zu nehmen
+      return `<button class="ob-btn ob-btn-1" data-action="setup">Fächer einrichten</button><button class="ob-btn ob-btn-2" data-action="logout">Abmelden</button>`;
     }
     return `<button class="ob-btn ob-btn-1" data-action="signup">Konto erstellen</button><button class="ob-btn ob-btn-2" data-action="login">Anmelden</button>`;
   }

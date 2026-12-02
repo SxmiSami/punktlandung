@@ -3,6 +3,60 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.18.16
+- **Kalender/Stundenplan**: „Heute“ ist im aktuellen Monat bzw. in der aktuellen Woche nicht mehr unsichtbar (das ließ rechts eine leere Lücke), sondern steht ausgegraut neben den Pfeilen
+
+## 0.18.15
+- **Fix**: Beim Weiterklicken im Monatskalender (und in der Wochenansicht des Stundenplans) rutschte der Vor-Pfeil nach links, sobald „Heute“ erschien – der nächste Klick traf dann „Heute“. Der Button hält jetzt immer seinen Platz und ist nur unsichtbar, wenn man schon beim aktuellen Monat bzw. der aktuellen Woche ist
+
+## 0.18.14
+- **Belastung**: Mehrere fällige Aufgaben an einem Tag stehen als helles Zahl-Pill statt als blasse umrandete Ziffer; die Legende erklärt Punkt und Zahl („fällige Aufgaben“). Die Karte passt sich ihrer eigenen Breite an (Container Queries) und wird in der schmalen Kalenderspalte kompakter
+
+## 0.18.13
+- **Fix**: Schnelles Klicken auf die Wochenpfeile im Stundenplan stoppte alle zwei Wochen hart – der Streifen hält nur zwei Wochen vor und zurück, danach wurde die Bewegung abgebrochen und die Seite springend neu gezeichnet. Jetzt wird um die aktuelle Woche neu aufgebaut und die Bewegung an derselben Stelle mit gleichem Schwung fortgesetzt
+
+## 0.18.12
+- **Kalender**: Bei zwei Spalten steht „Belastung“ links direkt unter dem Monatskalender statt unter beiden Spalten – eine lange Liste rechts lässt links keine leere Fläche mehr
+
+## 0.18.11
+- **Kalender**: „Vergangen“ zeigt nur die letzten drei Termine, darunter „… ältere anzeigen“ – so wird die rechte Spalte bei vielen alten Klausuren nicht mehr endlos lang
+
+## 0.18.10
+- **Fix**: Im Stundenplan stand an einer Stunde mit Test (oder Abiprüfung) immer „Klausur“ – in der Wochenansicht, in der Übersicht und im Stundenfenster. Jetzt steht dort die Art des eigenen Termins; bei Prüfungen nur aus Untis wird sie aus dem Namen erkannt (Test, Lernkontrolle, Kurzarbeit)
+
+## 0.18.9
+- **Kalender**: Klausuren sind im Monatskalender und im Stundenplan kräftig in Fachfarbe gefüllt und haben einen Rahmen in Fachfarbe – Tests und Referate bleiben am Streifen links erkennbar, Abiprüfungen am hellen Rahmen
+
+## 0.18.8
+- **Kalender**: Tests und Referate sind im Monatskalender und im Stundenplan besser zu sehen – kräftigere Fachfarbe und ein Farbstreifen links. Klausuren bleiben an ihrem Rahmen erkennbar
+
+## 0.18.7
+- **Kalender**: Bei zwei Spalten (ab 1100 px) fällt „Danach“ in der Karte zur nächsten Prüfung weg – dieselben Termine stehen direkt daneben in der Liste. Am Handy bleibt es, weil die Liste dort erst unter dem Monatskalender kommt
+
+## 0.18.6
+- **Kalender**: Die Prüfungen unter „Danach“ brechen in eine neue Zeile um, statt rechts abgeschnitten zu werden – vorher war die dritte gar nicht zu sehen
+- **Kalender**: Die Filter (Alle, Klausuren, Tests & Referate, Sonstiges) passen am Handy ganz in eine Zeile
+- **Kalender**: Vergangene Termine zeigen den Titel auf bis zu zwei Zeilen wie die anstehenden, statt ihn mit „…“ zu kürzen
+- **Monatskalender**: In schmalen Tageskästchen steht nur noch das Fachkürzel statt „IF Kla…“; die Art erkennt man an der Form
+
+## 0.18.5
+- **Fächerauswahl**: Die Leiste mit „Weiter“ klebt jetzt direkt am unteren Rand und ist deckend dunkel – darunter und daneben scheinen keine Fächer mehr durch
+- Die Vorlagen heißen jetzt kurz **BWL** und **VWL** statt Betriebs- und Volkswirtschaftslehre
+
+## 0.18.4
+- **Fächerauswahl**: Lange Namen (z. B. Betriebswirtschaftslehre, Sozialwissenschaften) brechen an den Wortfugen auf bis zu drei Zeilen um, statt mit „…“ abgeschnitten zu werden. Auf schmalen Handys sind die Kacheln etwas enger, damit auch „Mathematik“ oder „Philosophie“ ganz in eine Zeile passen; unter 360 px gibt es nur eine Spalte
+
+## 0.18.3
+- **Fix**: Mit 5 Prüfungen (je 4-fach) zählte die Zulassungsregel „mind. 2 Prüfungen mit ≥ 5 Punkten“ eine Prüfung erst ab 6,25 Punkten. Jetzt zählt jede Prüfung ab 5 Punkten, egal wie viele Prüfungen
+- **Fix**: Beim ersten Anmelden auf einem Gerät mit eigenen Daten hat „Daten aus meinem Konto“ am iPhone und iPad manchmal nichts geladen – das Fenster war beim Laden noch nicht ganz zu, die Frage kam danach erneut
+- **Fix**: Wird für eine Abiprüfung ein anderes Fach gewählt, werden die schriftlichen und mündlichen Punkte des alten Fachs gelöscht
+
+## 0.18.2
+- **Neue Fächervorlagen**: Betriebswirtschaftslehre (BWL), Volkswirtschaftslehre (VWL), Mediendesign (MD), Außenhandel (AH) und Wirtschaftsrecht (WR)
+
+## 0.18.1
+- **Fix**: Wer angemeldet „Alles löschen“ gewählt hat (oder sich mit einem leeren Konto anmeldet), hing im Willkommen fest – dort standen nur „Konto erstellen“ und „Anmelden“. Angemeldet zeigt das Willkommen jetzt „Fächer einrichten“ und „Abmelden“
+
 ## 0.18.0
 - **Farbschemata**: Unter Einstellungen → Profil & Darstellung wählt jeder eins von sechs Schemata, jeweils hell und dunkel: **Marker** (wie bisher, Schwarz und Textmarker-Gelb), **Apple** (Systemgrau und Blau), **Koralle** (warmes Papier, Stein, Koralle), **Lime** (Graphit und Neon-Lime), **Navy** (Dunkelblau und klares Blau) und **Monochrom** (nur Graustufen). Grundlage sind die Paletten aus der Inspirationssammlung. Das Schema wird mit dem Konto auf alle Geräte übertragen
 - Jedes Schema zeigt sich in der Auswahl als kleine Übersicht ohne Text, im aktuellen Modus. „Was ist neu“ zeigt dieselbe Auswahl, Antippen probiert das Schema sofort aus

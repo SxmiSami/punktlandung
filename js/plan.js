@@ -92,6 +92,8 @@
   /* Liefert Stunden (aus dem Plan) und Zusätze (Klausuren, Vertretungen …),
      mit Status, Hausaufgaben und Spalte (lane), falls sich zwei überschneiden. */
   const NEUTRAL = '#64748B';
+  /* Art der Prüfung in einer Stunde: aus dem eigenen Termin, sonst aus dem Untis-Namen geraten */
+  PL.examLabel = (it) => it.examType || (/test|lernkontrolle|kurzarbeit/i.test(it.examName || '') && !/klausur/i.test(it.examName || '') ? 'Test' : 'Klausur');
   PL.dayItems = function (date) {
     const iso = PL.isoDate(date);
     const blocks = PL.blocksOn(date).map((b) => Object.assign({ kind: 'lesson' }, b));
@@ -103,9 +105,9 @@
       const name = e.type + (e.title ? ': ' + e.title : '');
       // Klausuren finden meist als Zusatzstunde in einem anderen Raum statt
       const xs = extras.filter((i) => i.subjectId === e.subjectId);
-      if (xs.length) { xs.forEach((i) => { i.exam = true; i.examName = i.examName || name; }); return; }
+      if (xs.length) { xs.forEach((i) => { i.exam = true; i.examName = i.examName || name; i.examType = i.examType || e.type; }); return; }
       const b = blocks.find((i) => i.subjectId === e.subjectId && !i.cancelled) || blocks.find((i) => i.subjectId === e.subjectId);
-      if (b) { b.exam = true; b.cancelled = false; b.examName = b.examName || name; }
+      if (b) { b.exam = true; b.cancelled = false; b.examName = b.examName || name; b.examType = b.examType || e.type; }
     });
     const items = extras.concat(blocks);
     items.forEach((it) => {
@@ -134,7 +136,7 @@
     return items;
   };
 
-  const tagFor = (it) => (it.status === 'exam' ? ' <span class="tag tag-exam">KLAUSUR</span>' : it.status === 'eva' ? ' <span class="tag tag-eva">EVA</span>' : it.status === 'off' ? ' <span class="tag tag-off">ENTFÄLLT</span>' : it.status === 'chg' ? ` <span class="tag tag-chg">${it.newRoom ? 'RAUM' : it.kind === 'extra' ? 'ÄNDERUNG' : 'VERTRETUNG'}</span>` : '');
+  const tagFor = (it) => (it.status === 'exam' ? ' <span class="tag tag-exam">' + esc(PL.examLabel(it)).toUpperCase() + '</span>' : it.status === 'eva' ? ' <span class="tag tag-eva">EVA</span>' : it.status === 'off' ? ' <span class="tag tag-off">ENTFÄLLT</span>' : it.status === 'chg' ? ` <span class="tag tag-chg">${it.newRoom ? 'RAUM' : it.kind === 'extra' ? 'ÄNDERUNG' : 'VERTRETUNG'}</span>` : '');
   const roomHtml = (it) => (it.newRoom ? `<b class="room-new">${esc(it.newRoom)}</b>${it.room ? ` <s>${esc(it.room)}</s>` : ''}` : esc(it.room || ''));
   const teacherHtml = (it) => {
     if (it.status === 'eva' && it.origTeacher) return `<s class="tch-off">${esc(it.origTeacher)}</s>`;
@@ -168,7 +170,7 @@
   };
 
   /* ================= Übersicht im neuen Design: gruppierte Listen ================= */
-  const lessonTag = (it, live) => (it.status === 'exam' ? '<span class="tag tag-exam">Klausur</span>'
+  const lessonTag = (it, live) => (it.status === 'exam' ? `<span class="tag tag-exam">${esc(PL.examLabel(it))}</span>`
     : it.status === 'off' ? '<span class="tag tag-off">Entfällt</span>'
     : it.status === 'eva' ? '<span class="tag tag-eva">EVA</span>'
     : it.status === 'chg' ? `<span class="tag tag-chg">${it.newRoom ? 'Raum' : it.kind === 'extra' ? 'Änderung' : 'Vertretung'}</span>`
@@ -485,7 +487,7 @@
           const live = iso === today && it.status !== 'off' && toMin(it.start) <= nowM && nowM <= toMin(it.end);
           const gc = it.lanes === 2 ? col(k, d, it.lane) : col(k, d);
           const tch = teacherHtml(it);
-          const label = it.status === 'exam' ? 'Klausur' : it.status === 'eva' ? 'EVA' : it.status === 'off' ? 'Entfällt' : it.status === 'chg' ? (it.newRoom ? 'Raum' : it.kind === 'extra' ? 'Änderung' : 'Vertretung') : '';
+          const label = it.status === 'exam' ? esc(PL.examLabel(it)) : it.status === 'eva' ? 'EVA' : it.status === 'off' ? 'Entfällt' : it.status === 'chg' ? (it.newRoom ? 'Raum' : it.kind === 'extra' ? 'Änderung' : 'Vertretung') : '';
           cells += `<button class="tt-block st-${it.status || 'ok'} ${live ? 'live' : ''} ${it.lanes === 2 ? 'half' : ''}" style="--c:${it.color};grid-column:${gc};grid-row:${it.from + 1 + ev} / span ${Math.min(it.to, n) - it.from + 1}" data-action="lesson-info" data-date="${iso}" data-i="${idx}"${k !== C ? ' tabindex="-1"' : ''}>
             <b>${esc(it.short)}</b>${label ? `<em>${label}</em>` : ''}${it.room || it.newRoom ? `<span class="rm">${roomHtml(it)}</span>` : ''}${tch ? `<span class="tch">${tch}</span>` : ''}${it.week ? `<i class="wk">${it.week}</i>` : ''}${it.tasks ? `<i class="hw" title="Hausaufgabe fällig">${ic('tasks', 'i-sm')}${it.tasks.length > 1 ? it.tasks.length : ''}</i>` : ''}
           </button>`;
@@ -509,7 +511,7 @@
 
     const range = rangeOf(monday);
     const legend = PL.untis && PL.untis.connected() && !edit
-      ? `<div class="tt-legend"><span class="lg off">Entfall</span><span class="lg moved">Raum-/Lehreränderung</span><span class="lg eva">EVA</span><span class="lg exam">Klausur</span>${ev ? `<span class="lg ev">${ic('calendar', 'i-sm')} Termine der Woche</span>` : ''}<span class="lg hw">${ic('tasks', 'i-sm')} Hausaufgabe</span></div>` : '';
+      ? `<div class="tt-legend"><span class="lg off">Entfall</span><span class="lg moved">Raum-/Lehreränderung</span><span class="lg eva">EVA</span><span class="lg exam">Klausur/Test</span>${ev ? `<span class="lg ev">${ic('calendar', 'i-sm')} Termine der Woche</span>` : ''}<span class="lg hw">${ic('tasks', 'i-sm')} Hausaufgabe</span></div>` : '';
     const hint = edit
       ? `Tippe auf ein leeres Feld, um eine Stunde einzutragen, oder auf eine Stunde, um sie zu ändern. Doppelstunden werden automatisch zusammengefasst.${s.abWeeks ? '' : ' A/B-Wochen kannst du in den Einstellungen einschalten.'}`
       : `Tippe auf eine Stunde für Details, wische für die nächste Woche.${PL.untis && PL.untis.connected() ? (PL.untis.error ? '' : ' Änderungen kommen live aus Untis.') : ' Mit Untis (Einstellungen) siehst du hier auch Ausfälle und Klausuren.'}`;
@@ -520,7 +522,7 @@
         <button class="icon-btn" data-action="plan-week" data-v="-1" aria-label="Vorherige Woche">${ic('chevron-left')}</button>
         <div class="week-label"><b>KW ${PL.isoWeek(monday)}${wt ? ` · ${wt}-Woche` : ''}</b><span>${range}</span></div>
         <button class="icon-btn" data-action="plan-week" data-v="1" aria-label="Nächste Woche">${ic('chevron-right')}</button>
-        ${PL.ui.planWeek !== 0 ? `<button class="btn btn-sm" data-action="plan-week" data-v="0">Heute</button>` : ''}
+        <button class="btn btn-sm" data-action="plan-week" data-v="0"${PL.ui.planWeek !== 0 ? '' : ' disabled'}>Heute</button>
         ${st().lessons.length ? `<button class="btn btn-sm ${edit ? 'btn-primary' : ''} plan-edit-btn" data-action="plan-edit" title="${edit ? 'Fertig' : 'Stundenplan bearbeiten'}" aria-label="${edit ? 'Fertig' : 'Stundenplan bearbeiten'}">${edit ? `${ic('check', 'i-sm')} Fertig` : `${ic('edit', 'i-sm')}<span class="hide-phone">Bearbeiten</span>`}</button>` : ''}
       </div>
       ${untisAlert}
@@ -547,7 +549,7 @@
     if (!it) return;
     const rows = [];
     const row = (cls, t, d) => rows.push(`<div class="info-row ${cls}"><b>${t}</b><span>${d}</span></div>`);
-    if (it.status === 'exam') row('exam', 'Klausur', esc(it.examName || 'In Untis als Prüfung eingetragen'));
+    if (it.status === 'exam') row('exam', esc(PL.examLabel(it)), esc(it.examName || 'In Untis als Prüfung eingetragen'));
     if (it.status === 'eva') row('eva', 'EVA', 'Eigenverantwortliches Arbeiten – ohne Lehrkraft');
     if (it.status === 'off') row('off', 'Entfällt', 'Die Stunde findet nicht statt');
     if (it.newRoom) row('moved', 'Raumänderung', `${esc(it.newRoom)}${it.room ? ` statt ${esc(it.room)}` : ''}`);
@@ -690,10 +692,17 @@
       const from = Math.round(-(anim ? anim.target : x) / s.stride);
       const k = from + step;
       if (Math.abs(k) > C) {
-        // zu weit für den Streifen: Stand übernehmen, dann klassisch neu zeichnen
+        // Rand des Streifens erreicht: um die Zielwoche neu zeichnen und die Bewegung an derselben
+        // sichtbaren Stelle mit gleichem Schwung fortsetzen (vorher Abbruch + harter Sprung)
+        const off = x + from * s.stride, v = anim ? anim.v : 0;
         if (anim) { cancelAnimationFrame(anim.raf); anim = null; }
         clearTimeout(idle); x = 0; PL.ui.planWeek = s.week + from; pending = false;
-        return false;
+        PL.render();
+        const nv = document.querySelector('.tt-vp[data-strip]');
+        if (!nv || !bind(nv)) return false;
+        x = off; apply();
+        settle(-step * s.stride, v, () => commit(step));
+        return true;
       }
       clearTimeout(idle);
       settle(-k * s.stride, anim ? anim.v : 0, () => commit(k));

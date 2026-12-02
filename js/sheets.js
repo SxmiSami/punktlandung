@@ -193,7 +193,14 @@
       <div class="sheet-foot"><button type="button" class="btn btn-primary" data-action="close-sheet">Fertig</button></div>`;
     PL.openSheet(html, {
       onMount(sh) {
-        sh.querySelector('#eSub').onchange = (ev) => { e.subjectId = ev.target.value || null; PL.save(); };
+        // Anderes Fach → Ergebnisse des alten Fachs gehören nicht mehr dazu
+        sh.querySelector('#eSub').onchange = (ev) => {
+          const id = ev.target.value || null;
+          if (id === e.subjectId) return;
+          e.subjectId = id; e.s = null; e.m = null;
+          sh.querySelectorAll('[data-pk] .pt').forEach((b) => b.classList.remove('on'));
+          PL.save();
+        };
         bindPicker(sh.querySelector('[data-pk="s"]'), (p) => { e.s = p; PL.save(); });
         bindPicker(sh.querySelector('[data-pk="m"]'), (p) => { e.m = p; PL.save(); });
       },

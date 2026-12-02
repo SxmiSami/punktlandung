@@ -1,6 +1,8 @@
 /* Ansichten (Views) – geben HTML-Strings zurück */
 (function () {
   const esc = PL.esc, ic = PL.icon;
+  /* Lange Fachnamen in schmalen Kacheln an den Wortfugen trennbar machen (weiches Trennzeichen) */
+  const hy = (n) => esc(n).replace(/(betriebs|volks|wirtschafts|sozial|wissen|medien|außen)(?=\p{L}{3,})/giu, '$1­');
   const st = () => PL.state;
   PL.ui = { subjFilter: 'all', detailSem: null, goal: 1.5, setup: null };
 
@@ -96,7 +98,7 @@
         ${head('Welche Fächer hast du?', 'Tipp alle Fächer an, die du in der Oberstufe belegst. Eigene Fächer kannst du unten hinzufügen.')}
         <div class="pick-grid">${S.list.map((s, i) => `
           <button class="pick ${s.picked ? 'on' : ''}" style="--c:${s.color}" data-action="setup-toggle" data-i="${i}">
-            <span class="subj-code" style="--c:${s.color}">${esc(s.short)}</span><span class="nm">${esc(s.name)}</span>
+            <span class="subj-code" style="--c:${s.color}">${esc(s.short)}</span><span class="nm">${hy(s.name)}</span>
             <span class="ck">${ic('check')}</span>
           </button>`).join('')}
           <button class="pick" data-action="setup-custom" style="--c:var(--accent)"><span class="subj-code" style="--c:var(--card-3);color:var(--text);opacity:1">${ic('plus', 'i-sm')}</span><span class="nm">Eigenes Fach</span></button>
@@ -109,7 +111,7 @@
         ${head('Deine Leistungskurse', 'Leistungskurse zählen in Block I doppelt. Meist wählst du zwei.')}
         <div class="pick-grid">${picked.map((s) => `
           <button class="pick ${s.lk ? 'on' : ''}" style="--c:${s.color}" data-action="setup-lk" data-id="${s.id}">
-            <span class="subj-code" style="--c:${s.color}">${esc(s.short)}</span><span class="nm">${esc(s.name)}</span>
+            <span class="subj-code" style="--c:${s.color}">${esc(s.short)}</span><span class="nm">${hy(s.name)}</span>
             <span class="ck">${ic('check')}</span>
           </button>`).join('')}
         </div>`;

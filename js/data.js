@@ -2,12 +2,60 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.18.0';
+PL.VERSION = '0.18.16';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.18.16', silent: true, items: [
+    { icon: 'check', title: '„Heute“ immer sichtbar', text: 'Der Heute-Button neben den Pfeilen bleibt stehen und ist ausgegraut, solange du schon beim aktuellen Monat bzw. der aktuellen Woche bist.' },
+  ] },
+  { v: '0.18.15', silent: true, items: [
+    { icon: 'check', title: 'Pfeile bleiben stehen', text: 'Beim Weiterblättern im Kalender und Stundenplan springt der Pfeil nicht mehr zur Seite, wenn „Heute“ erscheint – du kannst einfach weiterklicken.' },
+  ] },
+  { v: '0.18.14', silent: true, items: [
+    { icon: 'check', title: 'Belastung besser lesbar', text: 'Fällige Aufgaben stehen als gut lesbare Zahl im Tag und sind in der Legende erklärt. In schmalen Spalten ordnet sich die Karte kompakter an.' },
+  ] },
+  { v: '0.18.13', silent: true, items: [
+    { icon: 'check', title: 'Wochen flüssig durchklicken', text: 'Wer im Stundenplan schnell mehrere Wochen weiterklickt, sieht keinen harten Ruck mehr – die Bewegung läuft durch.' },
+  ] },
+  { v: '0.18.12', silent: true, items: [
+    { icon: 'check', title: 'Kalender ohne Lücke', text: 'Auf großen Bildschirmen steht „Belastung“ jetzt links unter dem Monatskalender – so bleibt dort keine leere Fläche mehr.' },
+  ] },
+  { v: '0.18.11', silent: true, items: [
+    { icon: 'check', title: 'Kürzere Liste „Vergangen“', text: 'Im Kalender stehen unter „Vergangen“ nur noch die letzten drei Termine – ältere klappst du bei Bedarf auf.' },
+  ] },
+  { v: '0.18.10', silent: true, items: [
+    { icon: 'check', title: 'Test heißt jetzt Test', text: 'Im Stundenplan stand bei Tests fälschlich „Klausur“ an der Stunde. Jetzt steht dort die richtige Art.' },
+  ] },
+  { v: '0.18.9', silent: true, items: [
+    { icon: 'check', title: 'Klausuren besser zu sehen', text: 'Klausuren stehen im Kalender jetzt kräftig in ihrer Fachfarbe mit farbigem Rahmen – Tests erkennst du am Streifen links.' },
+  ] },
+  { v: '0.18.8', silent: true, items: [
+    { icon: 'check', title: 'Tests besser zu sehen', text: 'Tests und Referate stehen im Kalender jetzt in ihrer Fachfarbe mit einem Streifen links, statt fast im Dunkel zu verschwinden.' },
+  ] },
+  { v: '0.18.7', silent: true, items: [
+    { icon: 'check', title: 'Kalender am Computer kompakter', text: 'Bei zwei Spalten fällt „Danach“ weg – die nächsten Prüfungen stehen ja direkt daneben in der Liste.' },
+  ] },
+  { v: '0.18.6', silent: true, items: [
+    { icon: 'check', title: 'Kalender ohne Abschneiden', text: 'Unter „Danach“ siehst du jetzt alle nächsten Prüfungen, und die Filter passen auch am Handy ganz in eine Zeile.' },
+  ] },
+  { v: '0.18.5', silent: true, items: [
+    { icon: 'check', title: 'Fächerauswahl aufgeräumt', text: 'BWL und VWL heißen jetzt einfach so, und der Weiter-Knopf unten hat einen ruhigen dunklen Hintergrund.' },
+  ] },
+  { v: '0.18.4', silent: true, items: [
+    { icon: 'check', title: 'Lange Fachnamen ganz lesbar', text: 'In der Fächerauswahl stehen lange Namen wie Betriebswirtschaftslehre jetzt vollständig da, statt abgeschnitten zu werden.' },
+  ] },
+  { v: '0.18.3', silent: true, items: [
+    { icon: 'check', title: 'Fehler behoben', text: 'Mit 5 Prüfungen zählt die Zulassung Prüfungen ab 5 Punkten jetzt richtig. „Daten aus meinem Konto“ lädt am iPhone und iPad zuverlässig. Ein neues Prüfungsfach startet ohne die Ergebnisse des alten.' },
+  ] },
+  { v: '0.18.2', silent: true, items: [
+    { icon: 'check', title: 'Mehr Fächer zur Auswahl', text: 'Neu als Vorlage: BWL, VWL, Mediendesign, Außenhandel und Wirtschaftsrecht.' },
+  ] },
+  { v: '0.18.1', silent: true, items: [
+    { icon: 'check', title: 'Neu starten nach „Alles löschen“', text: 'Wer angemeldet alles gelöscht hat, kann im Willkommen jetzt direkt die Fächer neu einrichten oder sich abmelden.' },
+  ] },
   { v: '0.18.0', items: [
     { icon: 'sparkle', title: 'Wähle dein Farbschema', text: 'Neben Marker gibt es jetzt Apple, Koralle, Lime, Navy und Monochrom, jeweils hell und dunkel. Tippe unten eins an, um es auszuprobieren. Später findest du es unter Einstellungen → Profil & Darstellung.', preview: 'palettes' },
   ] },
@@ -80,6 +128,11 @@ PL.PRESETS = [
   { short: 'MU', name: 'Musik',                color: '#8B5CF6' },
   { short: 'LI', name: 'Literatur',            color: '#EF4444' },
   { short: 'SP', name: 'Sport',                color: '#22C55E' },
+  { short: 'BWL', name: 'BWL',                  color: '#3B82F6' },
+  { short: 'VWL', name: 'VWL',                  color: '#14B8A6' },
+  { short: 'MD', name: 'Mediendesign',         color: '#D946EF' },
+  { short: 'AH', name: 'Außenhandel',          color: '#06B6D4' },
+  { short: 'WR', name: 'Wirtschaftsrecht',     color: '#64748B' },
 ];
 
 /* Punkte -> Note mit Tendenz */
