@@ -197,9 +197,19 @@
         sh.querySelector('#eSub').onchange = (ev) => {
           const id = ev.target.value || null;
           if (id === e.subjectId) return;
+          const prev = { subjectId: e.subjectId, s: e.s, m: e.m };
           e.subjectId = id; e.s = null; e.m = null;
           sh.querySelectorAll('[data-pk] .pt').forEach((b) => b.classList.remove('on'));
           PL.save();
+          // Versehentlich umgestellt? Fach und Punkte lassen sich zurückholen
+          if (prev.s != null || prev.m != null) PL.toast('Punkte des alten Fachs entfernt', () => {
+            Object.assign(e, prev);
+            if (sh.isConnected) {
+              sh.querySelector('#eSub').value = prev.subjectId || '';
+              ['s', 'm'].forEach((k) => sh.querySelectorAll(`[data-pk="${k}"] .pt`).forEach((b) => b.classList.toggle('on', b.dataset.p !== '' && Number(b.dataset.p) === prev[k])));
+            }
+            PL.save();
+          });
         };
         bindPicker(sh.querySelector('[data-pk="s"]'), (p) => { e.s = p; PL.save(); });
         bindPicker(sh.querySelector('[data-pk="m"]'), (p) => { e.m = p; PL.save(); });

@@ -3,6 +3,11 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.18.17
+- **Abiprüfung**: Wer für eine Prüfung ein anderes Fach wählt, sieht „Punkte des alten Fachs entfernt“ mit **Rückgängig** – ein versehentlicher Wechsel kostet keine eingetragenen Punkte mehr
+- **Fix**: „Heute“ im Stundenplan war nach dem Blättern mit Pfeilen oder Wischen noch gut eine Sekunde ausgegraut; jetzt schaltet er sofort um. Mitten im Einrasten springt „Heute“ von der angesteuerten Woche aus zurück
+- **Prüfung bei jedem Push**: Eine GitHub Action prüft die Syntax aller Skripte und ob die Version in `js/data.js` und `sw.js` übereinstimmt
+
 ## 0.18.16
 - **Kalender/Stundenplan**: „Heute“ ist im aktuellen Monat bzw. in der aktuellen Woche nicht mehr unsichtbar (das ließ rechts eine leere Lücke), sondern steht ausgegraut neben den Pfeilen
 

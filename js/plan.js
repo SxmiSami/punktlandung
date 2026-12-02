@@ -641,6 +641,15 @@
       if (lab) { lab.querySelector('b').textContent = `KW ${w.kw}${w.wt ? ` · ${w.wt}-Woche` : ''}`; lab.querySelector('span').textContent = w.range; }
       const badge = s.vp.parentElement.querySelector('.tt-corner');
       if (badge) badge.innerHTML = w.wt ? `<span class="ab-badge">${w.wt}</span>` : '';
+      // „Heute“ gleich mitschalten, nicht erst beim Neuzeichnen nach der Ruhepause
+      const today = page.querySelector('[data-action="plan-week"][data-v="0"]');
+      if (today) today.disabled = s.week + idx - C === 0;
+    }
+    // Woche, bei der der Streifen gerade ankommt (auch mitten im Einrasten)
+    function target() {
+      const vp = document.querySelector('.tt-vp[data-strip]');
+      if (!s || s.vp !== vp || !vp.isConnected) return PL.ui.planWeek;
+      return s.week + Math.round(-(anim ? anim.target : x) / s.stride);
     }
     // Wohin der Schwung den Streifen tragen würde (Apples Formel für Scroll-Abbremsung)
     const project = (v) => (v / 1000) * 0.998 / (1 - 0.998);
@@ -784,8 +793,13 @@
       }, 90);
     }, { passive: false });
 
-    return { go };
+    return { go, target };
   })();
+  // „Heute“: von der Woche aus, die gerade zu sehen ist bzw. angesteuert wird
+  PL.weekToday = function () {
+    const t = strip.target();
+    if (t) PL.changeWeek(-t);
+  };
 
   PL.changeWeek = function (step) {
     if (step && strip.go(step)) return;

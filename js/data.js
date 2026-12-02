@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.18.16';
+PL.VERSION = '0.18.17';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.18.17', silent: true, items: [
+    { icon: 'check', title: 'Fachwechsel rückgängig machen', text: 'Wählst du für eine Abiprüfung aus Versehen ein anderes Fach, holst du Fach und Punkte mit „Rückgängig“ zurück. Außerdem ist „Heute“ im Stundenplan sofort klickbar, sobald du weitergeblättert hast.' },
+  ] },
   { v: '0.18.16', silent: true, items: [
     { icon: 'check', title: '„Heute“ immer sichtbar', text: 'Der Heute-Button neben den Pfeilen bleibt stehen und ist ausgegraut, solange du schon beim aktuellen Monat bzw. der aktuellen Woche bist.' },
   ] },

@@ -1,0 +1,31 @@
+# Prüft bei jedem Push und Pull Request, ob alle Skripte syntaktisch in Ordnung sind
+# und ob die Versionsnummer in js/data.js und sw.js übereinstimmt.
+name: Prüfen
+
+on:
+  push:
+    branches: [main, redesign]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax aller Skripte
+        run: |
+          for f in js/*.js sw.js; do node --check "$f" || exit 1; done
+          echo "Alle Skripte in Ordnung"
+      - name: Version gleich in data.js und sw.js
+        run: |
+          app=$(grep -oP "PL\.VERSION = '\K[^']+" js/data.js)
+          sw=$(grep -oP "const VERSION = 'pl-\K[^']+" sw.js)
+          echo "data.js: $app  sw.js: $sw"
+          test "$app" = "$sw"
+          grep -q "v: '$app'" js/data.js || { echo "PL.CHANGELOG hat keinen Eintrag für $app"; exit 1; }
