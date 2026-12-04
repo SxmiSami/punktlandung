@@ -5,7 +5,7 @@
   const F = PL.files;
   Object.assign(PL.ui, { notesTab: 'mine' });
 
-  const typeOfNote = (n) => PL.fileType(n.mime, n.ext ? 'x.' + n.ext : n.title);
+  const typeOfNote = (n) => PL.fileType(n.mime, PL.isTextNote(n) ? '' : n.ext ? 'x.' + n.ext : n.title);
   const typeOfShare = (s) => PL.fileType(s.mime, s.title);
   const dateOf = (iso) => (iso ? PL.fmtDate(String(iso).slice(0, 10)) : '');
 
@@ -39,10 +39,12 @@
     const sub = PL.subject(note.subjectId);
     const kind = PL.fileKind(note.mime, note.title);
     const lost = !note.cloud && !note.devices.length && !F.isHere(note.id);
-    return `<button class="row row-click note-row" data-action="open-note" data-id="${note.id}">
+    const text = PL.isTextNote(note);
+    const info = text ? `Notiz · ${dateOf(note.edited || note.created)}` : `${typeOfNote(note).name} · ${PL.fmtBytes(note.size)} · ${dateOf(note.created)}`;
+    return `<button class="row row-click note-row" data-action="${text ? 'edit-text-note' : 'open-note'}" data-id="${note.id}">
       ${tile(typeOfNote(note))}
       <span class="row-main"><span class="row-title" style="display:block">${esc(note.title)}</span>
-      <span class="row-sub" style="display:block">${!opts.noSubject && sub ? esc(sub.short) + ' · ' : ''}${typeOfNote(note).name} · ${PL.fmtBytes(note.size)} · ${dateOf(note.created)}${lost ? ' · <b style="color:var(--danger)">nirgends gespeichert</b>' : ''}</span>${noteExamTag(note)}</span>
+      <span class="row-sub" style="display:block">${!opts.noSubject && sub ? esc(sub.short) + ' · ' : ''}${info}${lost ? ' · <b style="color:var(--danger)">nirgends gespeichert</b>' : ''}</span>${noteExamTag(note)}</span>
       ${where(note)}
     </button>`;
   }
@@ -150,6 +152,7 @@
       <h2 class="card-title">Übersicht</h2>
       <section class="card fs-card">
         ${row('file', 'Meine Dateien', notes.length)}
+        ${row('edit', 'Davon Notizen', notes.filter(PL.isTextNote).length)}
         ${row('download', 'Zusammen', PL.fmtBytes(total))}
         ${row('calendar', 'Zu Klausuren', exam)}
         ${PL.sync.user ? row('users', 'Geteilt', pub) + row('globe', 'Von anderen', shared.length) : ''}
@@ -157,6 +160,7 @@
       <section class="card fs-card">
         ${store}
         <button class="btn btn-primary btn-block" data-action="add-note">${ic('upload', 'i-sm')} Hochladen</button>
+        <button class="btn btn-block" data-action="new-text-note">${ic('edit', 'i-sm')} Notiz schreiben</button>
         <button class="link-btn fs-link" data-action="storage-info">Speicher im Detail ${ic('chevron-right', 'i-sm')}</button>
       </section>
     </aside>`;
@@ -195,7 +199,7 @@
       body = arr.length ? arr.map((g) => groupHead(g.name, g.color, g.items.length) + groupCard(g.items.map(sharedRow).join(''))).join('')
         : `<div class="empty"><b>${filter === 'exam' ? 'Keine Dateien zu Klausuren' : 'Noch nichts von anderen'}</b>Dateien, die andere für alle teilen oder dir direkt schicken, tauchen hier auf.</div>`;
     } else {
-      const list = notes.filter((n) => filter === 'exam' ? !!F.exam(n) : filter === 'public' ? F.isPublic(n) || F.sharesOf(n).length : true);
+      const list = notes.filter((n) => filter === 'exam' ? !!F.exam(n) : filter === 'public' ? F.isPublic(n) || F.sharesOf(n).length : filter === 'text' ? PL.isTextNote(n) : true);
       const groups = [];
       PL.sortedSubjects().forEach((sub) => {
         const items = list.filter((n) => n.subjectId === sub.id);
@@ -204,14 +208,15 @@
       const rest = list.filter((n) => !PL.subject(n.subjectId));
       if (rest.length) groups.push({ sub: null, items: rest });
       body = groups.length ? groups.map((g) => groupHead(g.sub && g.sub.name, g.sub && g.sub.color, g.items.length) + groupCard(g.items.map((n) => noteRow(n, { noSubject: true })).join(''))).join('')
+        : filter === 'text' ? `<div class="empty"><b>Noch keine Notizen</b>Schreib Mitschriften oder Lernstoff direkt hier – sortiert nach Fach, gespeichert und geteilt wie jede Datei.<br><button class="btn btn-primary btn-sm" data-action="new-text-note">${ic('edit', 'i-sm')} Notiz schreiben</button></div>`
         : filter !== 'all' ? `<div class="empty"><b>Keine passenden Dateien</b>${filter === 'exam' ? 'Ordne Dateien in ihren Details einer Klausur zu.' : 'Teile Dateien in ihren Details für alle oder mit einzelnen Personen.'}</div>`
-        : `<div class="empty"><b>Noch keine Dateien</b>Lade Fotos, PDFs oder andere Dateien hoch – sortiert nach Fach und Klausur, auf Wunsch online und für alle geteilt.<br><button class="btn btn-primary btn-sm" data-action="add-note">${ic('upload', 'i-sm')} Datei hochladen</button></div>`;
+        : `<div class="empty"><b>Noch keine Dateien</b>Lade Fotos, PDFs oder andere Dateien hoch oder schreib eine Notiz – sortiert nach Fach und Klausur, auf Wunsch online und für alle geteilt.<br><span class="empty-acts"><button class="btn btn-primary btn-sm" data-action="add-note">${ic('upload', 'i-sm')} Datei hochladen</button><button class="btn btn-sm" data-action="new-text-note">${ic('edit', 'i-sm')} Notiz schreiben</button></span></div>`;
     }
     const chips = tab === 'shared' ? chip('all', 'Alle') + chip('exam', 'Zu Klausuren')
-      : chip('all', 'Alle') + chip('exam', 'Zu Klausuren') + (PL.sync.user ? chip('public', 'Geteilt') : '');
+      : chip('all', 'Alle') + chip('text', 'Notizen') + chip('exam', 'Zu Klausuren') + (PL.sync.user ? chip('public', 'Geteilt') : '');
     return `<div class="page view">
       <header class="page-head"><div><h1 class="page-title">Dateien</h1><div class="eyebrow">${notes.length} Datei${notes.length === 1 ? '' : 'en'}${shared.length ? ` · ${shared.length} von anderen` : ''}</div>
-        <p class="page-sub hide-mobile">Fotos, PDFs und andere Dateien – nach Fach sortiert, auf Wunsch online und mit anderen geteilt.</p></div>
+        <p class="page-sub hide-mobile">Fotos, PDFs, andere Dateien und eigene Notizen – nach Fach sortiert, auf Wunsch online und mit anderen geteilt.</p></div>
         <div class="head-actions"><span class="files-pill">${PL.storagePill()}</span><button class="btn btn-primary hide-mobile files-head-btn" data-action="add-note">${ic('upload', 'i-sm')} Hochladen</button></div></header>
       <div class="files-layout">
         <div class="files-main">
@@ -241,7 +246,7 @@
     const rows = own.map((n) => noteRow(n, { noSubject: true })).join('') + shared.map(sharedRow).join('');
     return `<section class="card" style="margin-top:14px">
       <div class="card-head"><div><h2 class="card-title" style="font-size:16px">${ic('file')} Dateien</h2>${shared.length ? `<div class="card-sub">${shared.length} von anderen</div>` : ''}</div>
-        <button class="btn btn-sm" data-action="add-note" data-subject="${sub.id}">${ic('upload', 'i-sm')} Datei</button></div>
+        <button class="btn btn-sm" data-action="files-add" data-subject="${sub.id}">${ic('plus', 'i-sm')} Hinzufügen</button></div>
       ${rows ? `<div class="list">${rows}</div>` : `<div class="empty" style="padding:18px">Noch keine Dateien für ${esc(sub.name)}.</div>`}
     </section>`;
   };
@@ -270,6 +275,7 @@
       <div class="drop" data-drop>
         <button type="button" class="btn" data-pick="camera">${ic('camera', 'i-sm')} Foto aufnehmen</button>
         <button type="button" class="btn" data-pick="files">${ic('upload', 'i-sm')} Dateien wählen</button>
+        <button type="button" class="btn" data-write>${ic('edit', 'i-sm')} Notiz schreiben</button>
         <span class="hint hide-touch">oder Dateien hierher ziehen</span>
         <input type="file" accept="image/*" capture="environment" data-in="camera" hidden>
         <input type="file" multiple data-in="files" hidden>
@@ -340,6 +346,7 @@
         if (pubIn) pubIn.onchange = () => { f.public = pubIn.checked; };
         const addFiles = (list) => { Array.from(list || []).forEach((x) => f.files.push(x)); draw(); };
         sh.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => sh.querySelector(`[data-in="${b.dataset.pick}"]`).click(); });
+        sh.querySelector('[data-write]').onclick = () => { PL.closeSheet(); PL.textEditor({ subjectId: f.subjectId, examId: f.examId }); };
         sh.querySelectorAll('input[type=file]').forEach((inp) => { inp.onchange = () => { addFiles(inp.files); inp.value = ''; }; });
         const drop = sh.querySelector('[data-drop]');
         drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
@@ -396,10 +403,16 @@
 
   /* ---------- Vorschau ---------- */
   function previewHtml(kind, t) {
-    return `<div class="note-preview" data-preview data-kind="${kind}">${kind === 'img' ? '<div class="hint">Vorschau wird geladen …</div>' : `${tile(t)}`}</div>`;
+    return `<div class="note-preview" data-preview data-kind="${kind}">${kind === 'img' || kind === 'text' ? '<div class="hint">Vorschau wird geladen …</div>' : `${tile(t)}`}</div>`;
   }
   function loadPreview(sh, getBlob, title) {
     const box = sh.querySelector('[data-preview]');
+    if (box && box.dataset.kind === 'text') {
+      getBlob().then((b) => b.text()).then((t) => {
+        box.innerHTML = t.trim() ? `<p class="note-excerpt">${esc(t.slice(0, 600))}</p>` : '<div class="hint">Noch leer</div>';
+      }).catch((e) => { box.innerHTML = `<div class="hint">${esc(F.err(e))}</div>`; });
+      return;
+    }
     if (!box || box.dataset.kind !== 'img') return;
     getBlob().then((b) => {
       const url = URL.createObjectURL(b);
@@ -460,8 +473,9 @@
       ${PL.sheetHead(esc(note.title), `${sub ? esc(sub.name) + ' · ' : ''}${ex ? esc(F.examLabel(ex)) + ' · ' : ''}${typeOfNote(note).name} · ${PL.fmtBytes(note.size)}${note.origSize ? ` (verkleinert von ${PL.fmtBytes(note.origSize)})` : ''}`)}
       ${previewHtml(kind, typeOfNote(note))}
       <div class="note-actions">
-        <button type="button" class="btn" data-open ${reachable ? '' : 'disabled'}>${ic('eye', 'i-sm')} Öffnen</button>
-        <button type="button" class="btn" data-dl ${reachable ? '' : 'disabled'}>${ic('download', 'i-sm')} Sichern</button>
+        ${PL.isTextNote(note) ? `<button type="button" class="btn" data-action="edit-text-note" data-id="${note.id}" ${reachable ? '' : 'disabled'}>${ic('edit', 'i-sm')} Bearbeiten</button>`
+          : `<button type="button" class="btn" data-open ${reachable ? '' : 'disabled'}>${ic('eye', 'i-sm')} Öffnen</button>`}
+        <button type="button" class="btn" data-dl ${reachable ? '' : 'disabled'}>${ic('download', 'i-sm')} ${PL.isTextNote(note) ? 'Exportieren' : 'Sichern'}</button>
         ${PL.sync.enabled ? `<button type="button" class="btn" data-share>${ic('users', 'i-sm')} An Personen${shares.length ? ` · ${shares.length}` : ''}</button>` : ''}
       </div>
       <div class="sec-title" style="margin-top:6px">Zuordnung</div>
@@ -488,7 +502,8 @@
       onMount(sh) {
         const getBlob = () => F.blob(note);
         loadPreview(sh, getBlob, note.title);
-        sh.querySelector('[data-open]').onclick = (e) => openWith(getBlob, note.mime, note.title, e.currentTarget);
+        const openBtn = sh.querySelector('[data-open]');
+        if (openBtn) openBtn.onclick = (e) => openWith(getBlob, note.mime, note.title, e.currentTarget);
         sh.querySelector('[data-dl]').onclick = (e) => saveWith(getBlob, note.title, e.currentTarget);
         const shareBtn = sh.querySelector('[data-share]');
         if (shareBtn) shareBtn.onclick = () => PL.shareSheet(note.id);
@@ -671,13 +686,208 @@
     });
   };
 
+  /* ---------- Notiz schreiben ----------
+     Ganze Fläche wie ein Blatt: oben Fertig, Speicherstand und Details, darunter Fach, Titel und Text.
+     Gespeichert wird von selbst kurz nach dem Tippen. Eine neue Notiz entsteht erst, wenn etwas drinsteht. */
+  const fmtEdited = (iso) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    const time = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    return String(iso).slice(0, 10) === PL.today() ? `heute ${time}` : `${PL.fmtDate(String(iso).slice(0, 10))}, ${time}`;
+  };
+  const firstLine = (t) => (String(t).split('\n').find((l) => l.trim()) || '').trim().replace(/^#+\s*/, '').slice(0, 60);
+  const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function overlay(cls, html) {
+    const v = document.createElement('div');
+    v.className = 'tn ' + cls;
+    v.setAttribute('role', 'dialog');
+    v.setAttribute('aria-modal', 'true');
+    v.innerHTML = html;
+    document.body.appendChild(v);
+    document.body.style.overflow = 'hidden';
+    const back = document.activeElement;
+    // Fokus bleibt im Blatt: App und Sheets dahinter sind solange nicht erreichbar
+    const behind = [document.getElementById('app'), document.getElementById('sheetLayer')].filter((x) => x && !x.inert);
+    behind.forEach((x) => { x.inert = true; });
+    v.animate(reduceMotion() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 260, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+    const scroller = v.querySelector('.tn-scroll');
+    scroller.addEventListener('scroll', () => v.classList.toggle('scrolled', scroller.scrollTop > 4), { passive: true });
+    v.dismiss = () => {
+      if (v._out) return; v._out = true;
+      v.style.pointerEvents = 'none';
+      if (document.getElementById('sheetLayer').hidden) document.body.style.overflow = '';
+      v.classList.add('tn-out');
+      behind.forEach((x) => { x.inert = false; });
+      v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' }).onfinish = () => v.remove();
+      setTimeout(() => v.remove(), 400);
+      if (back && back.isConnected && back.focus) back.focus({ preventScroll: true });
+    };
+    return v;
+  }
+
+  /* Nur lesen: Notizen von anderen, aus dem Chat und Textdateien */
+  PL.textViewer = function (text, title) {
+    const v = overlay('tn-read', `
+      <div class="tn-bar"><button type="button" class="btn btn-ghost" data-close>Schließen</button><span></span><span></span></div>
+      <div class="tn-scroll"><article class="tn-page">
+        <h1 class="tn-title">${esc(title || 'Notiz')}</h1>
+        <div class="tn-body tn-text">${text.trim() ? esc(text) : '<span class="tn-empty">Diese Notiz ist leer.</span>'}</div>
+      </article></div>`);
+    v.setAttribute('aria-label', title || 'Notiz');
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    const close = () => { document.removeEventListener('keydown', onKey, true); v.dismiss(); };
+    v.querySelector('[data-close]').onclick = close;
+    document.addEventListener('keydown', onKey, true);
+    v.querySelector('[data-close]').focus({ preventScroll: true });
+  };
+
+  PL.textEditor = function (opts = {}) {
+    let note = opts.id ? F.note(opts.id) : null;
+    if (opts.id && !note) return;
+    const s = st().settings;
+    const draft = { subjectId: note ? note.subjectId : opts.subjectId || null, examId: note ? note.examId : opts.examId || null };
+    const subOpts = () => `<option value="">Ohne Fach</option>${PL.sortedSubjects().map((x) => `<option value="${x.id}" ${x.id === draft.subjectId ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}`;
+    const subColor = () => { const x = PL.subject(draft.subjectId); return x ? x.color : 'var(--faint)'; };
+    const v = overlay('tn-edit', `
+      <div class="tn-bar">
+        <button type="button" class="btn btn-ghost" data-close>Fertig</button>
+        <span class="tn-state" data-state aria-live="polite"></span>
+        <button type="button" class="icon-btn" data-more aria-label="Details: Speicherort, Klausur, Teilen" title="Details">${ic('dots')}</button>
+      </div>
+      <div class="tn-scroll"><div class="tn-page">
+        <div class="tn-meta">
+          <label class="tn-sub" style="--c:${subColor()}"><span class="dot-c"></span><select data-sub aria-label="Fach">${subOpts()}</select>${ic('chevron-down', 'i-sm')}</label>
+          <span data-edited></span>
+        </div>
+        <div class="tn-exam" data-exam></div>
+        <textarea class="tn-title" data-title rows="1" maxlength="80" placeholder="Titel" aria-label="Titel" enterkeyhint="next">${note && !note.autoTitle ? esc(note.title) : ''}</textarea>
+        <textarea class="tn-body" data-body placeholder="${note ? 'Lädt …' : 'Schreib los …'}" aria-label="Text" ${note ? 'readonly' : ''}></textarea>
+      </div></div>`);
+    v.setAttribute('aria-label', 'Notiz');
+    const $ = (q) => v.querySelector(q);
+    const titleIn = $('[data-title]'), body = $('[data-body]'), state = $('[data-state]'), more = $('[data-more]'), subSel = $('[data-sub]');
+    let savedText = null, savedTitle = note ? note.title : '', loaded = !note, timer = null, chain = Promise.resolve(), closed = false;
+
+    const grow = () => { body.style.height = 'auto'; body.style.height = body.scrollHeight + 'px'; };
+    const growTitle = () => { titleIn.style.height = 'auto'; titleIn.style.height = titleIn.scrollHeight + 'px'; };
+    const showExam = () => { const ex = note && F.exam(note); $('[data-exam]').innerHTML = ex ? `<span class="note-exam ${ex.date < PL.today() ? 'past' : ''}">${ic('calendar', 'i-sm')}${esc(F.examLabel(ex))}</span>` : ''; };
+    let lastWarn = null;
+    const showState = (t, warn) => { state.textContent = t || ''; state.classList.toggle('warn', !!warn); lastWarn = warn ? t : null; };
+    const showEdited = () => { $('[data-edited]').textContent = note ? 'Bearbeitet ' + fmtEdited(note.edited || note.created) : 'Neue Notiz'; };
+    more.disabled = !note;
+    showEdited();
+    showExam();
+    requestAnimationFrame(growTitle);
+
+    if (note) {
+      F.blob(note).then((b) => b.text()).then((t) => {
+        if (closed) return;
+        body.value = t; savedText = t; loaded = true;
+        body.readOnly = false; body.placeholder = 'Schreib los …';
+        grow();
+      }).catch((e) => { body.placeholder = ''; showState(F.err(e), true); });
+    } else {
+      setTimeout(() => titleIn.focus({ preventScroll: true }), 60);
+    }
+
+    const save = () => {
+      clearTimeout(timer);
+      chain = chain.then(async () => {
+        if (!loaded) return;
+        const text = body.value;
+        const title = titleIn.value.trim();
+        if (!note) {
+          if (!text.trim() && !title) return;
+          showState('Wird gespeichert …');
+          const cloudOk = F.canUpload() && F.remoteError !== 'setup';
+          const r = await F.createText(text, { title: title || firstLine(text) || 'Notiz', subjectId: draft.subjectId, examId: draft.examId, mode: cloudOk ? (s.noteMode || 'both') : 'local' });
+          if (r.note && !title) F.update(r.note, { autoTitle: true });
+          if (!r.note) { showState(r.warnings[0] || 'Nicht gespeichert', true); return; }
+          note = r.note; savedText = text; savedTitle = note.title;
+          more.disabled = false;
+          showEdited();
+          showExam();
+          showState(r.warnings.length ? 'Nur auf diesem Gerät gespeichert' : 'Gespeichert', !!r.warnings.length);
+          return;
+        }
+        // Ohne eigenen Titel heißt die Notiz wie ihre erste Zeile (das Titelfeld bleibt dann leer)
+        const newTitle = title || firstLine(text) || 'Notiz';
+        if (newTitle !== note.title || !!note.autoTitle !== !title) { F.update(note, { title: newTitle, autoTitle: !title }); savedTitle = newTitle; }
+        if (text !== savedText) {
+          showState('Wird gespeichert …');
+          const r = await F.write(note, text);
+          savedText = text;
+          showEdited();
+          showState(r.warn ? r.warn : 'Gespeichert', !!r.warn);
+        } else if (state.textContent === 'Wird gespeichert …') showState('Gespeichert');
+      }).catch((e) => showState(F.err(e), true));
+      return chain;
+    };
+    const later = () => { clearTimeout(timer); timer = setTimeout(save, 700); };
+
+    body.addEventListener('input', () => { grow(); later(); });
+    titleIn.addEventListener('input', () => { growTitle(); later(); });
+    titleIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); body.focus(); body.setSelectionRange(0, 0); } });
+    subSel.onchange = () => {
+      draft.subjectId = subSel.value || null;
+      $('.tn-sub').style.setProperty('--c', subColor());
+      if (note) {
+        const patch = { subjectId: draft.subjectId };
+        const ex = F.exam(note);
+        if (ex && draft.subjectId && ex.subjectId !== draft.subjectId) patch.examId = draft.examId = null;
+        F.update(note, patch);
+        showExam();
+      } else if (draft.examId) {
+        const ev = st().events.find((e) => e.id === draft.examId);
+        if (ev && draft.subjectId && ev.subjectId !== draft.subjectId) draft.examId = null;
+      }
+    };
+
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); close(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
+    };
+    const close = async (then) => {
+      if (closed) return;
+      closed = true;
+      // Neue Notiz: erst speichern; klappt das nicht, bleibt das Blatt offen, damit nichts verloren geht
+      if (!note && (body.value.trim() || titleIn.value.trim())) {
+        await save();
+        if (!note) { closed = false; return; }
+      }
+      document.removeEventListener('keydown', onKey, true);
+      v.dismiss();
+      await save();
+      PL.render();
+      if (lastWarn) PL.toast(lastWarn);
+      if (typeof then === 'function') then();
+    };
+    $('[data-close]').onclick = () => close();
+    more.onclick = () => close(() => note && PL.noteSheet(note.id));
+    document.addEventListener('keydown', onKey, true);
+    window.addEventListener('pagehide', () => { if (!closed) save(); }, { once: true });
+  };
+
+  /* Datei oder Notiz? (Plus auf der Dateien-Seite, Karte im Fach) */
+  PL.filesAddSheet = function (opts = {}) {
+    const row = (act, icon, t, d) => `<button type="button" class="lrow link" data-action="${act}" data-subject="${opts.subjectId || ''}" data-exam="${opts.examId || ''}">
+      <span class="ico-tile">${ic(icon)}</span><span class="t"><b>${t}</b><span>${d}</span></span>${ic('chevron-right', 'chev')}</button>`;
+    PL.openSheet(`${PL.sheetHead('Hinzufügen')}
+      <div class="lst">${row('new-text-note', 'edit', 'Notiz schreiben', 'Mitschrift oder Lernstoff, direkt hier')}${row('add-note', 'upload', 'Datei hochladen', 'Foto, PDF oder andere Datei')}</div>`);
+  };
+
   /* ---------- Aktionen (werden in app.js übernommen) ---------- */
   PL.extraActions = Object.assign(PL.extraActions || {}, {
     'add-note': (d) => PL.addNotesSheet({ examId: d.exam || null, subjectId: d.subject || (location.hash.startsWith('#/fach/') ? location.hash.split('/')[2] : null) }),
     'open-note': (d) => PL.noteSheet(d.id),
     'open-shared': (d) => PL.sharedSheet(d.key),
     'storage-info': () => PL.storageSheet(),
-    'notes-tab': (d) => { PL.ui.notesTab = d.v; if (d.v === 'shared' && PL.ui.notesFilter === 'public') PL.ui.notesFilter = 'all'; PL.render(); },
+    'notes-tab': (d) => { PL.ui.notesTab = d.v; if (d.v === 'shared' && ['public', 'text'].includes(PL.ui.notesFilter)) PL.ui.notesFilter = 'all'; PL.render(); },
+    'new-text-note': (d) => { PL.closeSheet(); PL.textEditor({ subjectId: d.subject || (location.hash.startsWith('#/fach/') ? location.hash.split('/')[2] : null), examId: d.exam || null }); },
+    'files-add': (d) => PL.filesAddSheet({ subjectId: d.subject || (location.hash.startsWith('#/fach/') ? location.hash.split('/')[2] : null), examId: d.exam || null }),
+    'edit-text-note': (d) => { PL.closeSheet(); PL.textEditor({ id: d.id }); },
     'notes-filter': (d) => { PL.ui.notesFilter = d.v; PL.render(); },
     'notes-restore-local': () => { const n = F.restoreLocal(); PL.toast(`${n} Datei${n === 1 ? '' : 'en'} wiederhergestellt`); },
     'notes-restore-cloud': () => { const n = F.restoreCloud(); PL.toast(`${n} Datei${n === 1 ? '' : 'en'} wiederhergestellt`); },

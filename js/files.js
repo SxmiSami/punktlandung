@@ -48,7 +48,9 @@
     { name: 'Audio', label: 'MP3', color: '#EC4899', icon: 'audio', ext: ['mp3', 'm4a', 'wav', 'aac', 'ogg', 'oga', 'flac', 'opus', 'wma'], mime: /^audio\// },
     { name: 'Video', label: 'MP4', color: '#0EA5E9', icon: 'video', ext: ['mp4', 'mov', 'm4v', 'webm', 'mkv', 'avi', 'wmv'], mime: /^video\// },
     { name: 'E-Book', label: 'EPUB', color: '#14B8A6', icon: 'book', ext: ['epub', 'mobi', 'azw3'], mime: /epub|mobipocket/ },
-    { name: 'Notizen', label: 'NOTE', color: '#7C3AED', icon: 'file', ext: ['goodnotes', 'note', 'notability', 'one', 'onepkg', 'xopp'], mime: /onenote/ },
+    { name: 'Notiz-App', label: 'NOTE', color: '#7C3AED', icon: 'file', ext: ['goodnotes', 'note', 'notability', 'one', 'onepkg', 'xopp'], mime: /onenote/ },
+    // In der App geschriebene Notiz: Titel ohne Endung, Inhalt als text/markdown
+    { name: 'Notiz', label: '', color: '#64748B', icon: 'edit', ext: [], mime: /^text\/markdown/ },
     { name: 'Seite', label: 'HTML', color: '#7C3AED', icon: 'notebook', ext: ['html', 'htm'], mime: /^text\/html/ },
     { name: 'Text', label: 'TXT', color: '#64748B', icon: 'file', ext: ['txt', 'md', 'markdown', 'log'], mime: /^text\/(plain|markdown)/ },
     { name: 'Code', label: 'CODE', color: '#0F766E', icon: 'code', ext: ['css', 'js', 'ts', 'json', 'xml', 'py', 'java', 'c', 'cpp', 'h', 'cs', 'php', 'sql', 'sh', 'ipynb', 'tex'], mime: /json|javascript|xml|x-python|x-java|x-tex|x-sh/ },
@@ -75,8 +77,12 @@
     if (m.startsWith('image/')) return 'img';
     if (m === 'application/pdf' || /\.pdf$/i.test(name || '')) return 'pdf';
     if (m.startsWith('text/html') || /\.html?$/i.test(name || '')) return 'html';
+    if (/^text\/(plain|markdown)/.test(m) || /\.(txt|md)$/i.test(name || '')) return 'text';
     return 'file';
   };
+  /* Notiz = in der App geschriebener Text. Gespeichert wird sie wie jede andere Datei. */
+  PL.NOTE_MIME = 'text/markdown';
+  PL.isTextNote = (n) => !!n && (n.text === true || (n.mime === PL.NOTE_MIME && !n.ext));
 
   /* ---------- Gerät ---------- */
   function guessDeviceName() {
@@ -178,6 +184,32 @@
     }
     st().notes.forEach((n) => { if (markDevice(n, F.local.has(n.id))) changed = true; });
     if (changed) PL.save();
+    syncTextNotes();
+  }
+
+  /* Notizen ändern ihren Inhalt. note.rev = Stand in der Cloud, meta.rev = Stand auf diesem Gerät.
+     Neuer auf dem Gerät (z. B. offline geschrieben) → hochladen; neuer in der Cloud → Kopie hier auffrischen. */
+  let textBusy = false;
+  async function syncTextNotes() {
+    if (textBusy || !F.canCloud() || !navigator.onLine) return;
+    textBusy = true;
+    try {
+      for (const n of st().notes) {
+        const meta = F.local.get(n.id);
+        if (!PL.isTextNote(n) || !n.cloud || !meta) continue;
+        const here = meta.rev || 0, there = n.rev || 0;
+        if (here > there) {
+          const b = await getLocal(n.id);
+          if (b) { await overwrite(n, b); n.rev = here; n.size = b.size; PL.save(); }
+        } else if (here < there) {
+          const b = await download(pathOf(n));
+          await putLocal(n.id, b, { kind: 'own', title: n.title, mime: n.mime, rev: there });
+          mem.delete(n.id);
+          changed();
+        }
+      }
+    } catch (e) { /* beim nächsten Abgleich nochmal */ }
+    finally { textBusy = false; }
   }
   F.reconcile = reconcile;
 
@@ -315,10 +347,10 @@
       onProgress && onProgress(i, files.length, file.name);
       const p = await F.prepare(file, opts.compress);
       const title = (files.length === 1 && opts.title) || baseName(file.name) || 'Datei';
-      const note = { id: PL.uid(), subjectId: opts.subjectId || null, examId: opts.examId || null, title, ext: PL.fileExt(p.name), mime: p.mime, size: p.blob.size, origSize: p.origSize, created: new Date().toISOString(), cloud: false, devices: [] };
+      const note = Object.assign({ id: PL.uid(), subjectId: opts.subjectId || null, examId: opts.examId || null, title, ext: PL.fileExt(p.name), mime: p.mime, size: p.blob.size, origSize: p.origSize, created: new Date().toISOString(), cloud: false, devices: [] }, opts.extra || {});
       let local = false;
       if (wantLocal) {
-        try { await putLocal(note.id, p.blob, { kind: 'own', title, mime: p.mime }); local = true; markDevice(note, true); }
+        try { await putLocal(note.id, p.blob, { kind: 'own', title, mime: p.mime, rev: note.rev || 0 }); local = true; markDevice(note, true); }
         catch (e) { results.warnings.push(`„${title}“: ${F.err(e)}`); }
       }
       if (wantCloud) {
@@ -334,6 +366,7 @@
       if (!local && !note.cloud) continue;
       st().notes.push(note);
       results.ok++;
+      results.ids = (results.ids || []).concat(note.id);
       PL.save();
       if (opts.public) {
         if (!note.cloud) results.warnings.push(`„${title}“ ist nicht in der Cloud und kann deshalb nicht für alle geteilt werden.`);
@@ -359,7 +392,7 @@
   F.setLocal = async function (note, on) {
     if (on) {
       const b = await F.blob(note);
-      await putLocal(note.id, b, { kind: 'own', title: note.title, mime: note.mime });
+      await putLocal(note.id, b, { kind: 'own', title: note.title, mime: note.mime, rev: note.rev || 0 });
     } else {
       await delLocal(note.id);
     }
@@ -376,7 +409,7 @@
       // Vorher sicherstellen, dass der Zettel nicht verloren geht
       if (!F.local.has(note.id) && !note.devices.some((d) => d !== F.device.id)) {
         const b = await F.blob(note);
-        await putLocal(note.id, b, { kind: 'own', title: note.title, mime: note.mime });
+        await putLocal(note.id, b, { kind: 'own', title: note.title, mime: note.mime, rev: note.rev || 0 });
         markDevice(note, true);
       }
       await removeCloud(note);
@@ -403,6 +436,53 @@
     if (F.isPublic(note)) {
       PL.sync.client.from('public_files').update(publicMeta(note)).eq('note_id', note.id).eq('owner', userId()).then(() => F.refreshRemote(true));
     }
+  };
+
+  /* ---------- Notizen: Inhalt überschreiben ----------
+     Lokal immer (Notizen sind klein und sollen offline gehen), in der Cloud, wenn sie dort liegt.
+     Die Speicher-Regeln erlauben kein Überschreiben, deshalb: alte Fassung löschen, neue hochladen. */
+  async function overwrite(note, blob) {
+    if (!F.canCloud()) throw new Error('Melde dich an, um die Notiz in der Cloud zu aktualisieren.');
+    const delta = blob.size - (note.size || 0);
+    if (delta > 0 && F.usedMine() + delta > F.quota) throw quotaError(`Kein Platz mehr in der Cloud: noch ${PL.fmtBytes(F.freeMine())} von ${cfg.quotaMB} MB frei.`);
+    await bucket().remove([pathOf(note)]);
+    const { error } = await bucket().upload(pathOf(note), blob, { contentType: note.mime || PL.NOTE_MIME, upsert: false, cacheControl: '0' });
+    if (error && !/already exists|duplicate/i.test(error.message || '')) throw error;
+    if (F.usage.mine != null) F.usage.mine = Math.max(0, F.usage.mine + delta);
+    if (F.usage.total != null) F.usage.total = Math.max(0, F.usage.total + delta);
+  }
+  const writeQueue = new Map();
+  F.write = function (note, text) {
+    const prev = writeQueue.get(note.id) || Promise.resolve();
+    const job = prev.catch(() => {}).then(async () => {
+      const blob = new Blob([text], { type: note.mime || PL.NOTE_MIME });
+      const rev = Math.max(note.rev || 0, (F.local.get(note.id) || {}).rev || 0) + 1;
+      await putLocal(note.id, blob, { kind: 'own', title: note.title, mime: note.mime, rev });
+      markDevice(note, true);
+      mem.delete(note.id);
+      let warn = null;
+      if (note.cloud) {
+        try { await overwrite(note, blob); note.rev = rev; }
+        catch (e) { warn = F.err(e) + ' Gespeichert ist sie auf diesem Gerät.'; }
+      } else note.rev = rev;
+      note.size = blob.size;
+      note.edited = new Date().toISOString();
+      PL.save();
+      if (note.cloud && !warn) {
+        if (F.sharesOf(note).length) PL.sync.client.from('note_shares').update({ size: note.size }).eq('note_id', note.id).eq('owner', userId()).then(() => {}, () => {});
+        if (F.isPublic(note)) PL.sync.client.from('public_files').update({ size: note.size }).eq('note_id', note.id).eq('owner', userId()).then(() => {}, () => {});
+      }
+      return { warn };
+    });
+    writeQueue.set(note.id, job);
+    return job;
+  };
+  /* Neue Notiz: wie eine hochgeladene Datei, nur ohne Datei */
+  F.createText = async function (text, opts) {
+    const title = (opts.title || '').trim() || 'Notiz';
+    const file = new File([text], title, { type: PL.NOTE_MIME });
+    const r = await F.add([file], Object.assign({}, opts, { title, compress: false, extra: { text: true, ext: '', mime: PL.NOTE_MIME, rev: 1, edited: new Date().toISOString() } }));
+    return { note: r.ids ? F.note(r.ids[0]) : null, warnings: r.warnings };
   };
 
   /* ---------- Klausur zur Datei ---------- */
@@ -582,6 +662,14 @@
   };
   F.sharedItem = (key) => F.sharedList().find((x) => x.key === key);
   F.sharedBlob = async function (item) {
+    // Notizen können sich ändern: online die aktuelle Fassung holen, die Kopie hier mitziehen
+    if (PL.fileKind(item.share.mime || '') === 'text' && !item.gone && navigator.onLine && F.canCloud()) {
+      try {
+        const b = await download(item.share.path);
+        if (F.local.has(item.key)) putLocal(item.key, b, Object.assign({}, F.local.get(item.key), { size: b.size })).catch(() => {});
+        return b;
+      } catch (e) { /* dann die Kopie */ }
+    }
     const l = await getLocal(item.key).catch(() => null);
     if (l) return l;
     if (mem.has(item.key)) return mem.get(item.key);
@@ -657,18 +745,20 @@
   /* ---------- Öffnen / Sichern ---------- */
   const touch = () => window.matchMedia('(pointer: coarse)').matches;
   F.fileName = function (title, mime) {
-    const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'application/pdf': 'pdf', 'text/plain': 'txt', 'text/html': 'html' }[mime] || '';
+    const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'application/pdf': 'pdf', 'text/plain': 'txt', 'text/markdown': 'md', 'text/html': 'html' }[mime] || '';
     const safe = String(title || 'Datei').replace(/[\\/:*?"<>|]+/g, '-').slice(0, 80);
     return ext && !new RegExp('\\.' + ext + '$', 'i').test(safe) ? safe + '.' + ext : safe;
   };
   /* Für PDFs am PC ein Fenster vorab öffnen (sonst blockiert der Browser das Popup nach dem Laden) */
-  F.prepWindow = (mime) => (!['img', 'html'].includes(PL.fileKind(mime)) && !touch() ? window.open('about:blank', '_blank') : null);
+  F.prepWindow = (mime) => (!['img', 'html', 'text'].includes(PL.fileKind(mime)) && !touch() ? window.open('about:blank', '_blank') : null);
   F.show = function (blob, title, win, mime) {
     const url = URL.createObjectURL(blob);
     setTimeout(() => URL.revokeObjectURL(url), 5 * 60 * 1000);
     if (PL.fileKind(blob.type) === 'img') { if (win) win.close(); PL.imageViewer(url, title); return; }
     // Gespeicherte Seiten (HTML) in der App zeigen, abgeschottet (ohne Skripte)
     if (PL.fileKind(mime || blob.type, title) === 'html') { if (win) win.close(); blob.text().then((t) => PL.htmlViewer(t, title)); return; }
+    // Notizen und Textdateien als Text zeigen (nur lesen)
+    if (PL.fileKind(mime || blob.type, title) === 'text' && PL.textViewer) { if (win) win.close(); blob.text().then((t) => PL.textViewer(t, title)); return; }
     if (win) { win.location.href = url; return; }
     const a = document.createElement('a');
     a.href = url; a.download = F.fileName(title, blob.type); a.target = '_blank'; a.rel = 'noopener';
@@ -715,5 +805,6 @@
   };
   // Nach jeder Änderung von einem anderen Gerät abgleichen
   PL.onChange((opts) => { if (opts.fromRemote) setTimeout(() => { reconcile(); F.refreshRemote(); }, 50); });
+  window.addEventListener('online', () => syncTextNotes());
   F.init();
 })();

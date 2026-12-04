@@ -188,7 +188,7 @@
   /* Plus-Knopf passt sich der Seite an */
   function fabFor(r) {
     if (r.name === 'aufgaben') return ['add-task', 'Aufgabe hinzufügen'];
-    if (r.name === 'dateien') return ['add-note', 'Datei hochladen'];
+    if (r.name === 'dateien') return ['files-add', 'Datei oder Notiz hinzufügen'];
     if (r.name === 'chat') return ['new-chat', 'Neuer Chat'];
     if (r.name === 'plan' && PL.ui.planMode === 'week') return ['add-lesson', 'Stunde eintragen'];
     if (r.name === 'termine' || r.name === 'plan') return ['add-event', 'Termin hinzufügen'];
@@ -291,6 +291,7 @@
     { act: 'add-task', key: 'H', icon: 'tasks', c: '#3B82F6', t: 'Hausaufgabe', d: 'Fällig zur nächsten Stunde im Fach' },
     { act: 'add-event', key: 'T', icon: 'calendar', c: '#F59E0B', t: 'Termin', d: 'Klausur, Test, Referat oder Abiprüfung' },
     { act: 'add-note', key: 'D', icon: 'upload', c: '#8B5CF6', t: 'Datei', d: 'Foto, PDF oder Lernzettel hochladen' },
+    { act: 'new-text-note', key: '', icon: 'edit', c: '#64748B', t: 'Notiz', d: 'Direkt hier schreiben, nach Fach sortiert' },
     { act: 'add-lesson', key: '', icon: 'clock', c: '#14B8A6', t: 'Stunde', d: 'Im Stundenplan eintragen' },
   ];
   PL.chooserSheet = function () {
@@ -317,6 +318,7 @@
       act('Hausaufgabe eintragen', 'tasks', () => PL.taskSheet({}), { key: 'H', sheet: true });
       act('Termin anlegen', 'calendar', () => PL.eventSheet(null), { key: 'T', sheet: true, k: 'klausur test referat' });
       act('Datei hochladen', 'upload', () => PL.addNotesSheet({}), { key: 'D', sheet: true, k: 'lernzettel foto pdf' });
+      act('Notiz schreiben', 'edit', () => PL.textEditor({}), { k: 'notiz text mitschrift' });
       act('Stunde eintragen', 'clock', () => PL.lessonSheet({ day: Math.min(4, (new Date().getDay() + 6) % 7), period: 1 }), { sheet: true, k: 'stundenplan' });
     }
     if (PL.chat && PL.chat.available() && PL.sync.user) act('Neuer Chat', 'chat', () => PL.newChatSheet(), { sheet: true });
@@ -338,7 +340,8 @@
     });
     st.notes.forEach((n) => {
       const s = PL.subject(n.subjectId);
-      add({ g: 'Dateien', t: n.title, sub: s ? s.short : '', icon: 'file', run: () => PL.noteSheet(n.id), sheet: true });
+      const text = PL.isTextNote(n);
+      add({ g: 'Dateien', t: n.title, sub: [s && s.short, text && 'Notiz'].filter(Boolean).join(' · '), icon: text ? 'edit' : 'file', run: () => (text ? PL.textEditor({ id: n.id }) : PL.noteSheet(n.id)), sheet: !text, k: text ? 'notiz' : '' });
     });
     if (PL.chat && PL.chat.chats) PL.chat.chats.forEach((c) => add({ g: 'Chats', t: PL.chat.title(c), icon: 'chat', href: '#/chat/' + c.id }));
     out.forEach((o) => { o.nt = norm(o.t); o.nk = norm((o.k || '') + ' ' + (o.sub || '') + ' ' + o.g); });

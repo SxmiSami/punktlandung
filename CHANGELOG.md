@@ -3,6 +3,14 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.20.0
+- **Notizen in Dateien**: Eigene Notizen direkt in der App schreiben (Editor über die ganze Fläche, speichert von selbst kurz nach dem Tippen). Eine Notiz ist intern eine Datei (`text/markdown`, Eintrag mit `text: true`) und hat damit alles, was Dateien haben: Fach, Klausur, Cloud und Gerät, Teilen mit Personen, für alle und in Chats, Suche, Löschen
+- **Ohne Titel** heißt die Notiz wie ihre erste Zeile; leere neue Notizen werden nicht angelegt. Scheitert das Speichern beim Schließen, erscheint ein Hinweis, eine neue Notiz bleibt dann offen
+- **Abgleich**: `rev` im Eintrag (Stand in der Cloud) und in der lokalen Kopie (Stand auf dem Gerät). Offline Geschriebenes wird später hochgeladen, andere Geräte holen die neue Fassung beim nächsten Abgleich. Überschreiben in der Cloud = alte Fassung löschen, neue hochladen (keine neue SQL-Regel nötig). Bei gleichzeitigem Bearbeiten auf zwei Geräten gewinnt die zuletzt gespeicherte Fassung
+- **Einstiege**: Plus auf der Dateien-Seite und „Hinzufügen“ im Fach fragen „Notiz schreiben“ oder „Datei hochladen“; außerdem im Hochladen-Fenster, unter „Neu eintragen“, in der Suche und in der rechten Spalte am PC. Neuer Filter „Notizen“
+- **Lesen**: Notizen von anderen, aus dem Chat und Textdateien (`.txt`, `.md`) öffnen sich in einer Nur-Lesen-Ansicht statt als Download
+- Der Dateityp für GoodNotes, OneNote & Co. heißt jetzt „Notiz-App“
+
 ## 0.19.0
 - **Profilbild**: Unter Einstellungen → Profil & Darstellung ein Foto wählen und selbst zuschneiden (Ziehen, zwei Finger, Mausrad oder Regler; Pfeiltasten und +/−). Gespeichert als 256 × 256 JPEG in `profile_avatars`; andere laden es nur bei einer neuen Versionsnummer nach und halten es zwischengespeichert
 - **Anwesenheit wie bei Discord**: Online, solange die App offen ist; abwesend im Hintergrund oder nach 10 Minuten ohne Eingabe; offline nach gut 2 Minuten ohne Meldung oder sofort beim Schließen. Von Hand: Abwesend, Bitte nicht stören (keine Chat-Hinweise in der App), Unsichtbar (die Datenbank speichert dann keine Meldungen)

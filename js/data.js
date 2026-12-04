@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.19.0';
+PL.VERSION = '0.20.0';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.20.0', items: [
+    { icon: 'edit', title: 'Notizen schreiben', text: 'Unter Dateien kannst du jetzt eigene Notizen direkt in der App schreiben, etwa Mitschriften oder Lernstoff. Sie werden wie Dateien nach Fach und Klausur sortiert, auf dem Gerät oder in der Cloud gespeichert und lassen sich teilen. Tipp dazu auf das Plus und wähle „Notiz schreiben“.' },
+  ] },
   { v: '0.19.0', items: [
     { icon: 'camera', title: 'Profilbild im Chat', text: 'Wähle unter Einstellungen → Profil & Darstellung ein Foto und schneide es selbst zu. Deine Chat-Partner sehen es in der Chat-Liste, im Chat und in Gruppen neben deinen Nachrichten.' },
     { icon: 'chat', title: 'Online, abwesend, bitte nicht stören', text: 'Neben jedem Bild siehst du, wer gerade online ist. Das läuft automatisch; du kannst dich aber auch abwesend, auf „Bitte nicht stören“ oder unsichtbar stellen und eine Statusmeldung wie „In der Bibliothek“ setzen. Tipp dazu oben in der Chat-Liste auf dein Bild.' },
