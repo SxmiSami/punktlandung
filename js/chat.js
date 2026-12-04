@@ -240,7 +240,7 @@
   C.MAX_LEN = 2000;   // wie Discord; die Datenbank prüft das auch (supabase/chat.sql)
 
   /* Spam-Bremse: schnelles Schreiben geht, Dauerfeuer nicht.
-     Höchstens 5 Nachrichten in 5 Sekunden und 30 pro Minute (GIFs, Zettel und Termine zählen mit).
+     Höchstens 5 Nachrichten in 5 Sekunden und 30 pro Minute (GIFs, Fotos, Zettel, Aufgaben und Termine zählen mit).
      Die Datenbank hat dieselbe Bremse, etwas großzügiger – falls jemand die App umgeht. */
   const RATE = [{ n: 5, ms: 5000 }, { n: 30, ms: 60000 }];
   const sentAt = [];
@@ -274,6 +274,11 @@
   };
   async function deliver(msg) {
     msg.pending = true; msg.failed = false;
+    if (msg._blob && !msg._uploaded) {   // Foto: erst hochladen, dann die Nachricht eintragen
+      changed();
+      try { await PL.files.uploadChat(msg.payload.path, msg._blob); msg._uploaded = true; }
+      catch (e) { msg.pending = false; msg.failed = true; changed(); throw e; }
+    }
     const { id, chat_id, sender_name, kind, body, payload } = msg;
     const { error } = await db().from('chat_messages').insert({ id, chat_id, sender_name, kind, body, payload });
     if (error && !/duplicate|23505/.test((error.message || '') + error.code)) {
@@ -292,6 +297,9 @@
       if (error) throw error;
       soon();
     }
+    // Eigenes Foto auch aus dem Speicher nehmen (zählt sonst weiter zum Platz)
+    const ph = m && C.photoOf(m);
+    if (ph && m.sender === me() && !(m.failed && !m._uploaded)) PL.files.removeChat(ph.path, ph.size).catch(() => {});
     const rest = C.msgs[chatId] = list.filter((x) => x.id !== id);
     const chat = C.chat(chatId);
     if (chat && chat.last && chat.last.id === id) { chat.last = rest[rest.length - 1] || null; sortChats(); }
@@ -314,6 +322,72 @@
       date: ev.date, type: ev.type, title: ev.title || '',
       subject: sub ? sub.name : '', subject_short: sub ? sub.short : '', subject_color: sub ? sub.color : '',
     });
+  };
+
+  /* ---------- Aufgaben ----------
+     Eine Aufgabe ist eine Text-Nachricht: Text = lesbare Zeile (ältere App-Versionen zeigen sie),
+     payload.task = Daten für die Karte und „In meine Aufgaben“. */
+  C.taskOf = function (m) {
+    const t = m && m.kind === 'text' && m.payload && m.payload.task;
+    return t && typeof t.title === 'string' ? t : null;
+  };
+  C.sendTask = function (chatId, task) {
+    const sub = PL.subject(task.subjectId);
+    const due = task.due ? ' · bis ' + PL.fmtDate(task.due) : '';
+    return C.send(chatId, 'text', `Aufgabe${sub ? ' in ' + sub.short : ''}: ${task.title}${due}`.slice(0, C.MAX_LEN), {
+      task: { title: String(task.title || '').slice(0, 200), due: task.due || '', important: !!task.important,
+        subject: sub ? sub.name : '', subject_short: sub ? sub.short : '', subject_color: sub ? sub.color : '' },
+    });
+  };
+  /* Steht die Aufgabe schon in meiner Liste? (gleicher Text, gleiches Datum) */
+  C.hasTask = (t) => PL.state.tasks.some((x) => (x.title || '').trim() === (t.title || '').trim() && (x.due || '') === (t.due || ''));
+
+  /* ---------- Fotos ----------
+     Ein Foto ist ein Lernzettel-Eintrag (kind 'note') mit payload.photo: Es liegt privat unter
+     <id>/chat/<nachricht>.jpg, und alle im Chat dürfen es über pl_chat_can_read laden – ohne neue Tabellen.
+     Ältere App-Versionen zeigen es als Datei-Karte mit „Öffnen“. */
+  C.photoOf = function (m) {
+    const p = m && m.kind === 'note' && m.payload;
+    if (!p || !p.photo || typeof p.path !== 'string') return null;
+    return { path: p.path, w: Number(p.photo.w) || 0, h: Number(p.photo.h) || 0, size: Number(p.size) || 0 };
+  };
+  C.MAX_PHOTOS = 10;
+  const photoUrls = new Map(), photoLoading = new Map();
+  C.photoUrl = (path) => photoUrls.get(path) || null;
+  C.loadPhoto = function (path) {
+    if (photoUrls.has(path)) return Promise.resolve(photoUrls.get(path));
+    if (!photoLoading.has(path)) {
+      photoLoading.set(path, PL.files.download(path).then((b) => {
+        const url = URL.createObjectURL(b);
+        photoUrls.set(path, url);
+        changed();
+        return url;
+      }).finally(() => photoLoading.delete(path)));
+    }
+    return photoLoading.get(path);
+  };
+  C.photoBlob = async function (path) {
+    const url = await C.loadPhoto(path);
+    return (await fetch(url)).blob();
+  };
+  /* Bild vorbereiten (verkleinern), sofort als Nachricht zeigen, dann hochladen und eintragen */
+  C.sendPhoto = async function (chatId, file) {
+    if (!me()) throw new Error('Bitte melde dich zuerst an.');
+    C.gate();
+    const ph = await PL.files.chatPhoto(file);
+    C.gate();
+    sentAt.push(Date.now());
+    const id = uuid();
+    const path = `${PL.files.chatDir()}/${id}.jpg`;
+    photoUrls.set(path, URL.createObjectURL(ph.blob));
+    const msg = { id, chat_id: chatId, sender: me(), sender_name: C.myName(), kind: 'note', body: 'Foto',
+      payload: { path, title: 'Foto', mime: 'image/jpeg', ext: 'jpg', size: ph.blob.size, photo: { w: ph.w, h: ph.h } },
+      created_at: new Date().toISOString(), pending: true, _blob: ph.blob };
+    (C.msgs[chatId] = C.msgs[chatId] || []).push(msg);
+    const chat = C.chat(chatId);
+    if (chat) { chat.last = msg; sortChats(); }
+    changed();
+    return deliver(msg);
   };
 
   /* ---------- GIFs (Suche über GIPHY) ----------
@@ -450,7 +524,10 @@
   C.preview = function (m, chat, noName) {
     if (!m) return chat && chat.isGroup ? 'Gruppe erstellt' : 'Noch keine Nachrichten';
     if (m.kind === 'system') return C.systemText(m, chat.id);
-    const text = m.kind === 'note' ? 'Lernzettel: ' + ((m.payload || {}).title || '')
+    const task = C.taskOf(m);
+    const text = C.photoOf(m) ? 'Foto'
+      : m.kind === 'note' ? 'Lernzettel: ' + ((m.payload || {}).title || '')
+      : task ? 'Aufgabe: ' + task.title
       : m.kind === 'event' ? 'Termin: ' + eventLabel(m.payload || {})
       : C.gifOf(m) ? 'GIF'
       : String(m.body || '').replace(/\s+/g, ' ');

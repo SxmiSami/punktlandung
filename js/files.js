@@ -235,11 +235,11 @@
       img.src = url;
     });
   }
-  async function compressImage(file) {
+  async function compressImage(file, edge, info) {
     const img = await loadImage(file);   // <img> beachtet die Drehung aus den Foto-Daten
     const w = img.naturalWidth, h = img.naturalHeight;
     if (!w || !h) return null;
-    const scale = Math.min(1, MAX_EDGE / Math.max(w, h));
+    const scale = Math.min(1, (edge || MAX_EDGE) / Math.max(w, h));
     const cw = Math.round(w * scale), ch = Math.round(h * scale);
     const c = document.createElement('canvas');
     c.width = cw; c.height = ch;
@@ -249,8 +249,16 @@
     ctx.drawImage(img, 0, 0, cw, ch);
     const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', QUALITY));
     c.width = c.height = 0;
+    if (info) Object.assign(info, { w: cw, h: ch });
     return blob;
   }
+  /* Foto für den Chat: immer als JPEG, lange Kante höchstens 1600 px. Liefert { blob, w, h }. */
+  F.chatPhoto = async function (file) {
+    const info = {};
+    const blob = await compressImage(file, 1600, info);
+    if (!blob) throw new Error('Dieses Bild konnte nicht gelesen werden.');
+    return { blob, w: info.w, h: info.h };
+  };
   const baseName = (name) => String(name || '').replace(/\.[a-z0-9]{1,10}$/i, '');
   F.prepare = async function (file, compress) {
     const type = file.type || guessMime(file.name);
@@ -317,6 +325,25 @@
     if (error) throw error;
     return data;
   }
+  /* Chat-Fotos: liegen unter <id>/chat/…, zählen zum eigenen Speicher, haben keinen Eintrag in den Dateien */
+  F.chatDir = () => `${userId()}/chat`;
+  F.uploadChat = async function (path, blob) {
+    if (!F.canCloud()) throw new Error('Melde dich an, um Fotos zu senden.');
+    if (!F.canUpload()) throw quotaError('Für dein Konto ist der Cloud-Speicher ausgeschaltet. Fotos kannst du deshalb nicht senden.');
+    if (F.usedMine() + blob.size > F.quota) throw quotaError(`Kein Platz mehr in der Cloud: noch ${PL.fmtBytes(F.freeMine())} von ${cfg.quotaMB} MB frei. Lösch alte Dateien oder Fotos.`);
+    const { error } = await bucket().upload(path, blob, { contentType: 'image/jpeg', upsert: false, cacheControl: '31536000' });
+    if (error && !/already exists|duplicate/i.test(error.message || '')) throw error;
+    if (F.usage.mine != null) F.usage.mine += blob.size;
+    if (F.usage.total != null) F.usage.total += blob.size;
+  };
+  F.removeChat = async function (path, size) {
+    if (!path || path.split('/')[0] !== userId()) return;
+    const { error } = await bucket().remove([path]);
+    if (error) throw error;
+    if (F.usage.mine != null) F.usage.mine = Math.max(0, F.usage.mine - (size || 0));
+    if (F.usage.total != null) F.usage.total = Math.max(0, F.usage.total - (size || 0));
+  };
+  F.download = (path) => download(path);
   async function removeCloud(note) {
     const { error } = await bucket().remove([pathOf(note)]);
     if (error) throw error;
@@ -549,6 +576,8 @@
       try {
         const { data } = await bucket().list(uid, { limit: 1000 });
         const names = (data || []).filter((o) => o.id).map((o) => `${uid}/${o.name}`);
+        const chat = await bucket().list(`${uid}/chat`, { limit: 1000 });
+        ((chat && chat.data) || []).filter((o) => o.id).forEach((o) => names.push(`${uid}/chat/${o.name}`));
         if (names.length) await bucket().remove(names);
         await PL.sync.client.from('note_shares').delete().eq('owner', uid);
         await PL.sync.client.from('public_files').delete().eq('owner', uid);

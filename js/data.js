@@ -2,12 +2,16 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.20.1';
+PL.VERSION = '0.21.0';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.21.0', items: [
+    { icon: 'image', title: 'Fotos im Chat', text: 'Schick Fotos direkt aus deiner Mediathek oder von der Kamera in den Chat – über den Bild-Knopf neben dem Plus. Vor dem Senden siehst du eine Vorschau, antippen öffnet ein Foto groß, dort kannst du es auch sichern.' },
+    { icon: 'tasks', title: 'Aufgaben teilen', text: 'Über das Plus im Chat oder den Chat-Knopf in einer Aufgabe schickst du Hausaufgaben an Freunde. Sie übernehmen sie mit einem Tipp in ihre eigenen Aufgaben.' },
+  ] },
   { v: '0.20.1', silent: true, items: [
     { icon: 'chat', title: 'Chat-Titel', text: 'Der Titel der Chat-Liste bricht auf dem iPad nicht mehr mitten im Wort um.' },
   ] },

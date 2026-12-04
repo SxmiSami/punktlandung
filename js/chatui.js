@@ -88,7 +88,7 @@
     const list = C.msgs[chat.id];
     if (!list) return `<div class="msg-sys">Nachrichten werden geladen …</div>`;
     let h = C.more[chat.id] ? `<button type="button" class="btn btn-sm msg-more" data-action="chat-older" data-id="${chat.id}">Ältere Nachrichten laden</button>` : '';
-    if (!list.length) h += `<div class="msg-empty">${ic('chat', 'i-lg')}<b>Noch keine Nachrichten</b><span>Schreib die erste, schick ein GIF – oder über ${ic('plus', 'i-sm')} einen Lernzettel oder Klausurtermin.</span></div>`;
+    if (!list.length) h += `<div class="msg-empty">${ic('chat', 'i-lg')}<b>Noch keine Nachrichten</b><span>Schreib die erste, schick ein Foto oder GIF – oder über ${ic('plus', 'i-sm')} einen Lernzettel, eine Aufgabe oder einen Termin.</span></div>`;
     let lastDay = '';
     list.forEach((m, i) => {
       const d = dayKey(m.created_at);
@@ -103,8 +103,9 @@
     const mine = m.sender === me();
     const name = chat.isGroup && !mine && first ? `<div class="msg-name" style="--c:${C.memberColor(m.sender)}">${esc(C.nameOf(chat.id, m.sender, m.sender_name))}</div>` : '';
     const t = `<span class="t">${m.pending ? ic('clock') : ''}${timeOf(m.created_at)}</span>`;
-    const gif = C.gifOf(m);
-    const inner = m.kind === 'note' ? noteCard(m, t) : m.kind === 'event' ? eventCard(m, t) : gif ? gifCard(gif, t) : `<div class="bubble">${linkify(m.body)}${t}</div>`;
+    const gif = C.gifOf(m), photo = C.photoOf(m), task = C.taskOf(m);
+    const inner = photo ? photoCard(m, photo, t) : m.kind === 'note' ? noteCard(m, t) : m.kind === 'event' ? eventCard(m, t)
+      : task ? taskCard(m, task, t) : gif ? gifCard(gif, t) : `<div class="bubble">${linkify(m.body)}${t}</div>`;
     // In Gruppen: Bild der Person neben der letzten Nachricht einer Reihe (antippen = Profil)
     const withAv = chat.isGroup && !mine;
     const av = withAv && last ? (memberOf(chat.id, m.sender)
@@ -116,6 +117,31 @@
   function gifCard(g, t) {
     const ratio = g.w && g.h ? ` style="aspect-ratio:${g.w}/${g.h}"` : '';
     return `<div class="bubble gif-msg"><img src="${esc(g.url)}" alt="${esc(g.title || 'GIF')}"${ratio} loading="lazy" decoding="async" referrerpolicy="no-referrer">${t}</div>`;
+  }
+
+  /* Foto: Platz in der richtigen Größe sofort reservieren (kein Springen beim Nachladen) */
+  function photoCard(m, ph, t) {
+    const url = C.photoUrl(ph.path);
+    if (!url) C.loadPhoto(ph.path).catch(() => {});
+    const ratio = ph.w && ph.h ? ` style="aspect-ratio:${ph.w}/${ph.h}"` : '';
+    const up = m.pending && m._blob && !m._uploaded;
+    return `<div class="bubble photo-msg${url ? '' : ' loading'}${up ? ' sending' : ''}"${ratio}>
+      ${url ? `<button type="button" class="photo-open" data-action="chat-photo" data-chat="${m.chat_id}" data-id="${m.id}" aria-label="Foto ansehen"><img src="${url}" alt="Foto" decoding="async"></button>` : ''}
+      ${t}</div>`;
+  }
+
+  function taskCard(m, k, t) {
+    const mine = m.sender === me();
+    const n = k.due ? PL.daysUntil(k.due) : null;
+    const day = k.due ? PL.fmtDate(k.due).replace(/ \d{4}$/, '') : '';
+    const when = !k.due ? '' : n === 0 ? 'Bis heute' : n === 1 ? 'Bis morgen' : n < 0 ? 'War fällig am ' + day : 'Bis ' + day;
+    const sub = [k.subject || k.subject_short, when].filter(Boolean).map(esc).join(' · ');
+    return `<div class="bubble card-msg task-msg">
+      <div class="mc-top"><span class="note-tile" style="--c:${esc(k.subject_color || 'var(--muted)')}">${ic('tasks')}<b>${esc(k.subject_short || '')}</b></span>
+        <span class="mc-txt"><b>${esc(k.title)}${k.important ? `<span class="imp" aria-label="wichtig">${ic('flag')}</span>` : ''}</b><span>${sub || 'Aufgabe'}</span></span></div>
+      ${mine ? '' : `<div class="mc-actions">${C.hasTask(k)
+        ? `<span class="mc-done">${ic('check', 'i-sm')} In deinen Aufgaben</span>`
+        : `<button type="button" class="btn btn-sm" data-action="chat-task-add" data-chat="${m.chat_id}" data-id="${m.id}">${ic('plus', 'i-sm')} In meine Aufgaben</button>`}</div>`}${t}</div>`;
   }
 
   function noteCard(m, t) {
@@ -150,7 +176,8 @@
     if (!chat || chat.stub) return '';
     const members = C.members[chat.id] || [];
     const list = C.msgs[chat.id] || [];
-    const notes = list.filter((m) => m.kind === 'note').slice(-6).reverse();
+    const notes = list.filter((m) => m.kind === 'note' && !C.photoOf(m)).slice(-6).reverse();
+    const photos = list.filter((m) => C.photoOf(m) && !m.failed).slice(-6).reverse();
     const events = list.filter((m) => m.kind === 'event').slice(-4).reverse();
     const other = C.otherOf(chat);
     const sec = (title, body) => `<section class="cd-sec"><h3>${title}</h3>${body}</section>`;
@@ -167,6 +194,7 @@
       : `<p class="cd-empty">Noch keine Termine in diesem Chat</p>`;
     return `<div class="cd-top">${C.avatar(chat)}<div><b>${esc(C.title(chat))}</b><span>${chat.isGroup ? `Gruppe · ${members.length} Personen` : other && P() && P().ready ? esc(P().LABEL[P().presence(other.user_id)] || '') : 'Einzelchat'}</span></div></div>
       ${people}
+      ${photos.length ? sec(`Fotos <span>${photos.length}</span>`, `<div class="cd-photos">${photos.map((m) => { const u = C.photoUrl(C.photoOf(m).path); return `<button type="button" class="cd-photo" data-action="chat-photo" data-chat="${m.chat_id}" data-id="${m.id}" aria-label="Foto ansehen">${u ? `<img src="${u}" alt="">` : ''}</button>`; }).join('')}</div>`) : ''}
       ${sec('Geteilte Dateien', fileRows)}
       ${sec('Termine', evRows)}
       <button type="button" class="btn btn-sm cd-more" data-action="chat-info" data-id="${chat.id}">${ic('info', 'i-sm')} Chat-Infos</button>`;
@@ -176,7 +204,8 @@
     return `<header class="chat-head" data-chat-head>${headInner(chat)}</header>
       <div class="chat-scroll" data-chat-scroll><div class="msgs" data-chat-msgs>${msgsHtml(chat)}</div></div>
       <form class="chat-compose" data-chat-form autocomplete="off">
-        <button type="button" class="icon-btn" data-action="chat-attach" data-id="${chat.id}" aria-label="Lernzettel oder Termin senden" title="Lernzettel oder Termin senden" ${chat.stub ? 'disabled' : ''}>${ic('plus')}</button>
+        <button type="button" class="icon-btn" data-action="chat-attach" data-id="${chat.id}" aria-label="Lernzettel, Aufgabe oder Termin senden" title="Lernzettel, Aufgabe oder Termin senden" ${chat.stub ? 'disabled' : ''}>${ic('plus')}</button>
+        <label class="icon-btn photo-btn${chat.stub ? ' off' : ''}" title="Fotos senden" aria-label="Fotos senden"><input type="file" accept="image/*" multiple data-chat-photo ${chat.stub ? 'disabled' : ''}>${ic('image')}</label>
         <button type="button" class="icon-btn gif-btn" data-action="chat-gif" data-id="${chat.id}" aria-label="GIF senden" title="GIF senden" ${chat.stub ? 'disabled' : ''}>GIF</button>
         <textarea class="input" data-chat-input rows="1" placeholder="Nachricht" aria-label="Nachricht" enterkeyhint="send"></textarea>
         <span class="chat-count" data-chat-count aria-live="polite" hidden></span>
@@ -312,7 +341,33 @@
       stickBottom = true;
       C.send(id, 'text', text).catch((err) => PL.toast(C.err(err)));
     }
-    // GIFs laden nach – unten bleiben, wenn man unten war
+    // Fotos: Auswahl vom Gerät, Einfügen (Strg V) und Hineinziehen
+    const pick = root.querySelector('[data-chat-photo]');
+    pick.addEventListener('change', () => { const files = [...pick.files]; pick.value = ''; if (files.length) PL.chatPhotoSheet(id, files); });
+    const images = (list) => [...(list || [])].filter((f) => f && /^image\//.test(f.type));
+    ta.addEventListener('paste', (e) => {
+      const files = images(e.clipboardData && e.clipboardData.files);
+      if (!files.length) return;
+      e.preventDefault();
+      PL.chatPhotoSheet(id, files);
+    });
+    const pane = root.querySelector('.chat-pane');
+    if (!pane._drop) {
+      pane._drop = true;
+      const hasFiles = (e) => [...((e.dataTransfer && e.dataTransfer.types) || [])].includes('Files');
+      pane.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); pane.classList.add('drop'); });
+      pane.addEventListener('dragleave', (e) => { if (!pane.contains(e.relatedTarget)) pane.classList.remove('drop'); });
+      pane.addEventListener('drop', (e) => {
+        pane.classList.remove('drop');
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        const files = images(e.dataTransfer.files);
+        const cid = (document.querySelector('[data-chat-root]') || {}).dataset;
+        if (!files.length) { PL.toast('Nur Fotos lassen sich hier hineinziehen – Dateien über +'); return; }
+        if (cid && cid.chatId) PL.chatPhotoSheet(cid.chatId, files);
+      });
+    }
+    // GIFs und Fotos laden nach – unten bleiben, wenn man unten war
     msgs.addEventListener('load', (e) => { if (e.target.tagName === 'IMG' && stickBottom) sc.scrollTop = sc.scrollHeight; }, true);
     sc.addEventListener('scroll', () => { stickBottom = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 120; }, { passive: true });
     sc.addEventListener('click', (e) => {
@@ -627,7 +682,7 @@
     const F = PL.files;
     let cur = tab || 'note';
     PL.openSheet(`${PL.sheetHead('Senden an ' + esc(C.title(chat)))}
-      <div class="seg seg-block" data-seg style="margin-bottom:14px"><button type="button" data-v="note">${ic('file', 'i-sm')} Lernzettel</button><button type="button" data-v="event">${ic('calendar', 'i-sm')} Termin</button></div>
+      <div class="seg seg-block" data-seg style="margin-bottom:14px"><button type="button" data-v="note">${ic('file', 'i-sm')} Lernzettel</button><button type="button" data-v="task">${ic('tasks', 'i-sm')} Aufgabe</button><button type="button" data-v="event">${ic('calendar', 'i-sm')} Termin</button></div>
       <div class="auth-msg" data-msg hidden></div>
       <div data-body></div>`, {
       onMount(sh) {
@@ -652,6 +707,19 @@
                   ${ic('send', 'i-sm')}</button>`;
               }).join('')}</div>
               <p class="hint" style="margin:10px 0 0">Alle im Chat können den Zettel öffnen und speichern. Er zählt nur bei dir zum Speicher.</p>`;
+          } else if (cur === 'task') {
+            const open = PL.state.tasks.filter((x) => !x.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+            body.innerHTML = !open.length
+              ? `<div class="empty"><b>Keine offenen Aufgaben</b>Trag zuerst eine Hausaufgabe ein.<br><button class="btn btn-primary btn-sm" data-action="add-task">${ic('plus', 'i-sm')} Aufgabe eintragen</button></div>`
+              : `<div class="list pick-list">${open.map((x) => {
+                const sub = PL.subject(x.subjectId);
+                const due = x.due ? PL.relDays(PL.daysUntil(x.due)) : 'ohne Datum';
+                return `<button type="button" class="row row-click note-row" data-task="${x.id}">
+                  <span class="note-tile" style="--c:${sub ? sub.color : 'var(--muted)'}">${ic('tasks')}<b>${sub ? esc(sub.short) : ''}</b></span>
+                  <span class="row-main"><span class="row-title" style="display:block">${esc(x.title)}</span><span class="row-sub" style="display:block">${sub ? esc(sub.name) + ' · ' : ''}${esc(due)}${x.important ? ' · wichtig' : ''}</span></span>
+                  ${ic('send', 'i-sm')}</button>`;
+              }).join('')}</div>
+              <p class="hint" style="margin:10px 0 0">Die anderen können sie mit einem Tipp in ihre eigenen Aufgaben übernehmen.</p>`;
           } else {
             const today = PL.today();
             const evs = PL.state.events.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date));
@@ -670,7 +738,15 @@
           cur = b.dataset.v; show(''); draw();
         });
         body.addEventListener('click', async (e) => {
-          const nb = e.target.closest('[data-note]'), eb = e.target.closest('[data-event]');
+          const nb = e.target.closest('[data-note]'), eb = e.target.closest('[data-event]'), tb = e.target.closest('[data-task]');
+          if (tb) {
+            const task = PL.state.tasks.find((x) => x.id === tb.dataset.task);
+            if (!task) return;
+            PL.closeSheet();
+            stickBottom = true;
+            C.sendTask(chatId, task).catch((err) => PL.toast(C.err(err)));
+            return;
+          }
           if (nb && !nb.disabled) {
             const note = F.note(nb.dataset.note);
             if (!note) return;
@@ -691,6 +767,62 @@
       },
     });
   };
+
+  /* Fotos vor dem Senden ansehen, einzelne herausnehmen, dann alle nacheinander senden */
+  let freeLast = null;   // Vorschaubilder des letzten (weggewischten) Sheets freigeben
+  PL.chatPhotoSheet = function (chatId, files) {
+    if (freeLast) { freeLast(); freeLast = null; }
+    const chat = C.chat(chatId);
+    if (!chat) return;
+    const F = PL.files;
+    if (!F.canUpload() || F.remoteError === 'setup') { PL.toast(F.remoteError === 'setup' ? F.err(new Error('bucket not found')) : 'Für dein Konto ist der Cloud-Speicher ausgeschaltet – Fotos kannst du deshalb nicht senden.'); return; }
+    let list = files.filter((f) => /^image\//.test(f.type) || /\.(heic|heif)$/i.test(f.name || '')).map((f) => ({ f, url: URL.createObjectURL(f) }));
+    const extra = list.length - C.MAX_PHOTOS;
+    if (extra > 0) { list.slice(C.MAX_PHOTOS).forEach((x) => URL.revokeObjectURL(x.url)); list = list.slice(0, C.MAX_PHOTOS); }
+    if (!list.length) { PL.toast('Das sind keine Fotos'); return; }
+    const free = () => list.forEach((x) => URL.revokeObjectURL(x.url));
+    freeLast = free;
+    PL.openSheet(`${PL.sheetHead('Fotos senden', 'an ' + esc(C.title(chat)))}
+      <div class="photo-pick" data-grid></div>
+      ${extra > 0 ? `<p class="hint" style="margin:10px 0 0">Höchstens ${C.MAX_PHOTOS} Fotos auf einmal – ${extra} ${extra === 1 ? 'wurde' : 'wurden'} weggelassen.</p>` : ''}
+      <p class="hint" style="margin:10px 0 0">Fotos werden verkleinert und zählen zu deinem Cloud-Speicher. Alle im Chat können sie ansehen und sichern.</p>
+      <div class="sheet-foot"><button type="button" class="btn btn-primary" data-go></button></div>`, {
+      onMount(sh) {
+        const grid = sh.querySelector('[data-grid]'), go = sh.querySelector('[data-go]');
+        const draw = () => {
+          grid.classList.toggle('one', list.length === 1);
+          grid.innerHTML = list.map((x, i) => `<figure class="pp"><img src="${x.url}" alt="Foto ${i + 1}"><button type="button" class="pp-x" data-rm="${i}" aria-label="Foto ${i + 1} herausnehmen">${ic('x', 'i-sm')}</button></figure>`).join('');
+          go.innerHTML = `${ic('send', 'i-sm')} ${list.length === 1 ? 'Foto senden' : list.length + ' Fotos senden'}`;
+        };
+        grid.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-rm]'); if (!b) return;
+          const [x] = list.splice(+b.dataset.rm, 1);
+          URL.revokeObjectURL(x.url);
+          if (!list.length) { PL.closeSheet(); return; }
+          draw();
+        });
+        go.onclick = () => {
+          freeLast = null;
+          const queue = list.map((x) => x.f);
+          free();
+          PL.closeSheet();
+          stickBottom = true;
+          sendPhotos(chatId, queue);
+        };
+        draw();
+      },
+    });
+  };
+  /* Nacheinander senden; bei der Spam-Bremse kurz warten statt abzubrechen */
+  async function sendPhotos(chatId, files) {
+    for (const f of files) {
+      const w = C.slowWait();
+      if (w) await new Promise((r) => setTimeout(r, w * 1000 + 50));
+      if (!C.chat(chatId)) return;
+      try { await C.sendPhoto(chatId, f); }
+      catch (e) { PL.toast(C.err(e)); if (e && e.code === 'quota') return; }
+    }
+  }
 
   /* GIF suchen und senden */
   const GIF_TAGS = ['Danke', 'Haha', 'Ja', 'Nein', 'OMG', 'Müde', 'Lernen', 'Prüfung', 'Geschafft', 'Party', 'Hallo', 'Sorry'];
@@ -824,6 +956,23 @@
         try { await PL.files.save(await noteBlob(m), (m.payload || {}).title); }
         catch (e) { PL.toast(C.err(e)); }
       });
+    },
+    'chat-photo': (d) => {
+      const m = findMsg(d.chat, d.id); const ph = C.photoOf(m); if (!ph) return;
+      const url = C.photoUrl(ph.path);
+      if (!url) { C.loadPhoto(ph.path).catch((e) => PL.toast(C.err(e))); return; }
+      const who = m.sender === me() ? 'Du' : C.nameOf(d.chat, m.sender, m.sender_name);
+      PL.imageViewer(url, `${who} · ${dayLabel(m.created_at)}, ${timeOf(m.created_at)}`, {
+        save: () => C.photoBlob(ph.path).then((b) => PL.files.save(b, 'Foto ' + PL.isoDate(new Date(m.created_at)))),
+      });
+    },
+    'chat-task-add': (d) => {
+      const m = findMsg(d.chat, d.id); const k = C.taskOf(m); if (!k) return;
+      const nm = (k.subject || '').trim().toLowerCase();
+      const sub = PL.state.subjects.find((s) => nm && s.name.trim().toLowerCase() === nm)
+        || PL.state.subjects.find((s) => k.subject_short && s.short === k.subject_short);
+      PL.upsertTask({ subjectId: sub ? sub.id : null, title: k.title, due: k.due || '', important: !!k.important, done: false });
+      PL.toast('In deine Aufgaben übernommen');
     },
     'chat-event-add': (d) => {
       const m = findMsg(d.chat, d.id); if (!m) return;

@@ -436,15 +436,18 @@
     finally { if (btn) { btn.disabled = false; btn.innerHTML = old; } }
   }
 
-  PL.imageViewer = function (url, title) {
+  /* opts.save: Funktion für „Sichern“ (z. B. Fotos aus dem Chat) */
+  PL.imageViewer = function (url, title, opts = {}) {
     const v = document.createElement('div');
     v.className = 'viewer';
-    v.innerHTML = `<div class="viewer-bar"><span>${esc(title || '')}</span><button class="icon-btn" aria-label="Schließen">${ic('x')}</button></div>
+    v.innerHTML = `<div class="viewer-bar"><span>${esc(title || '')}</span><span class="viewer-acts">${opts.save ? `<button class="icon-btn" data-save aria-label="Sichern" title="Sichern">${ic('download')}</button>` : ''}<button class="icon-btn" data-close aria-label="Schließen">${ic('x')}</button></span></div>
       <div class="viewer-body"><img src="${url}" alt="${esc(title || '')}"></div>`;
     // Geht, wie es kam: kurz ausblenden (schneller als das Einblenden), dann entfernen
     const close = () => { document.removeEventListener('keydown', onKey, true); if (v._out) return; v._out = true; v.style.pointerEvents = 'none'; v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' }).onfinish = () => v.remove(); setTimeout(() => v.remove(), 400); };
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
-    v.querySelector('.viewer-bar button').onclick = close;
+    v.querySelector('[data-close]').onclick = close;
+    const sv = v.querySelector('[data-save]');
+    if (sv) sv.onclick = async () => { sv.disabled = true; try { await opts.save(); } catch (e) { PL.toast(F.err(e)); } finally { sv.disabled = false; } };
     v.querySelector('.viewer-body').onclick = (e) => { if (e.target.tagName === 'IMG') v.classList.toggle('zoom'); else close(); };
     document.addEventListener('keydown', onKey, true);
     document.body.appendChild(v);

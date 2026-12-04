@@ -1783,6 +1783,40 @@ details.faq code, code { font-family: var(--mono); background: var(--card-2); pa
 .chat-row.unread .row-sub { color: var(--text); font-weight: 500; }
 .chat-row.unread .row-title { font-weight: 650; }
 .chat-row.unread .chat-time { color: var(--accent-2); }
+
+/* Chat: Fotos und Aufgaben (0.21) */
+.photo-btn { position: relative; display: inline-grid; place-items: center; cursor: pointer; }
+.photo-btn input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+.photo-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.photo-btn.off { opacity: .4; pointer-events: none; }
+.msg .bubble.photo-msg, [data-theme="dark"] .msg.mine .bubble.photo-msg { padding: 0; line-height: 0; white-space: normal; overflow: hidden; width: min(260px, 64vw); max-height: 360px; aspect-ratio: 4 / 3; background: var(--card-2); }
+.photo-open { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 0; }
+.photo-open:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: inherit; }
+.photo-msg img { display: block; width: 100%; height: 100%; object-fit: cover; transition: opacity .2s var(--ease-out); }
+.photo-msg.sending img { opacity: .55; }
+.bubble.photo-msg .t { position: absolute; right: 8px; bottom: 7px; float: none; margin: 0; padding: 2px 7px; border-radius: 99px; line-height: 1.4; background: rgba(0, 0, 0, .55); color: #fff; opacity: 1; }
+.task-msg .mc-txt b { overflow-wrap: anywhere; }
+.task-msg .imp { margin-left: 5px; }
+.photo-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-height: 52dvh; overflow-y: auto; }
+.photo-pick.one { grid-template-columns: 1fr; }
+.pp { position: relative; margin: 0; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--card-2); }
+.photo-pick.one .pp { aspect-ratio: auto; max-height: 46dvh; display: grid; place-items: center; }
+.pp img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.photo-pick.one .pp img { height: auto; max-height: 46dvh; object-fit: contain; }
+.pp-x { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, .55); color: #fff; cursor: pointer; }
+.pp-x:hover { background: rgba(0, 0, 0, .75); }
+.cd-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.cd-photo { aspect-ratio: 1; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: var(--card-2); cursor: zoom-in; }
+.cd-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.chat-pane.drop::after { content: "Fotos hier ablegen"; position: absolute; inset: 12px; z-index: 5; display: grid; place-items: center; border: 2px dashed var(--line-strong); border-radius: 14px; background: color-mix(in srgb, var(--page) 88%, transparent); color: var(--text); font-weight: 600; pointer-events: none; }
+.viewer-acts { display: flex; gap: 8px; flex: none; overflow: visible !important; }
+@media (min-width: 768px) and (min-height: 501px) {
+  .chat-page .chat-compose { grid-template-columns: auto auto auto 1fr auto; grid-template-areas: "ta ta ta ta ta" "plus photo gif . send"; }
+  .chat-page .chat-compose .photo-btn { grid-area: photo; }
+}
+@media (max-width: 767px), (max-height: 500px) {
+  .chat-page .chat-compose .icon-btn { width: 40px; height: 40px; }
+}
 /* Unterhaltung: am Handy als ganze Seite über der Navigation */
 .chat-pane { display: none; }
 .chat-page.has-active { animation: none; }
@@ -1821,7 +1855,7 @@ details.faq code, code { font-family: var(--mono); background: var(--card-2); pa
 .msg-fail { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--danger-ink); margin: 3px 6px 0; }
 .msg-fail .i { width: 14px; height: 14px; }
 .bubble.card-msg, .msg.mine .bubble.card-msg { white-space: normal; padding: 10px; min-width: min(250px, 70vw); background: var(--card); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
-.msg.mine .bubble.card-msg { background: var(--accent-soft); }
+.msg.mine .bubble.card-msg { background: var(--card-3); box-shadow: none; }   /* eigene Karten wie eigene Blasen, kein Akzent als Fläche */
 .mc-top { display: flex; align-items: center; gap: 10px; }
 .mc-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .mc-txt b { font-weight: 600; overflow-wrap: anywhere; }
@@ -2652,6 +2686,7 @@ html.f-desk .cal2 { grid-template-columns: minmax(0, 1fr) 320px; }
 .msg.mine .bubble { background: var(--card-3); color: var(--text); }
 .msg.mine .bubble a { color: inherit; }
 [data-theme="dark"] .msg.mine .bubble { background: var(--btn1-bg); color: var(--btn1-ink); }
+[data-theme="dark"] .msg.mine .bubble.card-msg { background: var(--card-3); color: var(--text); }
 .chat-send { background: var(--btn1-bg) !important; color: var(--btn1-ink) !important; }
 .chat-send:hover { background: color-mix(in srgb, var(--btn1-bg) 88%, var(--text)) !important; }
 .msg-empty > .i, .chat-toast > .i { color: var(--accent-2) !important; }

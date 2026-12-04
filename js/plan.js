@@ -1137,6 +1137,7 @@
       </div>
       <div class="sheet-foot">
         ${ex ? `<button type="button" class="btn btn-danger" data-del style="flex:0 0 auto" aria-label="Löschen" title="Löschen">${ic('trash', 'i-sm')}</button>` : ''}
+        ${ex && PL.chat && PL.chat.available() ? `<button type="button" class="btn" data-chat style="flex:0 0 auto" title="An einen Chat senden" aria-label="An einen Chat senden">${ic('chat', 'i-sm')}</button>` : ''}
         <button type="button" class="btn btn-primary" data-save>${ic('check', 'i-sm')} Speichern</button>
       </div>`, {
       split: true,
@@ -1176,6 +1177,9 @@
         };
         const del = sh.querySelector('[data-del]');
         if (del) del.onclick = () => { const t = PL.deleteTask(ex.id); PL.closeSheet(); PL.toast('Aufgabe gelöscht', () => PL.upsertTask(t)); };
+        // Gesendet wird der gespeicherte Stand; Änderungen im Formular vorher speichern
+        const toChat = sh.querySelector('[data-chat]');
+        if (toChat) toChat.onclick = () => PL.chatPickSheet('Aufgabe senden', `${ex.title}${ex.due ? ' · bis ' + PL.fmtDate(ex.due) : ''}`, (cid) => PL.chat.sendTask(cid, ex));
       },
     });
   };
