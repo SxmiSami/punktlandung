@@ -52,6 +52,7 @@
     if (chat.isGroup) return `<span class="chat-av ${cls}" style="--c:${colorOf(chat.id)}">${ic('users', 'i-sm')}</span>`;
     const o = C.otherOf(chat);
     const label = o ? (o.name || o.email || '?') : '?';
+    if (o && PL.profile) return PL.profile.av(o.user_id, { cls, label });
     return `<span class="chat-av ${cls}" style="--c:${colorOf(o ? o.user_id : chat.id)}">${esc(label.charAt(0).toUpperCase())}</span>`;
   };
   C.memberColor = (uid) => colorOf(uid);
@@ -118,6 +119,8 @@
         // Anzeigenamen aktuell halten
         const nm = (PL.state.settings.name || '').trim();
         if ((mine.data || []).some((r) => (r.name || '') !== nm)) c.rpc('pl_chat_set_name', { my_name: nm }).then(() => {}, () => {});
+        // Profilbilder und Status der Leute aus den Chats
+        if (PL.profile) PL.profile.refresh();
       } catch (e) {
         C.error = navigator.onLine ? 'error' : null;
       } finally {
@@ -165,6 +168,7 @@
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, (p) => onMessage(p.new))
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'chat_messages' }, (p) => onDelete(p.old))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_members' }, () => soon())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, (p) => { if (PL.profile) PL.profile.onRow(p); })
       .subscribe((status) => {
         C.live = status === 'SUBSCRIBED';
         if (C.live) { C.refresh(); reloadOpen(); }
@@ -178,6 +182,7 @@
     channel = null; C.live = false;
     clearInterval(pollTimer);
     Object.assign(C, { chats: [], members: {}, msgs: {}, more: {}, drafts: {}, unread: 0, loaded: false, error: null });
+    if (PL.profile) Object.assign(PL.profile, { map: {}, ready: false, error: null });
   }
   function reloadOpen() {
     const id = openChatId();
@@ -220,6 +225,7 @@
   function notify(chat, m) {
     const box = document.getElementById('toasts');
     if (!box || document.visibilityState !== 'visible') return;
+    if (PL.profile && PL.profile.myMode() === 'dnd') return;   // Bitte nicht stören
     const t = document.createElement('div');
     t.className = 'toast chat-toast';
     const who = chat.isGroup ? `${C.nameOf(chat.id, m.sender, m.sender_name)} · ${C.title(chat)}` : C.title(chat);

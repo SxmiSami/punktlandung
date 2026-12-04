@@ -671,7 +671,7 @@
     }
     return `<section class="card">${head}
       <div class="account-row">
-        <span class="avatar">${esc((S.user.email || '?').charAt(0).toUpperCase())}</span>
+        ${PL.profile && PL.profile.src(S.user.id) ? PL.profile.av(S.user.id, { cls: 'avatar', dot: false }) : `<span class="avatar">${esc((S.user.email || '?').charAt(0).toUpperCase())}</span>`}
         <div style="min-width:0;flex:1"><div class="row-title">${esc(S.user.email || '')}</div>
           <div class="row-sub" style="display:flex;align-items:center;gap:7px"><span class="sync-dot static" data-sync-dot data-s="${S.status}"></span><span data-sync-label>${esc(PL.syncLabel())}</span></div></div>
       </div>
@@ -685,7 +685,7 @@
   /* ================= Einstellungen ================= */
   /* Übersicht wie bei Cal.com (am Handy als Liste), jeder Bereich als eigene Seite */
   const SECTIONS = [
-    { id: 'profil', g: 'Persönlich', icon: 'users', c: '#FF5B1F', t: 'Profil & Darstellung', d: 'Name, Design, Farbschema, Halbjahr, Inkognito', k: 'name design theme dunkel hell farbe farbschema palette akzent marker apple blau koralle lime navy monochrom halbjahr inkognito privat chat' },
+    { id: 'profil', g: 'Persönlich', icon: 'users', c: '#FF5B1F', t: 'Profil & Darstellung', d: 'Name, Profilbild, Status, Design, Farbschema, Inkognito', k: 'profilbild foto bild avatar status online abwesend nicht stören unsichtbar statusmeldung name design theme dunkel hell farbe farbschema palette akzent marker apple blau koralle lime navy monochrom halbjahr inkognito privat chat' },
     { id: 'konto', g: 'Persönlich', icon: 'cloud', c: '#16A34A', t: 'Konto', d: 'Anmelden, synchronisieren, Passwort ändern', k: 'sync synchronisieren anmelden abmelden passwort admin e-mail' },
     { id: 'abitur', g: 'Schule', icon: 'cap', c: '#8B5CF6', t: 'Abitur-Regeln', d: 'Prüfungen, LK-Gewichtung, Klausuranteil, Prognose', k: 'nrw prüfungen leistungskurs gewichtung klausur anteil prognose fächer einrichten' },
     { id: 'stundenplan', g: 'Schule', icon: 'clock', c: '#3B82F6', t: 'Stundenplan & Untis', d: 'A/B-Wochen, Stundenzeiten, WebUntis', k: 'untis webuntis ab-wochen a/b zeiten stunden hausaufgaben klausuren' },
@@ -699,7 +699,7 @@
     const s = st().settings;
     const seg = (key, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${String(s[key]) === String(v) ? 'on' : ''}" data-action="setting" data-key="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
     switch (id) {
-      case 'profil': return `<section class="card">
+      case 'profil': return `${PL.profileCard ? PL.profileCard() : ''}<section class="card">
           <div class="field"><label for="setName">Dein Name</label><input id="setName" class="input" data-setting="name" value="${esc(s.name)}" placeholder="Optional" maxlength="30"><div class="hint">Erscheint in der Begrüßung und im Chat · höchstens 3 Änderungen pro Tag</div></div>
           <div class="opt-row"><div><div class="t">Design</div><div class="d">Hell, dunkel oder wie dein Gerät</div></div>${seg('theme', [['auto', 'Auto'], ['light', 'Hell'], ['dark', 'Dunkel']])}</div>
           <div class="opt-row pal-row"><div><div class="t">Farbschema</div><div class="d">Gilt für hell und dunkel</div></div>

@@ -1871,7 +1871,7 @@ details.faq code, code { font-family: var(--mono); background: var(--card-2); pa
 @media (min-width: 768px) and (min-height: 501px) {
   .page.chat-page { max-width: none; }
   .chat-layout { display: grid; grid-template-columns: minmax(270px, 330px) minmax(0, 1fr); gap: 12px; height: calc(100dvh - 8px - var(--top-gap) - var(--topbar-h) - 42px); min-height: 440px; }
-  .chat-list-pane, .chat-page.has-active .chat-list-pane { display: flex; flex-direction: column; min-height: 0; background: var(--card); border-radius: 16px; padding: 16px 8px 8px; }
+  .chat-list-pane, .chat-page.has-active .chat-list-pane { --ring: var(--card); display: flex; flex-direction: column; min-height: 0; background: var(--card); border-radius: 16px; padding: 16px 8px 8px; }
   .chat-list-pane .page-head { margin: 0 8px 12px; align-items: center; }
   .chat-list-pane .page-title { font-size: 22px; }
   .chat-list-pane .eyebrow { font-size: 12.5px; margin-bottom: 1px; }
@@ -1924,6 +1924,124 @@ html.f-pad .chat-compose .send-l { display: none; }
 .cd-kv b { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cd-empty { margin: 0; font-size: 13px; color: var(--muted); }
 .cd-more { margin-top: 14px; align-self: flex-start; }
+
+/* ---------- Profilbild und Anwesenheit ----------
+   Der Punkt unten rechts trägt Form und Farbe (auch ohne Farbsehen lesbar):
+   online = voll, abwesend = Mond, bitte nicht stören = Balken, unsichtbar = Ring.
+   --ring ist die Fläche dahinter, damit der Punkt freigestellt wirkt. */
+.chat-av, .avatar { position: relative; }
+.chat-av.has-img { background: var(--card-2); }
+.chat-av img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.chat-av.xs { width: 26px; height: 26px; font-size: 11.5px; }
+.chat-av.xl { width: 88px; height: 88px; font-size: 32px; }
+.pres {
+  --pc: var(--ok); --d: 12px; --rw: 2.5px;
+  position: absolute; right: -1px; bottom: -1px; width: var(--d); height: var(--d); border-radius: 50%;
+  background: var(--pc); box-shadow: 0 0 0 var(--rw) var(--ring); overflow: hidden;
+}
+.chat-av.sm .pres { --d: 11px; }
+.chat-av.xs .pres, .avatar .pres { --d: 9px; --rw: 2px; right: -2px; bottom: -2px; }
+.chat-av.xl .pres { --d: 20px; --rw: 4px; right: 2px; bottom: 2px; }
+.pres-idle { --pc: var(--warn); }
+.pres-dnd { --pc: var(--danger); }
+.pres-idle::after { content: ""; position: absolute; width: 64%; height: 64%; left: -8%; top: -8%; border-radius: 50%; background: var(--ring); }
+.pres-dnd::after { content: ""; position: absolute; left: 22%; right: 22%; top: 50%; height: max(2px, 18%); transform: translateY(-50%); border-radius: 99px; background: var(--ring); }
+.pres-invisible { --pc: var(--ring); box-shadow: 0 0 0 var(--rw) var(--ring), inset 0 0 0 max(2px, calc(var(--d) * .22)) var(--muted); }
+.pres.inl { position: relative; right: auto; bottom: auto; display: inline-block; flex: none; --d: 12px; box-shadow: none; }
+.pres-invisible.inl { box-shadow: inset 0 0 0 2.5px var(--muted); }
+/* Flächen, auf denen ein Bild steht (vererbt, das innerste gewinnt) */
+:root { --ring: var(--page); }
+.card, .lst, .chat-details { --ring: var(--card); }
+.chat-row.on, .chat-pane { --ring: var(--page); }
+.sheet { --ring: var(--sheet-bg); }
+.sheet .card, .pres-list, .person-status, .person-kv { --ring: var(--sheet-card); }
+@media (hover: hover) and (pointer: fine) {
+  .row-click:hover { --ring: color-mix(in srgb, var(--text) 4%, var(--card)); }
+  .cd-click:hover { --ring: var(--card-2); }
+}
+
+/* Eigenes Bild in der Chat-Liste */
+.me-btn { background: transparent; }
+.me-btn .chat-av.xs { width: 30px; height: 30px; font-size: 13px; }
+
+/* Gruppen: Bild neben der letzten Nachricht einer Reihe */
+.msg.has-av { position: relative; padding-left: 34px; max-width: min(calc(82% + 34px), 554px); }
+.msg-av { position: absolute; left: 0; bottom: 0; display: block; border-radius: 50%; }
+.msg-av .chat-av { display: grid; }
+
+/* Mitglieder in der rechten Spalte */
+.cd-row > .chat-av { flex: none; overflow: visible; }
+.cd-person > span:not(.chat-av) { display: flex; flex-direction: column; min-width: 0; }
+.cd-person > span b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.cd-person > span small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cd-status { margin: 0 0 10px; font-size: 13px; line-height: 1.4; color: var(--text); overflow-wrap: anywhere; }
+.member-row { padding: 8px 4px; }
+.member-row > .i { color: var(--muted); flex: none; }
+
+/* Profil einer Person */
+.person-top { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 4px 0 18px; }
+.person-top .chat-av { margin-bottom: 12px; }
+.person-top > b { font-size: 20px; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.person-pres { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+.person-pres .pres.inl { --d: 10px; }
+.person-status { margin: 12px 0 0; padding: 8px 16px; max-width: 34ch; border-radius: 14px; background: var(--sheet-card); font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.person-kv { padding: 12px 16px; border-radius: 12px; background: var(--sheet-card); margin-bottom: 4px; }
+
+/* Dein Status */
+.pres-list { display: flex; flex-direction: column; border-radius: 14px; background: var(--sheet-card); padding: 4px; }
+.pres-opt { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px; border-radius: 10px; text-align: left; color: var(--text); }
+.pres-opt + .pres-opt::before { content: ""; position: absolute; left: 44px; right: 10px; top: 0; height: 1px; background: var(--line); }
+.pres-opt:hover::before, .pres-opt:hover + .pres-opt::before { opacity: 0; }
+@media (hover: hover) and (pointer: fine) { .pres-opt:hover { background: color-mix(in srgb, var(--text) 4%, transparent); --ring: color-mix(in srgb, var(--text) 4%, var(--sheet-card)); } }
+.pres-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pres-ic { flex: none; width: 22px; display: grid; place-items: center; }
+.pres-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pres-txt b { font-weight: 500; font-size: 15px; }
+.pres-txt span { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.pres-check { flex: none; width: 18px; height: 18px; color: var(--accent-2); opacity: 0; transition: opacity .15s; }
+.pres-opt.on .pres-check { opacity: 1; }
+.status-in { position: relative; }
+.status-in .input { padding-right: 44px; }
+.status-in .icon-btn { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; background: transparent; color: var(--muted); }
+.status-in .icon-btn:active { transform: translateY(-50%) scale(.94); }
+.status-until { border-top: 0; flex-direction: column; align-items: stretch; gap: 8px; transition: opacity .2s; }
+.status-until.off { opacity: .4; pointer-events: none; }
+.sheet .opt-row.status-until > div:first-child { flex: none; }
+.status-until .seg { display: flex; flex-wrap: nowrap; }
+.status-until .seg button { flex: 1; }
+
+/* Profilbild zuschneiden */
+.crop { display: grid; place-items: center; }
+.crop-stage {
+  position: relative; width: min(300px, 100%); aspect-ratio: 1; border-radius: 50%;
+  background: var(--card-2); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+}
+/* Außerhalb des Kreises bleibt das Bild abgedunkelt sichtbar, damit man weiß, was noch da ist */
+.crop { overflow: hidden; margin: 0 -16px; padding: 24px 0; background: #000; }
+.crop-stage::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; box-shadow: 0 0 0 9999px rgb(0 0 0 / .55), inset 0 0 0 1px rgb(255 255 255 / .5); }
+.crop-stage.grab { cursor: grabbing; }
+.crop-stage:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.crop-stage canvas { position: absolute; left: 50%; top: 50%; max-width: none; transform-origin: center; pointer-events: none; will-change: transform; }
+.crop-zoom { display: flex; align-items: center; gap: 12px; max-width: 300px; margin: 16px auto 0; color: var(--muted); }
+.crop-zoom .range, .crop-zoom input { flex: 1; accent-color: var(--accent); height: 28px; }
+.crop-zoom .i { flex: none; width: 16px; height: 16px; }
+.crop-zoom .i:last-child { width: 22px; height: 22px; }
+.crop-hint { text-align: center; max-width: 36ch; margin: 10px auto 4px; }
+
+/* Einstellungen → Profil */
+.prof-top { display: flex; align-items: center; gap: 16px; padding-bottom: 14px; }
+.prof-av { position: relative; flex: none; border-radius: 50%; }
+.prof-av:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.prof-cam { position: absolute; left: -2px; bottom: -2px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--card-2); color: var(--text); box-shadow: 0 0 0 3px var(--ring); }
+.prof-txt { min-width: 0; display: flex; flex-direction: column; }
+.prof-txt > b { font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prof-txt > span { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prof-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.prof-status { width: 100%; justify-content: flex-start; text-align: left; color: var(--text); border-radius: 0; }
+.prof-status > div { flex: 1; }
+.prof-status > .i { color: var(--muted); flex: none; }
+.prof-status { margin: 0 -8px; width: calc(100% + 16px); padding-left: 8px; padding-right: 8px; border-radius: 10px; transition: background-color .12s; }
+@media (hover: hover) and (pointer: fine) { .prof-status:hover { background: color-mix(in srgb, var(--text) 4%, transparent); --ring: color-mix(in srgb, var(--text) 4%, var(--card)); } }
 
 /* ============================================================
    Neuigkeiten

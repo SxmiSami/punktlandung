@@ -2,12 +2,16 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.18.17';
+PL.VERSION = '0.19.0';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.19.0', items: [
+    { icon: 'camera', title: 'Profilbild im Chat', text: 'Wähle unter Einstellungen → Profil & Darstellung ein Foto und schneide es selbst zu. Deine Chat-Partner sehen es in der Chat-Liste, im Chat und in Gruppen neben deinen Nachrichten.' },
+    { icon: 'chat', title: 'Online, abwesend, bitte nicht stören', text: 'Neben jedem Bild siehst du, wer gerade online ist. Das läuft automatisch; du kannst dich aber auch abwesend, auf „Bitte nicht stören“ oder unsichtbar stellen und eine Statusmeldung wie „In der Bibliothek“ setzen. Tipp dazu oben in der Chat-Liste auf dein Bild.' },
+  ] },
   { v: '0.18.17', silent: true, items: [
     { icon: 'check', title: 'Fachwechsel rückgängig machen', text: 'Wählst du für eine Abiprüfung aus Versehen ein anderes Fach, holst du Fach und Punkte mit „Rückgängig“ zurück. Außerdem ist „Heute“ im Stundenplan sofort klickbar, sobald du weitergeblättert hast.' },
   ] },

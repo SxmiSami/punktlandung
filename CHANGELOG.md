@@ -3,6 +3,13 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.19.0
+- **Profilbild**: Unter Einstellungen → Profil & Darstellung ein Foto wählen und selbst zuschneiden (Ziehen, zwei Finger, Mausrad oder Regler; Pfeiltasten und +/−). Gespeichert als 256 × 256 JPEG in `profile_avatars`; andere laden es nur bei einer neuen Versionsnummer nach und halten es zwischengespeichert
+- **Anwesenheit wie bei Discord**: Online, solange die App offen ist; abwesend im Hintergrund oder nach 10 Minuten ohne Eingabe; offline nach gut 2 Minuten ohne Meldung oder sofort beim Schließen. Von Hand: Abwesend, Bitte nicht stören (keine Chat-Hinweise in der App), Unsichtbar (die Datenbank speichert dann keine Meldungen)
+- **Statusmeldung**: bis 60 Zeichen mit Vorschlägen, verschwindet auf Wunsch nach 1 Std., 4 Std. oder am Ende des Tages
+- **Im Chat**: Bild und Punkt in Chat-Liste, Übersicht, Kopfzeile, Chat-Infos und rechter Spalte; im Einzelchat steht oben „Online · Statusmeldung“ statt der E-Mail; in Gruppen das Bild neben der letzten Nachricht einer Reihe, antippen öffnet das Profil mit „Nachricht schreiben“. Das eigene Bild oben in der Chat-Liste öffnet „Dein Status“
+- **Sichtbarkeit**: Nur wer mit einem einen Chat teilt, sieht Bild, Anwesenheit und Statusmeldung (Row Level Security in `supabase/profile.sql`, einmal in Supabase ausführen)
+
 ## 0.18.17
 - **Abiprüfung**: Wer für eine Prüfung ein anderes Fach wählt, sieht „Punkte des alten Fachs entfernt“ mit **Rückgängig** – ein versehentlicher Wechsel kostet keine eingetragenen Punkte mehr
 - **Fix**: „Heute“ im Stundenplan war nach dem Blättern mit Pfeilen oder Wischen noch gut eine Sekunde ausgegraut; jetzt schaltet er sofort um. Mitten im Einrasten springt „Heute“ von der angesteuerten Woche aus zurück

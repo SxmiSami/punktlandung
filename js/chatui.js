@@ -55,11 +55,23 @@
   const eyebrow = () => (C.unread ? `${C.unread} ungelesen` : C.loaded ? `${C.chats.length} ${C.chats.length === 1 ? 'Chat' : 'Chats'}` : 'Mit Freunden');
 
   /* ---------- Unterhaltung ---------- */
+  const P = () => PL.profile;
+  /* Einzelchat: Anwesenheit und Statusmeldung, ohne eingerichtete Profile die E-Mail */
+  function directLine(chat) {
+    const o = C.otherOf(chat);
+    if (!o) return 'Du bist allein in diesem Chat';
+    return (P() && P().ready && P().line(o.user_id)) || o.email || '';
+  }
+  /* Kleines Bild eines Mitglieds (Gruppen) */
+  const memberAv = (chatId, uid, cls) => {
+    const label = uid === me() ? C.myName() : C.nameOf(chatId, uid);
+    return P() ? P().av(uid, { cls, label }) : `<span class="chat-av ${cls}" style="--c:${C.memberColor(uid)}">${esc(label.charAt(0).toUpperCase())}</span>`;
+  };
   function headInner(chat) {
     const members = C.members[chat.id] || [];
     const sub = chat.stub ? ''
       : chat.isGroup ? members.map((m) => (m.user_id === me() ? 'Du' : C.nameOf(chat.id, m.user_id))).join(', ')
-      : ((C.otherOf(chat) || {}).email || 'Du bist allein in diesem Chat');
+      : directLine(chat);
     return `<a class="icon-btn chat-back" href="#/chat" aria-label="Zurück">${ic('chevron-left')}</a>
       <button type="button" class="chat-who" ${chat.stub ? 'disabled' : `data-action="chat-info" data-id="${chat.id}"`}>
         ${chat.stub ? '' : C.avatar(chat, 'sm')}
@@ -68,6 +80,7 @@
       ${chat.stub ? '' : `<button type="button" class="icon-btn" data-action="chat-info" data-id="${chat.id}" aria-label="Chat-Infos">${ic('info')}</button>`}`;
   }
 
+  const memberOf = (chatId, uid) => (C.members[chatId] || []).find((x) => x.user_id === uid);
   const same = (a, b) => a && b && a.kind !== 'system' && b.kind !== 'system' && a.sender === b.sender
     && dayKey(a.created_at) === dayKey(b.created_at) && Math.abs(new Date(b.created_at) - new Date(a.created_at)) < 5 * 60e3;
 
@@ -92,7 +105,12 @@
     const t = `<span class="t">${m.pending ? ic('clock') : ''}${timeOf(m.created_at)}</span>`;
     const gif = C.gifOf(m);
     const inner = m.kind === 'note' ? noteCard(m, t) : m.kind === 'event' ? eventCard(m, t) : gif ? gifCard(gif, t) : `<div class="bubble">${linkify(m.body)}${t}</div>`;
-    return `<div class="msg ${mine ? 'mine' : ''} ${first ? 'first' : ''} ${last ? 'tail' : ''} ${m.failed ? 'failed' : ''}" data-msg="${m.id}">${name}${inner}${m.failed ? `<span class="msg-fail">${ic('alert')} Nicht gesendet – antippen</span>` : ''}</div>`;
+    // In Gruppen: Bild der Person neben der letzten Nachricht einer Reihe (antippen = Profil)
+    const withAv = chat.isGroup && !mine;
+    const av = withAv && last ? (memberOf(chat.id, m.sender)
+      ? `<button type="button" class="msg-av" data-action="person" data-uid="${esc(m.sender)}" data-chat="${chat.id}" aria-label="Profil von ${esc(C.nameOf(chat.id, m.sender, m.sender_name))}">${memberAv(chat.id, m.sender, 'xs')}</button>`
+      : `<span class="msg-av">${P() ? `<span class="chat-av xs" style="--c:${C.memberColor(m.sender)}">${esc(C.nameOf(chat.id, m.sender, m.sender_name).charAt(0).toUpperCase())}</span>` : ''}</span>`) : '';
+    return `<div class="msg ${mine ? 'mine' : ''} ${withAv ? 'has-av' : ''} ${first ? 'first' : ''} ${last ? 'tail' : ''} ${m.failed ? 'failed' : ''}" data-msg="${m.id}">${name}${inner}${av}${m.failed ? `<span class="msg-fail">${ic('alert')} Nicht gesendet – antippen</span>` : ''}</div>`;
   }
 
   function gifCard(g, t) {
@@ -137,13 +155,17 @@
     const other = C.otherOf(chat);
     const sec = (title, body) => `<section class="cd-sec"><h3>${title}</h3>${body}</section>`;
     const people = chat.isGroup
-      ? sec(`Mitglieder <span>${members.length}</span>`, members.map((m) => `<div class="cd-row"><span class="cd-dot" style="--c:${C.memberColor(m.user_id)}">${esc((m.user_id === me() ? 'Du' : C.nameOf(chat.id, m.user_id)).charAt(0).toUpperCase())}</span><span>${esc(m.user_id === me() ? 'Du' : C.nameOf(chat.id, m.user_id))}</span></div>`).join(''))
-      : sec('Kontakt', `<div class="cd-kv"><span>E-Mail</span><b>${esc((other || {}).email || '–')}</b></div>`);
+      ? sec(`Mitglieder <span>${members.length}</span>`, members.map((m) => {
+        const self = m.user_id === me();
+        const line = P() && P().ready ? P().line(m.user_id) : '';
+        return `<button type="button" class="cd-row cd-click cd-person" data-action="person" data-uid="${esc(m.user_id)}" data-chat="${chat.id}">${memberAv(chat.id, m.user_id, 'xs')}<span><b>${esc(self ? 'Du' : C.nameOf(chat.id, m.user_id))}</b>${line ? `<small>${esc(line)}</small>` : ''}</span></button>`;
+      }).join(''))
+      : sec('Kontakt', `${other && P() && P().statusText(other.user_id) ? `<p class="cd-status">${esc(P().statusText(other.user_id))}</p>` : ''}<div class="cd-kv"><span>E-Mail</span><b>${esc((other || {}).email || '–')}</b></div>`);
     const fileRows = notes.length ? notes.map((m) => { const p = m.payload || {}; return `<button type="button" class="cd-row cd-click" data-action="chat-note-open" data-chat="${m.chat_id}" data-id="${m.id}">${ic('file', 'i-sm')}<span>${esc(p.title || 'Lernzettel')}</span><small>${esc(p.subject_short || '')}</small></button>`; }).join('')
       : `<p class="cd-empty">Noch keine Dateien in diesem Chat</p>`;
     const evRows = events.length ? events.map((m) => { const p = m.payload || {}; return `<div class="cd-row">${ic('calendar', 'i-sm')}<span>${esc(p.title || p.type || 'Termin')}${p.subject_short ? ' · ' + esc(p.subject_short) : ''}</span><small>${p.date ? esc(PL.fmtDate(p.date)) : ''}</small></div>`; }).join('')
       : `<p class="cd-empty">Noch keine Termine in diesem Chat</p>`;
-    return `<div class="cd-top">${C.avatar(chat)}<div><b>${esc(C.title(chat))}</b><span>${chat.isGroup ? `Gruppe · ${members.length} Personen` : 'Einzelchat'}</span></div></div>
+    return `<div class="cd-top">${C.avatar(chat)}<div><b>${esc(C.title(chat))}</b><span>${chat.isGroup ? `Gruppe · ${members.length} Personen` : other && P() && P().ready ? esc(P().LABEL[P().presence(other.user_id)] || '') : 'Einzelchat'}</span></div></div>
       ${people}
       ${sec('Geteilte Dateien', fileRows)}
       ${sec('Termine', evRows)}
@@ -235,7 +257,7 @@
     return `<div class="page chat-page ${chat ? 'has-active' : 'view'}" data-chat-root data-chat-id="${esc(arg || '')}" data-chat-mode="${modeOf(arg)}">
       <div class="chat-layout">
         <div class="chat-list-pane">
-          ${pageHead(`${settingsBtn()}<button class="btn btn-primary hide-mobile" data-action="new-chat">${ic('plus', 'i-sm')} Neuer Chat</button>`)}
+          ${pageHead(`${PL.profile ? PL.profile.meBtn() : ''}${settingsBtn()}<button class="btn btn-primary hide-mobile" data-action="new-chat">${ic('plus', 'i-sm')} Neuer Chat</button>`)}
           <div class="chat-list-wrap" data-chat-list>${listHtml(arg)}</div>
         </div>
         <section class="chat-pane">${chat ? convHtml(chat)
@@ -538,12 +560,18 @@
     const friends = C.friends().filter((e) => !inChat.has(e.toLowerCase()));
     const other = C.otherOf(chat);
     const html = `
-      ${PL.sheetHead(esc(C.title(chat)), chat.isGroup ? `Gruppe · ${members.length} Mitglieder` : 'Einzelchat')}
+      ${PL.sheetHead(chat.isGroup || !(other && PL.profile && PL.profile.ready) ? esc(C.title(chat)) : 'Chat-Infos', chat.isGroup ? `Gruppe · ${members.length} Mitglieder` : 'Einzelchat')}
+      ${!chat.isGroup && other && PL.profile ? PL.profile.personTop(other.user_id, C.title(chat)) : ''}
       ${chat.isGroup ? `<div class="field"><label for="ciName">Name der Gruppe</label><div style="display:flex;gap:8px"><input id="ciName" class="input" maxlength="60" value="${esc(chat.name)}" style="flex:1"><button type="button" class="btn" data-rename hidden>Speichern</button></div></div>` : ''}
       <div class="sec-title">Mitglieder<span>${members.length}</span></div>
-      <div class="list" style="margin-bottom:14px">${members.map((m) => `
-        <div class="row" style="padding:8px 4px"><span class="chat-av sm" style="--c:${C.memberColor(m.user_id)}">${esc((m.name || m.email || '?').charAt(0).toUpperCase())}</span>
-          <span class="row-main"><span class="row-title" style="display:block">${esc(m.user_id === me() ? 'Du' : C.nameOf(chatId, m.user_id))}</span><span class="row-sub" style="display:block">${esc(m.email)}</span></span></div>`).join('')}</div>
+      <div class="list" style="margin-bottom:14px">${members.map((m) => {
+        const self = m.user_id === me();
+        const line = chat.isGroup && PL.profile && PL.profile.ready ? PL.profile.line(m.user_id) : '';
+        const click = chat.isGroup && !self;
+        return `
+        <${click ? `button type="button" data-action="person" data-uid="${esc(m.user_id)}" data-chat="${chatId}"` : 'div'} class="row ${click ? 'row-click' : ''} member-row">${memberAv(chatId, m.user_id, 'sm')}
+          <span class="row-main"><span class="row-title" style="display:block">${esc(self ? 'Du' : C.nameOf(chatId, m.user_id))}</span><span class="row-sub" style="display:block">${esc(line || m.email)}</span></span>${click ? ic('chevron-right', 'i-sm') : ''}</${click ? 'button' : 'div'}>`;
+      }).join('')}</div>
       ${chat.isGroup ? `<form data-add-form class="field"><label for="ciEmail">Jemanden hinzufügen</label>
         <div style="display:flex;gap:8px"><input id="ciEmail" class="input" type="email" inputmode="email" autocomplete="off" placeholder="name@beispiel.de" style="flex:1"><button type="submit" class="btn btn-primary" data-add>Hinzufügen</button></div></form>
         ${friends.length ? `<div class="${chipsWrap};margin:-6px 0 14px">${friends.map((e) => `<button type="button" class="chip" data-friend="${esc(e)}">${ic('plus', 'i-sm')} ${esc(e)}</button>`).join('')}</div>` : ''}` : ''}

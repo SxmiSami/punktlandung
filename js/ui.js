@@ -158,7 +158,7 @@
     let y0 = null, x0 = 0, dy = 0, hist = [];
     const scrim = () => sh.parentElement && sh.parentElement.querySelector('.sheet-backdrop');
     const start = (e) => {
-      if (!sh.querySelector('.sheet-handle') || sh.scrollTop > 0 || e.target.closest('.chips, .seg')) return;
+      if (!sh.querySelector('.sheet-handle') || sh.scrollTop > 0 || e.target.closest('.chips, .seg, [data-noswipe]')) return;
       y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; hist = [{ y: y0, t: performance.now() }]; sh.style.transition = 'none';
       const s = scrim(); if (s) s.style.transition = 'none';
     };

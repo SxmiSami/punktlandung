@@ -87,7 +87,7 @@
     const mail = PL.sync.user ? (PL.sync.user.email || '') : '';
     const initial = (nm || mail).charAt(0).toUpperCase();
     h += `<a class="side-account ${r.name === 'einstellungen' ? 'active' : ''}" href="#/einstellungen" title="Einstellungen" aria-label="Einstellungen">
-      <span class="avatar">${initial ? esc(initial) : ic('settings')}</span>
+      ${PL.sync.user && PL.profile && PL.profile.src(PL.sync.user.id) ? PL.profile.av(PL.sync.user.id, { cls: 'avatar', label: initial || '?', dot: false }) : `<span class="avatar">${initial ? esc(initial) : ic('settings')}</span>`}
       <span class="who"><b>${esc(nm || 'Einstellungen')}</b><small>${esc(mail || 'Nur auf diesem Gerät')}</small></span>
       ${PL.sync.user ? PL.syncDot().replace('sync-dot', 'sync-dot static') : ''}${ic('settings')}</a>`;
     return h;

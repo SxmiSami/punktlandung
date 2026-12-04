@@ -76,6 +76,10 @@ Damit ihr euch in der App schreiben könnt (einzeln oder in Gruppen):
 
 Das legt die Tabellen für Chats und Nachrichten an. Nachrichten sieht nur, wer im Chat ist. Beim Anlegen eines neuen Chats stehen die Leute, mit denen man schon einen Chat hat. Andere findet man per Namenssuche – aber nur, wer in den Einstellungen den Inkognito-Modus ausgeschaltet hat. Inkognito ist für alle Konten standardmäßig an; wer inkognito ist, lässt sich nur mit der vollständigen E-Mail-Adresse hinzufügen. Wer `chat.sql` schon früher ausgeführt hat, führt die Datei einfach noch einmal aus (das entfernt die alte Liste aller Konten und richtet die Namenssuche ein). Lernzettel, die in einen Chat geschickt werden, dürfen alle im Chat öffnen. Neue Nachrichten kommen sofort an (Supabase Realtime); falls Realtime nicht geht, holt die App sie alle 20 Sekunden.
 
+### Profilbild und Status
+
+Danach im SQL Editor genauso den Inhalt von [`supabase/profile.sql`](supabase/profile.sql) ausführen. Das legt Profilbild, Anwesenheit (Online, Abwesend, Bitte nicht stören, Unsichtbar) und Statusmeldung an. Sehen kann das nur, wer mit einem in mindestens einem Chat ist. Die App meldet jede Minute, ob sie offen ist; wer sich gut zwei Minuten nicht gemeldet hat, gilt als offline. Unsichtbar speichert die Datenbank gar keine Meldungen. Ohne diese Datei läuft der Chat wie bisher, in den Einstellungen steht dann ein Hinweis.
+
 ### GIFs im Chat (optional)
 
 Für die GIF-Suche im Chat braucht die App einen kostenlosen Schlüssel von GIPHY:
