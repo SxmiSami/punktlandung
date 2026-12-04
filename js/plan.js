@@ -245,7 +245,7 @@
       const e = x.e, sub = PL.subject(e.subjectId), n = PL.daysUntil(e.date);
       const slot = PL.eventSlotText ? PL.eventSlotText(e) : '';
       return `<button class="lrow link" data-action="open-event" data-id="${e.id}">${sub ? `<span class="subj-code" style="--c:${sub.color}">${esc(sub.short)}</span>` : `<span class="ico-tile">${ic('calendar')}</span>`}
-        <span class="t"><b>${esc(PL.eventName ? PL.eventName(e) : e.title || e.type)}</b><span>${dayHead(PL.parseDate(e.date), n)}, ${shortDate(e.date)}${slot ? ' · ' + slot : ''}</span></span>
+        <span class="t"><b>${esc(PL.eventName ? PL.eventName(e) : e.title || e.type)}</b><span>${dayHead(PL.parseDate(e.date), n)}, ${shortDate(e.date)}${slot ? ' · ' + slot : ''}</span>${PL.topicMeter ? PL.topicMeter(e, 'tp-line') : ''}</span>
         <span class="r ${n <= 2 ? 'soon' : ''}">${PL.relDays(n)}</span></button>`;
     };
     const shown = list.slice(0, 8);
@@ -393,14 +393,14 @@
     return `${strip}<div class="lst" data-swipe-week>${evRows}${rows || (evRows ? '' : `<div class="empty">${st().lessons.length ? 'Kein Unterricht an diesem Tag' : 'Noch kein Stundenplan. Tippe oben auf Bearbeiten, um Stunden einzutragen.'}</div>`)}</div>`;
   }
 
-  /* Seitenspalte: Klausuren und Tests mit Countdown, Belastung als ruhige Balken */
+  /* Seitenspalte: Klausuren und Tests mit Countdown und Lernstand */
   function examsGroup() {
     const today = PL.today();
     const up = st().events.filter((e) => e.date >= today && PL.LOAD_WEIGHTS[e.type]).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
     return `<section class="grp"><div class="grp-h"><h2>Klausuren und Tests</h2><button class="link-btn" data-action="plan-mode" data-v="events">Alle Termine ${ic('chevron-right')}</button></div><div class="lst">${up.length ? up.map((e) => {
       const sub = PL.subject(e.subjectId), n = PL.daysUntil(e.date);
       return `<button class="lrow link" data-action="open-event" data-id="${e.id}">${sub ? `<span class="subj-code" style="--c:${sub.color}">${esc(sub.short)}</span>` : `<span class="ico-tile">${ic('calendar')}</span>`}
-        <span class="t"><b>${esc(PL.eventName ? PL.eventName(e) : e.title || e.type)}</b><span>${shortDate(e.date)}${PL.eventSlotText ? ' · ' + PL.eventSlotText(e) : ''}</span></span><span class="r ${n <= 2 ? 'soon' : ''}">${PL.relDays(n)}</span></button>`;
+        <span class="t"><b>${esc(PL.eventName ? PL.eventName(e) : e.title || e.type)}</b><span>${shortDate(e.date)}${PL.eventSlotText ? ' · ' + PL.eventSlotText(e) : ''}</span>${PL.topicMeter ? PL.topicMeter(e, 'tp-line') : ''}</span><span class="r ${n <= 2 ? 'soon' : ''}">${PL.relDays(n)}</span></button>`;
     }).join('') : '<div class="empty">Keine Klausuren oder Tests geplant</div>'}</div></section>`;
   }
   /* Belastung der nächsten Wochen: Balken in einer neutralen Farbe, Höhe = Klausuren, Tests und Aufgaben */
@@ -415,9 +415,6 @@
     }).join('');
     return `<div class="lbars" role="img" aria-label="Belastung pro Woche: ${W.map((w) => `KW ${w.kw} ${w.exams + w.tasks}`).join(', ')}">${bars}</div>`;
   };
-  function loadGroup() {
-    return `<section class="grp"><div class="grp-h"><h2>Belastung</h2><span class="meta">Termine und Aufgaben pro Woche</span></div><div class="lst pad">${PL.loadBars(6)}</div></section>`;
-  }
 
   /* ================= Kalender: Woche & Termine ================= */
   PL.ui.planEdit = false;
@@ -538,7 +535,7 @@
       </section>
       ${legend}
       <p class="foot-note">${hint}</p></div></div></div>
-      ${edit ? '' : `<div class="cal-side">${examsGroup()}${loadGroup()}</div>`}</div>
+      ${edit ? '' : `<div class="cal-side">${examsGroup()}</div>`}</div>
     </div>`;
   };
 

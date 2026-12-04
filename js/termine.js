@@ -39,6 +39,23 @@
     const t = (e.title && e.title !== e.type ? e.title : '').replace(new RegExp('^' + (e.type || '') + '\\s*[–:-]\\s*'), '');
     return sub ? sub.name + (t ? ' – ' + t : '') : (t || e.type);
   };
+  /* ---------- Themen & Lernstand ----------
+     e.topics = [{ id, text, done }]: was in der Klausur drankommt, abgehakt, sobald es sitzt */
+  PL.topicProgress = function (e) {
+    const t = (e && Array.isArray(e.topics)) ? e.topics : [];
+    if (!t.length) return null;
+    const done = t.filter((x) => x.done).length;
+    return { done, total: t.length, p: done / t.length };
+  };
+  const topicWord = (n) => (n === 1 ? 'Thema' : 'Themen');
+  PL.topicText = (pr) => (pr.done === pr.total ? `Alle ${pr.total} ${topicWord(pr.total)} gelernt` : `${pr.done} von ${pr.total} ${topicWord(pr.total)} gelernt`);
+  /* Schmaler Balken plus „3/5“ – für Zeilen in Listen */
+  PL.topicMeter = function (e, cls = '') {
+    const pr = PL.topicProgress(e);
+    if (!pr) return '';
+    return `<span class="tp ${pr.done === pr.total ? 'full' : ''} ${cls}" role="img" aria-label="${esc(PL.topicText(pr))}"><span class="tp-bar"><i style="--p:${pr.p.toFixed(3)}"></i></span><span class="tp-n">${pr.done}/${pr.total}</span></span>`;
+  };
+
   const filesOf = (e) => { try { return PL.files && PL.isExamEvent(e) ? PL.files.notesForExam(e.id).length : 0; } catch (_) { return 0; } };
   const cdClass = (n) => (n <= 0 ? 'today' : n <= 3 ? 'soon' : '');
   /* Inhalt der kleinen Kalender-Kästchen: Fachkürzel + Art, ohne Fach der Titel */
@@ -60,7 +77,7 @@
     const slot = opts.slot === false ? '' : PL.eventSlotText(e);
     const files = filesOf(e);
     const meta = [opts.day ? esc(shortDay(e.date)) : '', slot, files ? `${ic('file', 'i-sm')} ${files}` : ''].filter(Boolean).join(' · ');
-    const sub = typeTag(e) + (meta ? `<span class="ev-meta">${meta}</span>` : '');
+    const sub = typeTag(e) + (meta ? `<span class="ev-meta">${meta}</span>` : '') + PL.topicMeter(e);
     return `<button class="row row-click ev-row" data-action="open-event" data-id="${e.id}">
       ${dateBox(e)}
       <span class="row-main"><span class="row-title ev-title">${esc(PL.eventName(e))}</span>
@@ -83,6 +100,11 @@
     }).join('');
     // wie viele große Prüfungen in den nächsten 14 Tagen?
     const soon = exams.filter((x) => PL.daysUntil(x.date) <= 14).length;
+    // Lernstand: wie viel vom Stoff sitzt schon?
+    const pr = PL.topicProgress(e);
+    const learn = pr
+      ? `<div class="ev-learn ${pr.done === pr.total ? 'full' : ''}"><div class="ev-learn-h"><span>${esc(PL.topicText(pr))}</span><b class="num">${Math.round(pr.p * 100)} %</b></div><span class="tp-bar"><i style="--p:${pr.p.toFixed(3)}"></i></span></div>`
+      : `<div class="ev-learn empty-learn">${ic('plus', 'i-sm')} Themen eintragen und abhaken, was sitzt</div>`;
     return `<section class="card ev-hero k-${PL.eventKind(e)}" ${sub ? `style="--c:${sub.color}"` : ''}>
       <button type="button" class="ev-hero-main" data-action="open-event" data-id="${e.id}">
         <div class="ev-hero-txt">
@@ -90,6 +112,7 @@
           <div class="ev-hero-eyebrow">Nächste${e.type === 'Test' ? 'r' : e.type === 'Referat' ? 's' : ''} ${esc(e.type)}</div>
           <div class="ev-hero-when">${ic('calendar', 'i-sm')} ${esc(longDay(e.date))}</div>
           ${slot ? `<div class="ev-hero-when">${ic('clock', 'i-sm')} ${slot}</div>` : ''}
+          ${learn}
           <div class="ev-hero-tags">${files ? `<span class="tag">${ic('file', 'i-sm')} ${files} ${files === 1 ? 'Datei' : 'Dateien'}</span>` : ''}${soon > 1 ? `<span class="tag">${soon} Prüfungen in 2 Wochen</span>` : ''}</div>
         </div>
         <div class="ev-hero-count ${cdClass(n)}"><b class="num">${big}</b>${n > 1 ? '<span>Tage</span>' : ''}</div>
@@ -202,7 +225,6 @@
           ${list}
           ${pastHtml}
         </div>
-        ${all.length || st().tasks.some((t) => !t.done) ? `<div class="ev-load">${PL.workloadCard(8)}</div>` : ''}
       </div>
     </div>`;
   };

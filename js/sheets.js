@@ -228,11 +228,93 @@
       <button type="button" class="btn btn-sm" data-action="add-note" data-exam="${ex.id}" data-subject="${ex.subjectId || ''}" style="margin-bottom:14px">${ic('upload', 'i-sm')} Datei hinzufügen</button>`;
   }
 
+  /* Themen der Klausur: abhaken, was sitzt. Bei einem bestehenden Termin wird jede Änderung
+     sofort gespeichert (wie bei Aufgaben), bei einem neuen erst mit „Speichern“. */
+  const topicRow = (t) => `<div class="tp-row ${t.done ? 'done' : ''}" data-tid="${t.id}">
+      <button type="button" class="chk ${t.done ? 'on' : ''}" data-tp-toggle aria-pressed="${t.done}" aria-label="Verstanden: ${esc(t.text)}">${ic('check')}</button>
+      <button type="button" class="tp-t" data-tp-toggle tabindex="-1">${esc(t.text)}</button>
+      <button type="button" class="icon-btn tp-del" data-tp-del aria-label="Thema entfernen: ${esc(t.text)}" title="Entfernen">${ic('x', 'i-sm')}</button></div>`;
+  function topicsHtml(topics, hidden) {
+    const pr = PL.topicProgress({ topics });
+    return `<div class="tp-sec" data-tp-sec ${hidden ? 'hidden' : ''}>
+      <div class="sec-title" style="margin-top:4px">Themen<span data-tp-count>${pr ? `${pr.done} von ${pr.total}` : ''}</span></div>
+      <div class="tp-sum" data-tp-sum ${pr ? '' : 'hidden'}><span class="tp-bar"><i style="--p:${pr ? pr.p.toFixed(3) : 0}"></i></span></div>
+      <div class="tp-list" data-tp-list>${topics.map(topicRow).join('')}</div>
+      <form class="tp-add" data-tp-add novalidate>
+        <input class="input" data-tp-input maxlength="120" placeholder="${topics.length ? 'Weiteres Thema' : 'Erstes Thema, z. B. Ableitungen'}" aria-label="Thema hinzufügen" enterkeyhint="done" autocomplete="off">
+        <button type="submit" class="btn" aria-label="Thema hinzufügen">${ic('plus', 'i-sm')}</button>
+      </form>
+      <p class="hint tp-hint">Hak ab, was du verstanden hast. Eine ganze Liste einfügen geht auch, ein Thema pro Zeile.</p>
+    </div>`;
+  }
+  function bindTopics(sh, topics, persist) {
+    const sec = sh.querySelector('[data-tp-sec]'), list = sec.querySelector('[data-tp-list]');
+    const input = sec.querySelector('[data-tp-input]');
+    const update = () => {
+      const pr = PL.topicProgress({ topics });
+      sec.querySelector('[data-tp-count]').textContent = pr ? `${pr.done} von ${pr.total}` : '';
+      const sum = sec.querySelector('[data-tp-sum]');
+      sum.hidden = !pr;
+      sum.classList.toggle('full', !!pr && pr.done === pr.total);
+      sum.querySelector('i').style.setProperty('--p', pr ? pr.p.toFixed(3) : 0);
+      input.placeholder = topics.length ? 'Weiteres Thema' : 'Erstes Thema, z. B. Ableitungen';
+      persist();
+    };
+    const add = (texts) => {
+      const fresh = texts.map((x) => x.replace(/^\s*([-–•*·]|\d+[.)])\s*/, '').trim()).filter(Boolean).map((text) => ({ id: PL.uid(), text: text.slice(0, 120), done: false }));
+      if (!fresh.length) return;
+      topics.push(...fresh);
+      list.insertAdjacentHTML('beforeend', fresh.map(topicRow).join(''));
+      update();
+    };
+    sec.querySelector('[data-tp-add]').onsubmit = (ev) => {
+      ev.preventDefault();
+      add([input.value]);
+      input.value = '';
+      input.focus();
+    };
+    // Mehrere Zeilen einfügen → mehrere Themen
+    input.addEventListener('paste', (ev) => {
+      const text = (ev.clipboardData || window.clipboardData).getData('text');
+      if (!/\n/.test(text)) return;
+      ev.preventDefault();
+      add(text.split(/\r?\n/));
+    });
+    list.addEventListener('click', (ev) => {
+      const row = ev.target.closest('.tp-row');
+      if (!row) return;
+      const i = topics.findIndex((t) => t.id === row.dataset.tid);
+      if (i < 0) return;
+      if (ev.target.closest('[data-tp-del]')) {
+        const [gone] = topics.splice(i, 1);
+        row.remove();
+        update();
+        PL.toast('Thema entfernt', () => {
+          topics.splice(Math.min(i, topics.length), 0, gone);
+          if (list.isConnected) list.innerHTML = topics.map(topicRow).join('');
+          update();
+        });
+        return;
+      }
+      if (!ev.target.closest('[data-tp-toggle]')) return;
+      const t = topics[i];
+      t.done = !t.done;
+      row.classList.toggle('done', t.done);
+      const chk = row.querySelector('.chk');
+      chk.classList.toggle('on', t.done);
+      chk.setAttribute('aria-pressed', t.done);
+      update();
+    });
+  }
+
   PL.eventSheet = function (id, opts = {}) {
     const ex = id ? st().events.find((x) => x.id === id) : null;
     const subs = PL.sortedSubjects();
     const f = ex ? Object.assign({}, ex) : { subjectId: subs[0] ? subs[0].id : null, type: 'Klausur', title: '', date: opts.date || PL.isoDate(new Date(Date.now() + 7 * 864e5)) };
     // Wann genau? Tag, Stunde, Uhrzeit, Raum und Countdown
+    // Themen: beim bestehenden Termin direkt dessen Liste, damit Abhaken sofort gilt
+    const topics = ex ? (ex.topics = Array.isArray(ex.topics) ? ex.topics : []) : [];
+    f.topics = topics;
     const when = ex && PL.eventDayLabel ? [esc(PL.eventDayLabel(ex.date)), PL.eventSlotText(ex), PL.relDays(PL.daysUntil(ex.date))].filter(Boolean).join(' · ') : '';
     const html = `
       ${PL.sheetHead(ex ? esc(PL.eventName ? PL.eventName(ex) : 'Termin bearbeiten') : 'Neuer Termin', when)}
@@ -242,6 +324,7 @@
         <div class="field"><label for="evTitle">Titel</label><input id="evTitle" class="input" value="${esc(f.title)}" maxlength="60" placeholder="z. B. Analysis"></div>
         <div class="field"><label for="evDate">Datum</label><input id="evDate" class="input" type="date" value="${esc(f.date)}"></div>
       </div>
+      ${topicsHtml(topics, f.type === 'Sonstiges' && !topics.length)}
       ${ex && PL.isExamEvent(ex) && PL.files ? examFilesHtml(ex) : ''}
       <div class="sheet-foot">
         ${ex ? `<button type="button" class="btn btn-danger" data-del style="flex:0 0 auto">${ic('trash', 'i-sm')}</button>` : ''}
@@ -250,7 +333,8 @@
       </div>`;
     PL.openSheet(html, {
       onMount(sh) {
-        bindSeg(sh.querySelector('[data-seg="type"]'), (v) => { f.type = v; });
+        bindSeg(sh.querySelector('[data-seg="type"]'), (v) => { f.type = v; sh.querySelector('[data-tp-sec]').hidden = v === 'Sonstiges' && !topics.length; });
+        bindTopics(sh, topics, () => { if (ex && st().events.includes(ex)) PL.save(); });
         sh.querySelector('[data-save]').onclick = () => {
           f.subjectId = sh.querySelector('#evSub').value || null;
           f.title = sh.querySelector('#evTitle').value.trim();

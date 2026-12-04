@@ -3,6 +3,11 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.22.0
+- **Themen für Klausuren**: Im Termin-Sheet eine Themenliste (`event.topics = [{ id, text, done }]`) zum Abhaken; bei bestehenden Terminen wird sofort gespeichert. Mehrzeiliges Einfügen legt mehrere Themen an (Aufzählungszeichen werden entfernt), Entfernen lässt sich rückgängig machen. Synchronisiert Eintrag für Eintrag über die IDs
+- **Lernstand**: Balken mit „3/5“ bzw. „1 von 3 Themen gelernt“ in der nächsten Prüfung, Terminliste, „Als Nächstes“, Kalender-Seitenspalte und auf der Fach-Seite; alles gelernt in Grün
+- Belastungs-Statistik im Kalender (Termine und Seitenspalte) vorerst entfernt; `PL.workloadCard`/`PL.loadBars` bleiben im Code
+
 ## 0.21.0
 - **Fotos im Chat**: Bild-Knopf in der Eingabe (Mediathek oder Kamera), am PC auch Einfügen (Strg V) und Hineinziehen. Vorschau vor dem Senden, höchstens 10 auf einmal; verkleinert auf 1600 px (JPEG). Gespeichert privat unter `<id>/chat/<nachricht>.jpg` im Bucket `lernzettel` und als Nachricht `kind: 'note'` mit `payload.photo` – damit gelten die vorhandenen Regeln (`pl_chat_can_read`), keine neue SQL nötig. Zählt zum eigenen Cloud-Speicher; „Für alle löschen“ und „Alles löschen“ entfernen die Datei. Ältere Versionen zeigen es als Datei-Karte
 - **Aufgaben teilen**: Neuer Reiter „Aufgabe“ hinter dem Plus im Chat und Chat-Knopf im Aufgaben-Sheet. Nachricht ist Text mit `payload.task` (ältere Versionen zeigen die Textzeile); Empfänger übernehmen sie mit „In meine Aufgaben“

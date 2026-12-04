@@ -37,10 +37,10 @@ Reihenfolge der Gründe, wie vom Nutzer bestätigt:
 
 ## Capabilities and Constraints
 
-- Übersicht: Abiturschnitt live mit Prognose und Wunschschnitt, Notenschnitt pro Halbjahr, „Als Nächstes“ für 7 Tage, Stundenplan von heute, letzte Noten, Belastung der nächsten Wochen.
+- Übersicht: Abiturschnitt live mit Prognose und Wunschschnitt, Notenschnitt pro Halbjahr, „Als Nächstes“ für 7 Tage, Stundenplan von heute, letzte Noten, Lernstand der anstehenden Klausuren.
 - Fächer: Klausuren und sonstige Mitarbeit pro Halbjahr; Zeugnisnoten überschreiben die Rechnung.
 - Abitur: Block I (max. 600) und Block II (max. 300), Zulassungs-Check, Ziel-Rechner. Standard sind die NRW-Regeln; Anzahl der Prüfungen, LK-Gewichtung und Klausuranteil sind einstellbar.
-- Kalender: Stundenplan mit Doppelstunden und A/B-Wochen, Klausuren und Tests mit Countdown.
+- Kalender: Stundenplan mit Doppelstunden und A/B-Wochen, Klausuren und Tests mit Countdown und Themenliste zum Abhaken (Lernstand).
 - Untis: Stundenplan übernehmen, Ausfälle, Raumänderungen und EVA live, Klausuren und Hausaufgaben automatisch.
 - Neuigkeiten: Feed mit Dateien und Hausaufgaben aus Untis, Mitteilungen, Klausuren, Ausfällen und geteilten Lernzetteln.
 - Aufgaben: Hausaufgaben mit Fälligkeit zum Abhaken, optional mit OneNote-Link.

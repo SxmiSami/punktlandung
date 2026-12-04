@@ -477,6 +477,7 @@ Tabelle Fächer × Halbjahre, Zeilen 56 px mit Haarlinie oben, Werte 16 px recht
 
 ### Meter und Diagramme
 - **Meter (Abitur-Blöcke):** 8 px Spur in Füllgrau, 4 px Radius; Füllung in Tinte (Schätzung: Tinte 3 bei 55 %), Mindestmarke 2 px in Tinte 3, Werte darüber 600 in Tabellenziffern, Fuß 12 px Tinte 3.
+- **Lernstand (ab 0.22):** dieselbe Meter-Sprache für Klausur-Themen. In Zeilen 4 px hoch (72 px breit in Listenzeilen, 44 px in Terminzeilen) mit „3/5“ in 12 px Tinte 3 Tabellenziffern daneben; in der nächsten Prüfung 8 px über höchstens 360 px mit „1 von 3 Themen gelernt“ links und Prozent rechts. Füllung Tinte 2, komplett gelernt in `ok`-Grün, nie Akzentgelb. Ohne Themen zeigen Zeilen nichts. Im Termin-Sheet: Themen als 48-px-Zeilen mit Häkchen, erledigt durchgestrichen in Tinte 3, Entfernen-Kreuz (am PC erst bei Hover), Eingabe plus Knopf darunter.
 - **Ziel-Rechner:** Stepper mit 40-px-Kreisen in Füllgrau und 34-px-Wert, Ergebnis in einer Füllgrau-Fläche mit 12 px Radius; der erforderliche Wert in Akzent-Schrift.
 - **Verlauf (Fach-Detail):** eine Reihe, 2-px-Akzentlinie mit Punkten (Füllung Akzent, Rand Kartenfarbe), Prognose gestrichelt `4 5` mit hohlen Punkten, Haarlinien-Gitter, Achsen 12 px Tinte 3, Werte 600 13 px. Tooltip invertiert (Tinte als Fläche), 10 px Radius, erscheint in 120 ms.
 - **Halbjahresbalken (Noten):** Balken in Füllgrau 2, nur das laufende Halbjahr in Akzent (dunkel Textmarker-Gelb); Ziellinie in Tinte 2.

@@ -2,12 +2,16 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.21.0';
+PL.VERSION = '0.22.0';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.22.0', items: [
+    { icon: 'check', title: 'Themen für Klausuren', text: 'Trag in einer Klausur ein, welche Themen drankommen, und hak sie ab, sobald du sie verstanden hast. Eine ganze Liste kannst du auf einmal einfügen, ein Thema pro Zeile.' },
+    { icon: 'target', title: 'Lernstand auf einen Blick', text: 'Im Kalender, unter „Als Nächstes“ und beim Fach siehst du jetzt, wie viel du für jede Klausur schon gelernt hast. Die Belastungs-Statistik ist dafür vorerst raus.' },
+  ] },
   { v: '0.21.0', items: [
     { icon: 'image', title: 'Fotos im Chat', text: 'Schick Fotos direkt aus deiner Mediathek oder von der Kamera in den Chat – über den Bild-Knopf neben dem Plus. Vor dem Senden siehst du eine Vorschau, antippen öffnet ein Foto groß, dort kannst du es auch sichern.' },
     { icon: 'tasks', title: 'Aufgaben teilen', text: 'Über das Plus im Chat oder den Chat-Knopf in einer Aufgabe schickst du Hausaufgaben an Freunde. Sie übernehmen sie mit einem Tipp in ihre eigenen Aufgaben.' },
@@ -200,12 +204,13 @@ PL.demoState = function () {
     g(E, 2, 'S', 12, 12, 'Vokabeltest'), g(GE, 2, 'S', 13, 8, 'Referat Weimarer Republik'),
   ];
 
-  const ev = (s, days, type, title) => ({ id: PL.uid(), subjectId: s.id, date: ahead(days), type, title: title || '' });
+  const ev = (s, days, type, title, topics) => Object.assign({ id: PL.uid(), subjectId: s.id, date: ahead(days), type, title: title || '' },
+    topics ? { topics: topics.map(([text, done]) => ({ id: PL.uid(), text, done: !!done })) } : {});
   const events = [
-    ev(IF, 6, 'Klausur', '2. Klausur – Datenbanken'),
-    ev(E, 11, 'Klausur', 'Klausur – Dystopian Fiction'),
+    ev(IF, 6, 'Klausur', '2. Klausur – Datenbanken', [['ER-Modell', 1], ['Relationales Modell', 1], ['SQL: SELECT und JOIN', 1], ['Normalformen'], ['Datenschutz']]),
+    ev(E, 11, 'Klausur', 'Klausur – Dystopian Fiction', [['1984: Überwachung', 1], ['Brave New World', 1], ['Analysis-Vokabular', 1]]),
     ev(D, 17, 'Klausur', '2. Klausur – Lyrik'),
-    ev(PH, 3, 'Test', 'Test Induktion'),
+    ev(PH, 3, 'Test', 'Test Induktion', [['Lenzsche Regel', 1], ['Induktionsgesetz'], ['Selbstinduktion']]),
     ev(M, -2, 'Test', 'Test Stochastik'),
   ];
 
