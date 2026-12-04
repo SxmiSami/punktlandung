@@ -3,6 +3,10 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.20.1
+- **Fix**: Der Titel „Chat“ brach in der schmalen Chat-Liste auf dem iPad mitten im Wort um („Cha / t“). Er bleibt jetzt auf einer Zeile, notfalls mit „…“
+- Doppelter Knopf „Neuer Chat“ neben dem runden Plus entfernt – das Plus macht dasselbe
+
 ## 0.20.0
 - **Notizen in Dateien**: Eigene Notizen direkt in der App schreiben (Editor über die ganze Fläche, speichert von selbst kurz nach dem Tippen). Eine Notiz ist intern eine Datei (`text/markdown`, Eintrag mit `text: true`) und hat damit alles, was Dateien haben: Fach, Klausur, Cloud und Gerät, Teilen mit Personen, für alle und in Chats, Suche, Löschen
 - **Ohne Titel** heißt die Notiz wie ihre erste Zeile; leere neue Notizen werden nicht angelegt. Scheitert das Speichern beim Schließen, erscheint ein Hinweis, eine neue Notiz bleibt dann offen

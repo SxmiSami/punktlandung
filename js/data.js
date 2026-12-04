@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.20.0';
+PL.VERSION = '0.20.1';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.20.1', silent: true, items: [
+    { icon: 'chat', title: 'Chat-Titel', text: 'Der Titel der Chat-Liste bricht auf dem iPad nicht mehr mitten im Wort um.' },
+  ] },
   { v: '0.20.0', items: [
     { icon: 'edit', title: 'Notizen schreiben', text: 'Unter Dateien kannst du jetzt eigene Notizen direkt in der App schreiben, etwa Mitschriften oder Lernstoff. Sie werden wie Dateien nach Fach und Klausur sortiert, auf dem Gerät oder in der Cloud gespeichert und lassen sich teilen. Tipp dazu auf das Plus und wähle „Notiz schreiben“.' },
   ] },

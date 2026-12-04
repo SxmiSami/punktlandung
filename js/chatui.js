@@ -257,7 +257,7 @@
     return `<div class="page chat-page ${chat ? 'has-active' : 'view'}" data-chat-root data-chat-id="${esc(arg || '')}" data-chat-mode="${modeOf(arg)}">
       <div class="chat-layout">
         <div class="chat-list-pane">
-          ${pageHead(`${PL.profile ? PL.profile.meBtn() : ''}${settingsBtn()}<button class="btn btn-primary hide-mobile" data-action="new-chat">${ic('plus', 'i-sm')} Neuer Chat</button>`)}
+          ${pageHead(`${PL.profile ? PL.profile.meBtn() : ''}${settingsBtn()}`)}
           <div class="chat-list-wrap" data-chat-list>${listHtml(arg)}</div>
         </div>
         <section class="chat-pane">${chat ? convHtml(chat)
