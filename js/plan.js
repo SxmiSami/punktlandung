@@ -100,13 +100,18 @@
     let extras = [];
     try { extras = (PL.untis ? PL.untis.extrasOn(date, blocks) : []).map((x) => Object.assign({ kind: 'extra', ids: [] }, x)); }
     catch (e) { console.error('Untis-Zusätze', e); }
-    // selbst eingetragene Klausuren/Tests färben die Stunde des Fachs
-    st().events.filter((e) => e.date === iso && e.subjectId && /Klausur|Test|Abiprüfung/.test(e.type)).forEach((e) => {
+    // Klausuren/Tests färben eine Stunde nur, wenn sie in Untis stehen (bzw. damit verknüpft sind).
+    // Nur selbst eingetragene stehen oben beim Tag, aber in keiner Stunde – wann genau, weiß erst Untis.
+    st().events.filter((e) => e.date === iso && e.subjectId && e.untisId && /Klausur|Test|Abiprüfung/.test(e.type)).forEach((e) => {
       const name = e.type + (e.title ? ': ' + e.title : '');
       // Klausuren finden meist als Zusatzstunde in einem anderen Raum statt
       const xs = extras.filter((i) => i.subjectId === e.subjectId);
       if (xs.length) { xs.forEach((i) => { i.exam = true; i.examName = i.examName || name; i.examType = i.examType || e.type; }); return; }
-      const b = blocks.find((i) => i.subjectId === e.subjectId && !i.cancelled) || blocks.find((i) => i.subjectId === e.subjectId);
+      // mit Uhrzeit aus Untis: die Stunde, in der sie wirklich liegt
+      const r = e.untis && e.untis.start && PL.untis ? PL.untis.periodRange(e.untis.start, e.untis.end || e.untis.start, st().settings.periods || []) : null;
+      const inR = (i) => !r || (i.from <= r.to && r.from <= i.to);
+      const b = blocks.find((i) => i.subjectId === e.subjectId && !i.cancelled && inR(i)) || blocks.find((i) => i.subjectId === e.subjectId && inR(i))
+        || (!r && (blocks.find((i) => i.subjectId === e.subjectId && !i.cancelled) || blocks.find((i) => i.subjectId === e.subjectId)));   // liegt sie außerhalb des Fachs, zeigt Untis sie als eigene Zeile
       if (b) { b.exam = true; b.cancelled = false; b.examName = b.examName || name; b.examType = b.examType || e.type; }
     });
     const items = extras.concat(blocks);

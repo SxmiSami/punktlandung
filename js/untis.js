@@ -335,6 +335,9 @@
     const today = PL.today();
     let changed = false, newExams = 0, newTasks = 0;
     const sid = (name) => { const m = name ? U.matchSubject({ name, long: '' }) : null; return m && m !== 'skip' ? m : null; };
+    // Uhrzeit und Raum aus Untis – nur für die Anzeige (Stunde/Uhrzeit), am Termin selbst ändert sich sonst nichts
+    const timeOf = (x) => ({ start: x.start || '', end: x.end || '', room: (x.rooms && x.rooms[0]) || '' });
+    const sameTime = (a, b) => !!a && a.start === b.start && a.end === b.end && a.room === b.room;
 
     if (set.untisExams !== false && Array.isArray(data.exams)) {
       data.exams.forEach((x) => {
@@ -346,14 +349,19 @@
         const ev = S.events.find((e) => e.untisId === key);
         if (ev) {
           if (ev.date !== x.date) { ev.date = x.date; changed = true; }
+          const t = timeOf(x);
+          if (!sameTime(ev.untis, t)) { ev.untis = t; changed = true; }
           return;
         }
         if (seen.has(key) || x.date < today) return;
+        // am selben Tag schon selbst eine Prüfung im Fach eingetragen? → nachfragen, ob es dieselbe ist
+        const mine = S.events.find((e) => !e.untisId && e.date === x.date && PL.LOAD_WEIGHTS[e.type] && (e.subjectId === subjectId || !e.subjectId));
+        if (mine) {
+          if (!U.examConflicts.some((c) => c.key === key)) U.examConflicts.push({ key, eventId: mine.id, subjectId, type, title: title || type, date: x.date, untis: timeOf(x) });
+          return;
+        }
         seen.add(key); changed = true;
-        // schon selbst eingetragen? Dann nur verknüpfen
-        const same = S.events.find((e) => !e.untisId && e.subjectId === subjectId && e.date === x.date);
-        if (same) { same.untisId = key; return; }
-        S.events.push({ id: PL.uid(), subjectId, date: x.date, type, title: title || type, untisId: key });
+        S.events.push({ id: PL.uid(), subjectId, date: x.date, type, title: title || type, untisId: key, untis: timeOf(x) });
         newExams++;
       });
     }
@@ -380,7 +388,7 @@
         newTasks++;
       });
     }
-    if (U.conflicts.length) setTimeout(U.showConflict, 600);
+    if (U.conflicts.length || U.examConflicts.length) setTimeout(U.showConflict, 600);
     if (!changed) return;
     set.untisSeen = [...seen].slice(-600);
     PL.save();
@@ -390,11 +398,12 @@
 
   /* Untis-Hausaufgabe trifft auf eine eigene Eintragung: Was stimmt? */
   U.conflicts = [];
+  U.examConflicts = [];
   U.showConflict = function () {
     const S = st();
     while (U.conflicts.length && !S.tasks.some((t) => t.id === U.conflicts[0].taskId && !t.done)) U.conflicts.shift();
     const c = U.conflicts[0];
-    if (!c) return;
+    if (!c) { U.showExamConflict(); return; }
     // nicht mitten in ein anderes Fenster hinein
     if (!document.getElementById('sheetLayer').hidden) { setTimeout(U.showConflict, 1500); return; }
     const mine = S.tasks.find((t) => t.id === c.taskId);
@@ -409,7 +418,7 @@
       PL.save();
       PL.closeSheet();
       PL.toast(how === 'untis' ? 'Untis-Eintrag übernommen' : how === 'both' ? 'Beide behalten' : 'Deine Eintragung bleibt');
-      if (U.conflicts.length) setTimeout(U.showConflict, 400);
+      if (U.conflicts.length || U.examConflicts.length) setTimeout(U.showConflict, 400);
     };
     const card = (title, text, due) => `<div class="hw-compare"><div class="hint" style="font-weight:700">${title}</div><div class="hw-text">${esc(text)}</div><div class="hint">${due ? 'Bis ' + esc(PL.fmtDate(due)) : 'Ohne Datum'}</div></div>`;
     PL.openSheet(`
@@ -422,6 +431,47 @@
         <button type="button" class="btn btn-ghost btn-sm" data-hw="both">Beide behalten (sind verschiedene Aufgaben)</button>
       </div>`, {
       onMount(sh) { sh.querySelectorAll('[data-hw]').forEach((b) => { b.onclick = () => done(b.dataset.hw); }); },
+    });
+  };
+
+  /* Untis-Klausur trifft auf eine eigene Prüfung am selben Tag: dieselbe?
+     Übernehmen verknüpft nur – Titel, Art, Themen und Dateien bleiben, aus Untis kommen Uhrzeit und Raum. */
+  U.showExamConflict = function () {
+    const S = st();
+    const alive = (c) => S.events.some((e) => e.id === c.eventId && !e.untisId);
+    while (U.examConflicts.length && !alive(U.examConflicts[0])) U.examConflicts.shift();
+    const c = U.examConflicts[0];
+    if (!c) return;
+    if (!document.getElementById('sheetLayer').hidden) { setTimeout(U.showConflict, 1500); return; }
+    const mine = S.events.find((e) => e.id === c.eventId);
+    const sub = PL.subject(c.subjectId);
+    const done = (how) => {
+      const seen = new Set(S.settings.untisSeen || []);
+      seen.add(c.key);
+      S.settings.untisSeen = [...seen].slice(-600);
+      U.examConflicts.shift();
+      if (how === 'untis') { mine.untisId = c.key; mine.untis = c.untis; if (!mine.subjectId) mine.subjectId = c.subjectId; }
+      if (how === 'both') S.events.push({ id: PL.uid(), subjectId: c.subjectId, date: c.date, type: c.type, title: c.title, untisId: c.key, untis: c.untis });
+      PL.save();
+      PL.closeSheet();
+      PL.toast(how === 'untis' ? 'Mit Untis verknüpft' : how === 'both' ? 'Beide behalten' : 'Deine Eintragung bleibt');
+      if (U.conflicts.length || U.examConflicts.length) setTimeout(U.showConflict, 400);
+    };
+    const time = (t) => (t && t.start ? `${esc(t.start)}${t.end ? '–' + esc(t.end) : ''} Uhr${t.room ? ' · ' + esc(t.room) : ''}` : '');
+    const card = (head, name, lines) => `<div class="hw-compare"><div class="hint" style="font-weight:700">${head}</div><div class="hw-text">${esc(name)}</div>${lines.filter(Boolean).map((l) => `<div class="hint">${l}</div>`).join('')}</div>`;
+    const pr = PL.topicProgress ? PL.topicProgress(mine) : null;
+    const slot = PL.eventSlotText ? PL.eventSlotText(mine) : '';
+    PL.openSheet(`
+      ${PL.sheetHead('Klausur prüfen', `${sub ? esc(sub.name) + ' · ' : ''}${esc(PL.fmtDate(c.date))} · In Untis steht eine ${esc(c.type)}, du hast für diesen Tag schon eine eingetragen.`)}
+      ${card('In Untis', c.title, [esc(c.type), time(c.untis)])}
+      ${card('Deine Eintragung', PL.eventName ? PL.eventName(mine) : mine.title || mine.type, [esc(mine.type), slot, pr ? esc(PL.topicText(pr)) : ''])}
+      <p class="hint" style="margin:2px 2px 0">Beim Übernehmen bleiben dein Titel, deine Themen und Dateien. Aus Untis kommen nur Uhrzeit und Raum, und der Termin wird als Untis-Klausur markiert.</p>
+      <div class="sheet-foot col" style="margin-top:14px">
+        <button type="button" class="btn btn-primary" data-ex="untis">Ist dieselbe – Untis übernehmen</button>
+        <button type="button" class="btn" data-ex="mine">Nur meine behalten</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-ex="both">Beide behalten (sind verschiedene Prüfungen)</button>
+      </div>`, {
+      onMount(sh) { sh.querySelectorAll('[data-ex]').forEach((b) => { b.onclick = () => done(b.dataset.ex); }); },
     });
   };
 

@@ -2,12 +2,16 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.23.2';
+PL.VERSION = '0.24.0';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.24.0', items: [
+    { icon: 'calendar', title: 'Klausuren aus Untis abgleichen', text: 'Klausuren aus Untis landen direkt im Kalender. Hast du für denselben Tag schon selbst eine eingetragen, fragt die App, ob es dieselbe ist. Beim Übernehmen bleiben dein Titel, deine Themen und Dateien, aus Untis kommen nur Uhrzeit und Raum.' },
+    { icon: 'clock', title: 'Eigene Klausuren ohne Stunde', text: 'Was du selbst einträgst, steht im Stundenplan nur oben beim Tag. Einer Stunde zugeordnet wird eine Klausur erst, wenn sie in Untis steht.' },
+  ] },
   { v: '0.23.2', items: [
     { icon: 'calendar', title: 'Untis-Klausuren in Orange', text: 'Klausuren und Tests aus Untis haben im Kalender jetzt auch das orange Untis-Schild. Im Monatskalender zeigt ein oranger Punkt, welche Termine aus Untis kommen.' },
   ] },

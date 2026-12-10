@@ -15,9 +15,20 @@
   const FILTERS = [['all', 'Alle'], ['exam', 'Klausuren'], ['small', 'Tests & Referate'], ['misc', 'Sonstiges']];
   const matches = (e, f) => f === 'all' || (f === 'exam' ? isBig(e) : f === 'small' ? /Test|Referat/.test(e.type) : !isGraded(e));
 
-  /* Wann genau? Stunde, Uhrzeit und Raum aus Stundenplan bzw. Untis */
+  /* Wann genau? Stunde, Uhrzeit und Raum – nur für Prüfungen, die in Untis stehen */
   PL.eventSlot = function (e) {
-    if (!e || !e.subjectId || !e.date) return null;
+    if (!e || !e.date) return null;
+    // aus Untis verknüpft: Uhrzeit und Raum von dort, Stunden über das Zeitraster
+    const u = e.untis;
+    if (u && u.start) {
+      const r = PL.untis && PL.untis.periodRange ? PL.untis.periodRange(u.start, u.end || u.start, st().settings.periods || []) : null;
+      const base = e.subjectId ? planSlot(e) : null;   // Raum notfalls aus dem Stundenplan
+      return { from: r ? r.from : null, to: r ? r.to : null, start: u.start, end: u.end || '', room: u.room || (base && base.room) || '' };
+    }
+    // nur selbst eingetragen: keine Stunde raten, der Termin gilt für den ganzen Tag
+    return e.subjectId && e.untisId ? planSlot(e) : null;
+  };
+  function planSlot(e) {
     let items;
     try { items = PL.dayItems(PL.parseDate(e.date)); } catch (_) { return null; }
     const it = items.find((i) => i.subjectId === e.subjectId && i.status === 'exam')
@@ -25,7 +36,7 @@
     if (!it) return null;
     return { from: it.from, to: it.to, start: it.start, end: it.end, room: it.newRoom || it.room || '' };
   };
-  const slotText = (s) => (s ? [`${s.from === s.to ? s.from + '.' : s.from + '.–' + s.to + '.'} Std.`, s.start && `${s.start} Uhr`, s.room].filter(Boolean).map(esc).join(' · ') : '');
+  const slotText = (s) => (s ? [s.from && `${s.from === s.to ? s.from + '.' : s.from + '.–' + s.to + '.'} Std.`, s.start && `${s.start} Uhr`, s.room].filter(Boolean).map(esc).join(' · ') : '');
   PL.eventSlotText = (e) => slotText(PL.eventSlot(e));
 
   const shortDay = (iso) => { const d = PL.parseDate(iso); return `${WD[d.getDay()]}, ${d.getDate()}. ${PL.MONTHS[d.getMonth()]}`; };

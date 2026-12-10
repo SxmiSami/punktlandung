@@ -3,6 +3,10 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.24.0
+- **Klausuren aus Untis abgleichen**: Neue Untis-Klausuren werden direkt Termine, mit Uhrzeit und Raum aus Untis (`event.untis = { start, end, room }`, bei jedem Abruf aktualisiert). Steht am selben Tag schon eine eigene Prüfung (Klausur, Test, Abiprüfung) im Fach oder ohne Fach, fragt das Sheet „Klausur prüfen“ (`U.showExamConflict`, nach den Hausaufgaben-Abfragen): „Untis übernehmen“ verknüpft nur (`untisId`, `untis`) – Titel, Art, Themen und Dateien bleiben; „Nur meine behalten“ oder „Beide behalten“. Bisher wurde stillschweigend verknüpft
+- **Eigene Klausuren ohne Stunde**: Nicht mit Untis verknüpfte Prüfungen färben keine Stunde mehr und haben in Listen keine Stunde/Uhrzeit (`PL.eventSlot` liefert dafür `null`); sie stehen im Stundenplan nur oben beim Tag. Verknüpfte färben die Stunde zur Untis-Uhrzeit
+
 ## 0.23.2
 - **Untis-Klausuren in Untis-Orange**: Termine mit `untisId` tragen das Schild „Untis“ in der Terminliste, beim ausgewählten Tag, in der Karte „Nächste Prüfung“ und in „Klausuren und Tests“ im Stundenplan-Tab. Im Monatskalender ein oranger Punkt am Kästchen (`.mc-ev.is-untis`) und „aus Untis“ in der Legende, wenn der Monat solche Termine hat
 
