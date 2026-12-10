@@ -398,7 +398,7 @@
     }).join('')}</div>`;
     const items = PL.dayItems(date);
     const evs = st().events.filter((e) => e.date === iso);
-    const evRows = evs.map((e) => { const sub = PL.subject(e.subjectId); return `<button class="lrow link" data-action="open-event" data-id="${e.id}">${sub ? `<span class="subj-code" style="--c:${sub.color}">${esc(sub.short)}</span>` : `<span class="ico-tile">${ic('calendar')}</span>`}<span class="t"><b>${esc(PL.eventName ? PL.eventName(e) : e.title || e.type)}</b><span>${esc(e.type)}${PL.eventSlotText ? ' · ' + PL.eventSlotText(e) : ''}</span></span><span class="tag ${/Klausur|Abiprüfung/.test(e.type) ? 'tag-exam' : ''}">${esc(e.type)}</span></button>`; }).join('');
+    const evRows = evs.map((e) => { const sub = PL.subject(e.subjectId); return `<button class="lrow link" data-action="open-event" data-id="${e.id}">${sub ? `<span class="subj-code" style="--c:${sub.color}">${esc(sub.short)}</span>` : `<span class="ico-tile">${ic('calendar')}</span>`}<span class="t"><b>${esc(PL.eventName ? PL.eventName(e) : e.title || e.type)}</b><span>${esc(e.type)}${PL.eventSlotText && PL.eventSlotText(e) ? ' · ' + PL.eventSlotText(e) : ''}</span></span><span class="tag ${/Klausur|Abiprüfung/.test(e.type) ? 'tag-exam' : ''}">${esc(e.type)}</span></button>`; }).join('');
     const rows = items.map((it, idx) => lesRow(it, idx, iso, iso === today, now)).join('');
     return `${strip}<div class="lst" data-swipe-week>${evRows}${rows || (evRows ? '' : `<div class="empty">${st().lessons.length ? 'Kein Unterricht an diesem Tag' : 'Noch kein Stundenplan. Tippe oben auf Bearbeiten, um Stunden einzutragen.'}</div>`)}</div>`;
   }
@@ -410,7 +410,7 @@
     return `<section class="grp"><div class="grp-h"><h2>Klausuren und Tests</h2><button class="link-btn" data-action="plan-mode" data-v="events">Alle Termine ${ic('chevron-right')}</button></div><div class="lst">${up.length ? up.map((e) => {
       const sub = PL.subject(e.subjectId), n = PL.daysUntil(e.date);
       return `<button class="lrow link" data-action="open-event" data-id="${e.id}">${sub ? `<span class="subj-code" style="--c:${sub.color}">${esc(sub.short)}</span>` : `<span class="ico-tile">${ic('calendar')}</span>`}
-        <span class="t"><b>${esc(PL.eventName ? PL.eventName(e) : e.title || e.type)}${e.untisId ? ' ' + UNTIS_TAG : ''}</b><span>${shortDate(e.date)}${PL.eventSlotText ? ' · ' + PL.eventSlotText(e) : ''}</span>${PL.topicMeter ? PL.topicMeter(e, 'tp-line') : ''}</span><span class="r ${n <= 2 ? 'soon' : ''}">${PL.relDays(n)}</span></button>`;
+        <span class="t"><b>${esc(PL.eventName ? PL.eventName(e) : e.title || e.type)}${e.untisId ? ' ' + UNTIS_TAG : ''}</b><span>${shortDate(e.date)}${PL.eventSlotText && PL.eventSlotText(e) ? ' · ' + PL.eventSlotText(e) : ''}</span>${PL.topicMeter ? PL.topicMeter(e, 'tp-line') : ''}</span><span class="r ${n <= 2 ? 'soon' : ''}">${PL.relDays(n)}</span></button>`;
     }).join('') : '<div class="empty">Keine Klausuren oder Tests geplant</div>'}</div></section>`;
   }
   /* Belastung der nächsten Wochen: Balken in einer neutralen Farbe, Höhe = Klausuren, Tests und Aufgaben */
@@ -530,6 +530,7 @@
         <div class="week-label"><b>KW ${PL.isoWeek(monday)}${wt ? ` · ${wt}-Woche` : ''}</b><span>${range}</span></div>
         <button class="icon-btn" data-action="plan-week" data-v="1" aria-label="Nächste Woche">${ic('chevron-right')}</button>
         <button class="btn btn-sm" data-action="plan-week" data-v="0"${PL.ui.planWeek !== 0 ? '' : ' disabled'}>Heute</button>
+        ${!edit && PL.untis && PL.untis.elsewhere() ? `<button class="icon-btn untis-sync" data-action="untis-connect" aria-label="Untis auf diesem Gerät verbinden" title="Untis auf diesem Gerät verbinden">${ic('refresh')}</button>` : ''}
         ${!edit && PL.untis && PL.untis.connected() ? (() => { const busy = PL.untis.syncing || PL.untis.busy, at = PL.untis.lastFetch(); return `<button class="icon-btn untis-sync ${busy ? 'spin' : ''}" data-action="untis-sync" ${busy ? 'disabled aria-busy="true"' : ''} aria-label="Untis aktualisieren${at ? ' (Stand ' + esc(at) + ')' : ''}" title="Untis aktualisieren${at ? ' · Stand ' + esc(at) : ''}">${ic('refresh')}</button>`; })() : ''}
         ${st().lessons.length ? `<button class="btn btn-sm ${edit ? 'btn-primary' : ''} plan-edit-btn" data-action="plan-edit" title="${edit ? 'Fertig' : 'Stundenplan bearbeiten'}" aria-label="${edit ? 'Fertig' : 'Stundenplan bearbeiten'}">${edit ? `${ic('check', 'i-sm')} Fertig` : `${ic('edit', 'i-sm')}<span class="hide-phone">Bearbeiten</span>`}</button>` : ''}
       </div>

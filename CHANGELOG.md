@@ -3,6 +3,10 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.24.3
+- **Untis auf diesem Gerät nicht verbunden**: Der Untis-Zugang liegt nur auf dem Gerät, auf dem verbunden wurde; übernommene Hausaufgaben/Klausuren kommen über das Konto trotzdem überall an. `U.elsewhere()` erkennt das (nicht verbunden, aber `untisMap` oder Einträge mit `untisId`). Dann steht über dem Stundenplan ein Hinweis mit „Hier verbinden“ und „Nicht mehr zeigen“ (gerätelokal), und der Aktualisieren-Knopf öffnet das Verbinden
+- **Fix**: Bei eigenen Prüfungen ohne Stunde stand ein überflüssiges „·“ am Ende (Tageszeile, „Klausuren und Tests“, Übersicht)
+
 ## 0.24.2
 - **Untis aktualisieren im Kalender**: Runder Knopf neben „Heute“ (nur mit Untis verbunden, nicht beim Bearbeiten). `U.sync` holt mit `force` die aktuelle und nächste Woche samt Klausuren/Hausaufgaben und zusätzlich die angezeigte Woche, wenn sie weiter weg liegt. Symbol dreht sich währenddessen (`.icon-btn.spin`), danach Toast mit Uhrzeit oder Untis-Fehler
 

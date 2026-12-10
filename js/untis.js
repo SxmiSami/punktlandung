@@ -15,6 +15,14 @@
   U.creds = () => read(CRED);
   U.lastFetch = () => { const at = (read(CACHE) || {}).fetchedAt; return at ? new Date(at).toLocaleString('de-DE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; };
   U.connected = () => !!U.creds();
+  /* Untis ist auf einem anderen Gerät verbunden (Zugang liegt nur dort), hier aber nicht:
+     Hausaufgaben und Klausuren kommen dann über das Konto, Ausfälle und Prüfungsstunden nicht */
+  const HIDE_ELSEWHERE = 'punktlandung:untis-elsewhere-hidden';
+  U.elsewhere = () => {
+    if (U.connected()) return false;
+    const S = st();
+    return Object.keys(S.settings.untisMap || {}).length > 0 || S.tasks.some((t) => t.untisId) || S.events.some((e) => e.untisId);
+  };
   const cache = () => read(CACHE) || { fetchedAt: 0, days: {} };
 
   const toMin = (t) => { const [h, m] = String(t || '0:0').split(':').map(Number); return h * 60 + m; };
@@ -884,6 +892,15 @@
   /* Deutlicher Hinweis über dem Stundenplan, wenn Untis gerade nicht liefert –
      sonst sähe der Plan „normal“ aus, obwohl Ausfälle fehlen könnten */
   U.alertHtml = function () {
+    if (U.elsewhere() && !read(HIDE_ELSEWHERE)) {
+      return `<div class="untis-alert" role="status">
+        ${ic('alert')}
+        <div class="ua-txt"><b>Untis ist auf diesem Gerät nicht verbunden</b><span>Hausaufgaben und Klausuren kommen über dein Konto. Ausfälle, Raumänderungen und Prüfungsstunden siehst du hier erst, wenn du Untis auch auf diesem Gerät verbindest.</span></div>
+        <div class="ua-btns">
+          <button class="btn btn-sm" data-action="untis-connect">Hier verbinden</button>
+          <button class="btn btn-sm btn-ghost" data-action="untis-elsewhere-hide">Nicht mehr zeigen</button>
+        </div></div>`;
+    }
     if (!U.connected() || !U.error) return '';
     const auth = U.errorKind === 'auth';
     const at = U.lastFetch();
@@ -901,6 +918,7 @@
 
   PL.extraActions = Object.assign(PL.extraActions || {}, {
     'untis-connect': () => U.sheet(),
+    'untis-elsewhere-hide': () => { write(HIDE_ELSEWHERE, 1); if (PL.render) PL.render(); },
     'untis-disconnect': () => U.disconnect(),
     'untis-debug': () => U.debugSheet(),
     // Kalender: alles neu aus Untis holen – die nächsten zwei Wochen samt Klausuren/Hausaufgaben,
