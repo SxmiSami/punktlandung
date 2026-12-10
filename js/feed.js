@@ -167,6 +167,9 @@
   FD.isRead = (id) => !!store.read[id];
   FD.unread = () => FD.list().filter((x) => !store.read[x.id]).length;
   FD.markRead = (id) => { if (!store.read[id]) { store.read[id] = 1; persist(); } };
+  /* Neue Dateien von anderen (für alle oder direkt geteilt) – für das Badge an „Dateien“ */
+  FD.isNewShare = (key) => !!store.sharesInit && !store.read['share:' + key];
+  FD.newShares = () => (store.sharesInit ? shares().filter((x) => !store.read[x.id]).length : 0);
   FD.markAll = () => { FD.list().forEach((x) => { store.read[x.id] = 1; }); persist(); };
   FD.errors = () => store.errors || {};
 

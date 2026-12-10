@@ -3,6 +3,9 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.24.5
+- **Badge für neue geteilte Dateien**: Neue Dateien von anderen (für alle oder direkt geteilt) zählen als ungelesen (`PL.feed.newShares()`, `isNewShare(key)`, gleicher Gelesen-Stand wie in den Neuigkeiten). Zähler an „Dateien“ in Seitenleiste, iPad-Leiste und „Mehr“ (iPhone: auch am Mehr-Reiter), blaues Badge am Reiter „Von anderen“ und Punkt an der Datei, bis man sie öffnet. `F.refreshShares()` holt nur `note_shares` und `public_files` – beim Start, alle 2 Min. und beim Zurückkehren in die App
+
 ## 0.24.4
 - **Klausur aus Untis-Änderungen erkennen**: Untis liefert Prüfungsstunden im Stundenplan nicht immer als Art „Prüfung“, sondern nur als Raumwechsel/Zusatzstunde. Hat man am Tag selbst eine Klausur/Test/Abiprüfung im Fach eingetragen und Untis zeigt dort im selben Fach geänderte Stunden (`newRoom`, Zusatzstunde, `irregular`), werden diese als Prüfung angezeigt (`PL.dayItems`). `PL.eventSlot` fasst mehrere Prüfungsblöcke zu einer Spanne zusammen (z. B. „1.–4. Std.“); ohne Untis-Änderung bleibt die eigene Prüfung ohne Stunde
 

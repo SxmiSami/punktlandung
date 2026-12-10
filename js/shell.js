@@ -51,6 +51,7 @@
     aufgaben: PL.state.tasks.filter((t) => !t.done).length,
     chat: PL.chat ? PL.chat.unread : 0,
     neu: PL.feed ? PL.feed.unread() : 0,
+    dateien: PL.feed && PL.feed.newShares ? PL.feed.newShares() : 0,
   });
   const fmtN = (v) => (v > 99 ? '99+' : String(v));
   const activeOf = (r) => (r.name === 'fach' ? 'faecher' : r.name === 'termine' ? 'plan' : r.name);
@@ -61,7 +62,7 @@
     navItems().forEach((n) => { by[n.id] = n; });
     const c = counts();
     // Zähler in der Seitenleiste neutral, nicht als blaues Badge
-    const count = (id) => ((id === 'aufgaben' || id === 'chat' || id === 'neu') && c[id] ? `<span class="count">${fmtN(c[id])}</span>` : '');
+    const count = (id) => ((id === 'aufgaben' || id === 'chat' || id === 'neu' || id === 'dateien') && c[id] ? `<span class="count">${fmtN(c[id])}</span>` : '');
     const link = (n) => `<a class="side-link ${SUB[n.id] ? 'sub' : ''} ${active === n.id ? 'active' : ''}" href="#/${n.id}" title="${esc(n.label)}" ${active === n.id ? 'aria-current="page"' : ''}>${SUB[n.id] ? '' : ic(n.icon)}<span class="lbl">${esc(n.label)}</span>${count(n.id)}</a>`;
     let h = '';
     GROUPS.forEach((g) => {
@@ -131,10 +132,11 @@
     const tabs = nav.filter((n) => !n.noTab).slice(0, 4);
     const inMenu = !tabs.some((n) => n.id === active);
     // Neuigkeiten haben unten keinen eigenen Reiter: ihr Zähler hängt an „Übersicht“
-    const badge = (id) => { const v = id === 'aufgaben' ? c.aufgaben : id === 'chat' ? c.chat : 0; return v ? `<i class="tab-badge">${fmtN(v)}</i>` : ''; };
+    const badge = (id) => { const v = id === 'aufgaben' ? c.aufgaben : id === 'chat' ? c.chat : id === 'dateien' ? c.dateien : 0; return v ? `<i class="tab-badge">${fmtN(v)}</i>` : ''; };
+    const more = (c.chat || 0) + (tabs.some((n) => n.id === 'dateien') ? 0 : c.dateien || 0);
     const tab = (n) => `<a class="tab ${active === n.id ? 'active' : ''}" href="#/${n.id}" aria-label="${esc(n.label)}" ${active === n.id ? 'aria-current="page"' : ''}>${ic(n.icon)}<span>${esc(n.tab || n.label)}</span>${badge(n.id)}</a>`;
     return tabs.map(tab).join('')
-      + `<button class="tab ${inMenu ? 'active' : ''}" data-action="nav-menu" aria-label="Weitere Seiten">${ic('dots')}<span>Mehr</span>${c.chat ? `<i class="tab-badge">${fmtN(c.chat)}</i>` : ''}</button>`;
+      + `<button class="tab ${inMenu ? 'active' : ''}" data-action="nav-menu" aria-label="Weitere Seiten">${ic('dots')}<span>Mehr</span>${more ? `<i class="tab-badge">${fmtN(more)}</i>` : ''}</button>`;
   }
 
   /* ---------- Leiste oben (iPad): dieselben fünf Bereiche als Text ---------- */
@@ -144,7 +146,7 @@
     const tabs = navItems().filter((n) => !n.noTab).slice(0, 4);
     const inMenu = !tabs.some((n) => n.id === active);
     const badge = (v) => (v ? `<i class="tab-badge">${fmtN(v)}</i>` : '');
-    const tab = (n) => `<a class="ptab ${active === n.id ? 'active' : ''}" href="#/${n.id}" ${active === n.id ? 'aria-current="page"' : ''}>${esc(n.tab || n.label)}${badge(n.id === 'aufgaben' ? c.aufgaben : 0)}</a>`;
+    const tab = (n) => `<a class="ptab ${active === n.id ? 'active' : ''}" href="#/${n.id}" ${active === n.id ? 'aria-current="page"' : ''}>${esc(n.tab || n.label)}${badge(n.id === 'aufgaben' ? c.aufgaben : n.id === 'dateien' ? c.dateien : 0)}</a>`;
     const on = root.classList.contains('sb-on');
     return `<button class="icon-btn sbbtn" data-action="sidebar-toggle" aria-label="${on ? 'Seitenleiste ausblenden' : 'Seitenleiste einblenden'}" aria-expanded="${on}">${ic('sidebar')}</button>
       <nav class="ptabs" aria-label="Bereiche"><span class="ptab-pill" aria-hidden="true"></span>${tabs.map(tab).join('')}<button class="ptab ${inMenu ? 'active' : ''}" data-action="nav-menu">Mehr${badge(c.chat + c.neu)}</button></nav>
@@ -277,7 +279,7 @@
     const items = nav.filter((n) => !main.includes(n.id)).concat([{ id: 'einstellungen', label: 'Einstellungen', icon: 'settings' }]);
     const c = counts();
     const row = (n) => {
-      const v = n.id === 'chat' ? c.chat : n.id === 'neu' ? c.neu : 0;
+      const v = n.id === 'chat' ? c.chat : n.id === 'neu' ? c.neu : n.id === 'dateien' ? c.dateien : 0;
       return `<a class="menu-row ${cur === n.id ? 'active' : ''}" href="#/${n.id}" style="--c:${TINT[n.id] || '#64748B'}"><span class="ico">${ic(n.icon)}</span>${esc(n.label)}${v ? `<span class="count">${fmtN(v)}</span>` : ''}<span class="chev">${ic('chevron-right', 'i-sm')}</span></a>`;
     };
     PL.openSheet(`${PL.sheetHead('Mehr')}

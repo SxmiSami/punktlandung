@@ -57,7 +57,7 @@
       ${tile(typeOfShare(s))}
       <span class="row-main"><span class="row-title" style="display:block">${esc(s.title || 'Datei')}</span>
       <span class="row-sub" style="display:block">von ${esc(from)}${s.subject_short ? ' · ' + esc(s.subject_short) : ''} · ${PL.fmtBytes(s.size)}${item.gone ? ' · nicht mehr geteilt' : ''}</span>${shareExamTag(s)}</span>
-      <span class="note-where"><span class="nw on share" title="${item.isPublic ? 'Für alle geteilt' : 'Mit dir geteilt'}">${ic(item.isPublic ? 'globe' : 'users', 'i-sm')}</span><span class="nw ${item.here ? 'on' : ''}">${ic('device', 'i-sm')}</span></span>
+      <span class="note-where">${PL.feed && PL.feed.isNewShare(item.key) && !item.gone ? '<i class="feed-dot" aria-label="neu" title="Neu"></i>' : ''}<span class="nw on share" title="${item.isPublic ? 'Für alle geteilt' : 'Mit dir geteilt'}">${ic(item.isPublic ? 'globe' : 'users', 'i-sm')}</span><span class="nw ${item.here ? 'on' : ''}">${ic('device', 'i-sm')}</span></span>
     </button>`;
   }
 
@@ -184,7 +184,8 @@
     const filter = PL.ui.notesFilter || 'all';
     const notes = st().notes.slice().sort((a, b) => (b.created || '').localeCompare(a.created || ''));
     const shared = F.sharedList();
-    const segBtn = (v, l, n) => `<button class="${tab === v ? 'on' : ''}" data-action="notes-tab" data-v="${v}">${l}${n ? ` <span class="muted">${n}</span>` : ''}</button>`;
+    const fresh = PL.feed && PL.feed.newShares ? PL.feed.newShares() : 0;
+    const segBtn = (v, l, n, nNew) => `<button class="${tab === v ? 'on' : ''}" data-action="notes-tab" data-v="${v}">${l}${nNew ? ` <i class="seg-badge" aria-label="${nNew} neu">${nNew > 99 ? '99+' : nNew}</i>` : n ? ` <span class="muted">${n}</span>` : ''}</button>`;
     const chip = (v, l) => `<button type="button" class="chip ${filter === v ? 'on' : ''}" data-action="notes-filter" data-v="${v}">${l}</button>`;
     let body;
     if (tab === 'shared') {
@@ -228,7 +229,7 @@
             <span>Fotos, PDFs, Word, PowerPoint … bis ${F.cfg.maxFileMB} MB pro Datei</span>
           </button>
           <div class="files-bar">
-            ${PL.sync.user ? `<div class="seg">${segBtn('mine', 'Meine', notes.length)}${segBtn('shared', 'Von anderen', shared.length)}</div>` : ''}
+            ${PL.sync.user ? `<div class="seg">${segBtn('mine', 'Meine', notes.length)}${segBtn('shared', 'Von anderen', shared.length, fresh)}</div>` : ''}
             <div class="chips slide">${chips}</div>
           </div>
           ${body}
@@ -648,6 +649,7 @@
   PL.sharedSheet = function (key) {
     const item = F.sharedItem(key);
     if (!item) { PL.closeSheet(); return; }
+    if (PL.feed && PL.feed.isNewShare(key)) { PL.feed.markRead('share:' + key); setTimeout(() => PL.render && PL.render(), 0); }
     const s = item.share;
     const kind = PL.fileKind(s.mime, s.title);
     const from = s.owner_name ? `${s.owner_name}${s.owner_email ? ' (' + s.owner_email + ')' : ''}` : s.owner_email || 'Freund';

@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.24.4';
+PL.VERSION = '0.24.5';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.24.5', items: [
+    { icon: 'bell', title: 'Neue geteilte Dateien sofort sehen', text: 'Teilt jemand eine Datei für alle oder mit dir, zeigt „Dateien“ jetzt ein Badge mit der Anzahl, und die neue Datei hat einen Punkt, bis du sie öffnest. Die App schaut alle zwei Minuten nach.' },
+  ] },
   { v: '0.24.4', items: [
     { icon: 'calendar', title: 'Klausuren aus Untis im Stundenplan', text: 'Hast du eine Klausur eingetragen und Untis verlegt an dem Tag Stunden im Fach in einen anderen Raum oder setzt Zusatzstunden an, erscheinen diese Stunden jetzt als Klausur – mit der ganzen Zeitspanne, z. B. 1.–4. Stunde.' },
   ] },

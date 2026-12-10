@@ -767,6 +767,29 @@
     })();
     return remoteBusy;
   };
+  /* Nur die Freigaben neu holen (für das Badge an „Dateien“) – leichter als refreshRemote */
+  let sharesBusy = false;
+  F.refreshShares = async function () {
+    if (!F.canCloud() || !navigator.onLine || remoteBusy || sharesBusy) return;
+    sharesBusy = true;
+    const c = PL.sync.client, uid = userId(), before = snapshot();
+    try {
+      const [shares, pub] = await Promise.all([
+        c.from('note_shares').select('*').order('created_at', { ascending: false }),
+        c.from('public_files').select('*').order('created_at', { ascending: false }).limit(1000),
+      ]);
+      if (!shares.error) {
+        const rows = shares.data || [];
+        F.shared = rows.filter((s) => s.recipient === uid);
+        F.myShares = rows.filter((s) => s.owner === uid);
+      }
+      if (!pub.error) { F.publicError = null; F.publicFiles = pub.data || []; }
+      if (!shares.error && !pub.error && !F.remoteAt) F.remoteAt = Date.now();
+    } catch (e) { /* nächstes Mal */ } finally {
+      sharesBusy = false;
+      if (snapshot() !== before) changed();
+    }
+  };
   function snapshot() {
     return JSON.stringify([F.usage, F.access, F.remoteError, F.publicError, F.shared.map((s) => s.id + s.title), F.myShares.map((s) => s.id + s.title), F.publicFiles.map((p) => p.id + p.title + p.subject + p.exam_date), F.cloudOrphans.length]);
   }
@@ -835,5 +858,10 @@
   // Nach jeder Änderung von einem anderen Gerät abgleichen
   PL.onChange((opts) => { if (opts.fromRemote) setTimeout(() => { reconcile(); F.refreshRemote(); }, 50); });
   window.addEventListener('online', () => syncTextNotes());
+  // Neue geteilte Dateien auch mitbekommen, ohne „Dateien“ zu öffnen
+  const pollShares = () => { if (document.visibilityState === 'visible') F.refreshShares(); };
+  setTimeout(pollShares, 4000);
+  setInterval(pollShares, 2 * 60 * 1000);
+  document.addEventListener('visibilitychange', pollShares);
   F.init();
 })();
