@@ -25,14 +25,20 @@
       const base = e.subjectId ? planSlot(e) : null;   // Raum notfalls aus dem Stundenplan
       return { from: r ? r.from : null, to: r ? r.to : null, start: u.start, end: u.end || '', room: u.room || (base && base.room) || '' };
     }
-    // nur selbst eingetragen: keine Stunde raten, der Termin gilt für den ganzen Tag
-    return e.subjectId && e.untisId ? planSlot(e) : null;
+    // nur selbst eingetragen: keine Stunde raten – außer Untis zeigt die Prüfung im Stundenplan (Stunde im Status „exam“)
+    return e.subjectId ? planSlot(e, !e.untisId) : null;
   };
-  function planSlot(e) {
+  function planSlot(e, examOnly) {
     let items;
     try { items = PL.dayItems(PL.parseDate(e.date)); } catch (_) { return null; }
-    const it = items.find((i) => i.subjectId === e.subjectId && i.status === 'exam')
-      || items.find((i) => i.subjectId === e.subjectId && i.status !== 'off');
+    // Prüfung über mehrere Blöcke (z. B. 1.–2. und 3.–4.) als eine Zeitspanne
+    const ex = items.filter((i) => i.subjectId === e.subjectId && i.status === 'exam').sort((a, b) => a.from - b.from);
+    if (ex.length) {
+      const a = ex[0], z = ex.reduce((m, i) => (i.to > m.to ? i : m), ex[0]);
+      return { from: a.from, to: z.to, start: a.start, end: z.end, room: a.newRoom || a.room || '' };
+    }
+    if (examOnly) return null;
+    const it = items.find((i) => i.subjectId === e.subjectId && i.status !== 'off');
     if (!it) return null;
     return { from: it.from, to: it.to, start: it.start, end: it.end, room: it.newRoom || it.room || '' };
   };

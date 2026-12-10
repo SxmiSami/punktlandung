@@ -3,6 +3,9 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.24.4
+- **Klausur aus Untis-Änderungen erkennen**: Untis liefert Prüfungsstunden im Stundenplan nicht immer als Art „Prüfung“, sondern nur als Raumwechsel/Zusatzstunde. Hat man am Tag selbst eine Klausur/Test/Abiprüfung im Fach eingetragen und Untis zeigt dort im selben Fach geänderte Stunden (`newRoom`, Zusatzstunde, `irregular`), werden diese als Prüfung angezeigt (`PL.dayItems`). `PL.eventSlot` fasst mehrere Prüfungsblöcke zu einer Spanne zusammen (z. B. „1.–4. Std.“); ohne Untis-Änderung bleibt die eigene Prüfung ohne Stunde
+
 ## 0.24.3
 - **Untis auf diesem Gerät nicht verbunden**: Der Untis-Zugang liegt nur auf dem Gerät, auf dem verbunden wurde; übernommene Hausaufgaben/Klausuren kommen über das Konto trotzdem überall an. `U.elsewhere()` erkennt das (nicht verbunden, aber `untisMap` oder Einträge mit `untisId`). Dann steht über dem Stundenplan ein Hinweis mit „Hier verbinden“ und „Nicht mehr zeigen“ (gerätelokal), und der Aktualisieren-Knopf öffnet das Verbinden
 - **Fix**: Bei eigenen Prüfungen ohne Stunde stand ein überflüssiges „·“ am Ende (Tageszeile, „Klausuren und Tests“, Übersicht)

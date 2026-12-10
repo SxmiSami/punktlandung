@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.24.3';
+PL.VERSION = '0.24.4';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.24.4', items: [
+    { icon: 'calendar', title: 'Klausuren aus Untis im Stundenplan', text: 'Hast du eine Klausur eingetragen und Untis verlegt an dem Tag Stunden im Fach in einen anderen Raum oder setzt Zusatzstunden an, erscheinen diese Stunden jetzt als Klausur – mit der ganzen Zeitspanne, z. B. 1.–4. Stunde.' },
+  ] },
   { v: '0.24.3', items: [
     { icon: 'alert', title: 'Untis auf jedem Gerät verbinden', text: 'Ist Untis auf einem anderen Gerät verbunden, aber nicht auf diesem, sagt dir der Kalender das jetzt. Ausfälle, Raumänderungen und Prüfungsstunden siehst du nur auf Geräten, auf denen Untis verbunden ist.' },
   ] },

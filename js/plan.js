@@ -114,6 +114,14 @@
         || (!r && (blocks.find((i) => i.subjectId === e.subjectId && !i.cancelled) || blocks.find((i) => i.subjectId === e.subjectId)));   // liegt sie außerhalb des Fachs, zeigt Untis sie als eigene Zeile
       if (b) { b.exam = true; b.cancelled = false; b.examName = b.examName || name; b.examType = b.examType || e.type; }
     });
+    // Eigene Prüfung, und Untis zeigt im selben Fach an dem Tag Änderungen (anderer Raum, Zusatzstunde):
+    // das ist die Prüfung aus Untis – Untis liefert sie im Stundenplan nicht immer ausdrücklich als Prüfung.
+    // Ohne solche Änderung bleibt die eigene Prüfung nur oben beim Tag.
+    st().events.filter((e) => e.date === iso && e.subjectId && !e.untisId && /Klausur|Test|Abiprüfung/.test(e.type)).forEach((e) => {
+      const name = e.type + (e.title ? ': ' + e.title : '');
+      extras.concat(blocks).filter((i) => i.subjectId === e.subjectId && !i.cancelled && (i.kind === 'extra' || i.newRoom || i.irregular))
+        .forEach((i) => { i.exam = true; i.examName = i.examName || name; i.examType = i.examType || e.type; });
+    });
     const items = extras.concat(blocks);
     items.forEach((it) => {
       it.start = PL.period(it.from).start; it.end = PL.period(it.to).end;
