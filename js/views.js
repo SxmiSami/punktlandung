@@ -320,8 +320,8 @@
       ${pageHead(`<span>${dateLine}</span>${semPill()}`, 'Übersicht', bellHtml())}
       <div class="dash-top">${top}</div>
       <div class="dash2">
-        <div class="col"><div class="o1">${PL.todayGroup()}</div>${PL.chatGroup ? `<div class="o4">${PL.chatGroup()}</div>` : ''}</div>
-        <div class="col"><div class="o2">${PL.nextGroup()}</div><div class="o3">${abiGroup()}</div></div>
+        <div class="col"><div class="o1">${PL.todayGroup()}</div>${PL.chatGroup ? `<div class="o5">${PL.chatGroup()}</div>` : ''}</div>
+        <div class="col"><div class="o2">${PL.hwGroup()}</div><div class="o3">${PL.nextGroup()}</div><div class="o4">${abiGroup()}</div></div>
       </div>
     </div>`;
   };

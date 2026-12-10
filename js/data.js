@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.24.6';
+PL.VERSION = '0.24.7';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.24.7', items: [
+    { icon: 'tasks', title: 'Hausaufgaben bis morgen', text: 'Die Übersicht zeigt deine Hausaufgaben jetzt in einem eigenen Bereich „Bis morgen“: oben, was überfällig ist, darunter, was zum nächsten Schultag fällig ist. Freitags siehst du schon die Aufgaben für Montag.' },
+  ] },
   { v: '0.24.6', silent: true, items: [
     { icon: 'tasks', title: 'Offene Hausaufgaben ohne Haken', text: 'Im Kalender, im Stundenplan und auf der Übersicht zeigen offene Hausaufgaben jetzt ein leeres Kästchen statt eines Hakens – so sieht nichts mehr erledigt aus, was noch zu tun ist.' },
   ] },

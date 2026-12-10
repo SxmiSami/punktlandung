@@ -228,28 +228,55 @@
     return `<section class="grp">${head}<div class="lst">${rows || '<div class="empty">Diese Woche kein Unterricht mehr.</div>'}${foot}</div></section>`;
   };
 
-  /* Als Nächstes: Überfälliges, Termine, Hausaufgaben und Ausfälle der nächsten Tage als Listenzeilen */
+  /* Nächster Schultag (Freitag → Montag); ohne Stundenplan einfach morgen */
+  const nextSchoolDay = () => {
+    if (st().lessons.length) {
+      for (let i = 1; i <= 7; i++) {
+        const d = PL.addDays(new Date(), i);
+        if (PL.dayItems(d).length) return d;
+      }
+    }
+    return PL.addDays(new Date(), 1);
+  };
+
+  /* Hausaufgaben bis morgen: aufgeteilt wie im Aufgaben-Tab in Überfällig und den nächsten Schultag */
+  PL.hwGroup = function () {
+    const today = PL.today();
+    const day = nextSchoolDay(), iso = PL.isoDate(day), n = PL.daysUntil(iso);
+    const wd = DAYS_LONG[(day.getDay() + 6) % 7];
+    const name = n === 1 ? 'Morgen' : wd;
+    const open = st().tasks.filter((t) => !t.done);
+    const over = open.filter((t) => t.due && t.due < today).sort((a, b) => a.due.localeCompare(b.due) || b.important - a.important);
+    const next = open.filter((t) => t.due === iso).sort((a, b) => b.important - a.important);
+    const ago = (d) => { const k = -PL.daysUntil(d); return k === 1 ? 'gestern' : `${k} Tagen`; };
+    const row = (t, isOver) => {
+      const sub = PL.subject(t.subjectId);
+      const dt = isOver ? `<span class="overdue">überfällig seit ${ago(t.due)}</span>` : '';
+      return `<div class="lrow task-row" style="--inset:52px"><button class="chk${uCls(t)}" data-action="toggle-task" data-id="${t.id}" aria-label="Erledigt: ${esc(t.title)}">${ic('check')}</button>
+        <button class="task-main t" data-action="open-task" data-id="${t.id}"><b>${esc(t.title)}${t.important ? `<span class="imp" aria-label="wichtig">${ic('flag')}</span>` : ''}</b>
+        ${sub || dt ? `<span>${sub ? `<i class="sdot" style="--c:${sub.color}"></i>${esc(sub.name)}` : ''}${sub && dt ? ' · ' : ''}${dt}</span>` : ''}</button>${t.untisId ? UNTIS_TAG : '<span></span>'}</div>`;
+    };
+    const part = (label, meta, items, isOver) => `<div class="grp-sub${isOver ? ' bad' : ''}"><b>${label}</b><span>${meta}</span></div>
+      <div class="lst">${items.map((t) => row(t, isOver)).join('')}</div>`;
+    const body = (over.length ? part('Überfällig', over.length, over, true) : '')
+      + (next.length ? part(name, `${wd}, ${shortDate(iso)}`, next, false) : '');
+    const bis = n === 1 ? 'morgen' : wd;
+    return `<section class="grp"><div class="grp-h"><h2>Bis ${bis}</h2><a class="link-btn" href="#/aufgaben">Aufgaben ${ic('chevron-right')}</a></div>
+      ${body || `<div class="lst"><div class="empty">Keine Hausaufgaben bis ${bis}.</div></div>`}</section>`;
+  };
+
+  /* Als Nächstes: Termine und Ausfälle der nächsten Tage als Listenzeilen */
   PL.nextGroup = function () {
     const today = PL.today();
     const end = PL.isoDate(PL.addDays(new Date(), 6));
-    const open = st().tasks.filter((t) => !t.done);
     const list = [];
-    open.filter((t) => t.due && t.due < today).forEach((t) => list.push({ k: 'task', d: '0', w: 9, t, over: true }));
     st().events.filter((e) => e.date >= today && e.date <= end).forEach((e) => list.push({ k: 'ev', d: e.date, w: 10 + (PL.LOAD_WEIGHTS[e.type] || 0), e }));
-    open.filter((t) => t.due && t.due >= today && t.due <= end).forEach((t) => list.push({ k: 'task', d: t.due, w: t.important ? 2 : 1, t }));
     for (let i = 1; i <= 3; i++) {   // Ausfälle der nächsten Tage (heute stehen sie schon unter „Heute“)
       const d = PL.addDays(new Date(), i), iso = PL.isoDate(d);
       PL.dayItems(d).forEach((it, idx) => { if (it.status === 'off' && it.kind === 'lesson') list.push({ k: 'off', d: iso, w: 0, it, idx }); });
     }
     list.sort((a, b) => a.d.localeCompare(b.d) || b.w - a.w);
-    const due = (iso) => { const n = PL.daysUntil(iso); return n === 0 ? 'heute' : n === 1 ? 'morgen' : n < 7 ? DAYS_LONG[(PL.parseDate(iso).getDay() + 6) % 7] : shortDate(iso); };
     const row = (x) => {
-      if (x.k === 'task') {
-        const t = x.t, sub = PL.subject(t.subjectId);
-        return `<div class="lrow task-row" style="--inset:52px"><button class="chk${uCls(t)}" data-action="toggle-task" data-id="${t.id}" aria-label="Erledigt: ${esc(t.title)}">${ic('check')}</button>
-          <button class="task-main t" data-action="open-task" data-id="${t.id}"><b>${esc(t.title)}${t.important ? `<span class="imp" aria-label="wichtig">${ic('flag')}</span>` : ''}</b>
-          <span>${sub ? esc(sub.name) + ' · ' : ''}${x.over ? `<span class="overdue">überfällig seit ${due(t.due)}</span>` : 'bis ' + due(t.due)}</span></button>${t.untisId ? UNTIS_TAG : '<span></span>'}</div>`;
-      }
       if (x.k === 'off') {
         const it = x.it, std = it.from === it.to ? `${it.from}.` : `${it.from}.–${it.to}.`;
         return `<button class="lrow link" data-action="lesson-info" data-date="${x.d}" data-i="${x.idx}"><span class="ico-tile">${ic('clock')}</span>
@@ -264,7 +291,7 @@
     const shown = list.slice(0, 8);
     return `<section class="grp"><div class="grp-h"><h2>Als Nächstes</h2><a class="link-btn" href="#/plan">Kalender ${ic('chevron-right')}</a></div>
       <div class="lst">${shown.length ? shown.map(row).join('') : '<div class="empty">Nichts geplant in den nächsten 7 Tagen.</div>'}
-      ${list.length > shown.length ? `<a class="lst-foot" href="#/aufgaben"><span>${list.length - shown.length} weitere</span>${ic('chevron-right')}</a>` : ''}</div></section>`;
+      ${list.length > shown.length ? `<a class="lst-foot" href="#/plan"><span>${list.length - shown.length} weitere</span>${ic('chevron-right')}</a>` : ''}</div></section>`;
   };
 
   /* ---------- OneNote-Seite an einer Hausaufgabe ----------

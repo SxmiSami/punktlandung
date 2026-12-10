@@ -2323,7 +2323,13 @@ a.lst-foot:active { background: color-mix(in srgb, var(--text) 6%, transparent);
 .dash2, .dash2 .col { display: grid; gap: 24px; align-content: start; min-width: 0; }
 .dash2 .col > div { min-width: 0; }
 html.f-phone .dash2 .col { display: contents; }
-html.f-phone .dash2 .o1 { order: 1; } html.f-phone .dash2 .o2 { order: 2; } html.f-phone .dash2 .o3 { order: 3; } html.f-phone .dash2 .o4 { order: 4; }
+html.f-phone .dash2 .o1 { order: 1; } html.f-phone .dash2 .o2 { order: 2; } html.f-phone .dash2 .o3 { order: 3; } html.f-phone .dash2 .o4 { order: 4; } html.f-phone .dash2 .o5 { order: 5; }
+/* Übersicht „Bis morgen“: Unterabschnitte Überfällig / Morgen wie im Aufgaben-Tab */
+.grp-sub { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 4px 6px; font-size: 14px; }
+.grp-sub b { font-weight: 600; }
+.grp-sub span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.grp-sub.bad b { color: var(--danger-ink); }
+.lst + .grp-sub { margin-top: 16px; }
 html:not(.f-phone) .dash2 { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
 .dash-top { display: grid; gap: 12px; margin-bottom: 24px; }
 .dash-top:empty { display: none; }

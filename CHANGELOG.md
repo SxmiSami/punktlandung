@@ -3,6 +3,9 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.24.7
+- **Hausaufgaben bis morgen**: Neuer Bereich in der Übersicht (`PL.hwGroup` in `plan.js`) mit den Unterabschnitten „Überfällig“ und dem nächsten Schultag (`nextSchoolDay()`: erster Tag mit Stunden, ohne Stundenplan morgen; Überschrift dann „Bis Montag“ usw.). „Als Nächstes“ (`PL.nextGroup`) zeigt nur noch Termine und Ausfälle, „weitere“ führt zum Kalender. Neue Klasse `.grp-sub`, Handy-Reihenfolge um `.o5` erweitert
+
 ## 0.24.6
 - **Offene Hausaufgaben ohne Haken**: Neues Symbol `i-task-open` (leeres Kästchen). Genutzt für fällige Hausaufgaben in Übersicht und Stundenplan (`lessonSub`, Wochenraster, Legende), in der Tagesansicht des Kalenders (`termine.js`) und in der Suche für offene Aufgaben. `i-tasks` mit Haken bleibt für den Menüpunkt und erledigte Aufgaben
 
