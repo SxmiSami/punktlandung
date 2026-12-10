@@ -3,6 +3,9 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.23.1
+- **Untis-Hausaufgaben in Untis-Orange**: Aufgaben mit `untisId` tragen das Schild „Untis“ (`.tag-untis`) und einen orangen Haken (`.is-untis`) auf der Übersicht („Als Nächstes“, Hausaufgaben-Karte), in der Aufgabenliste, am Hausaufgaben-Zeichen im Stundenplan, im Stunden-Sheet und in der Tageszeile des Monatskalenders. Neue Tokens `--untis`, `--untis-ink`, `--untis-soft` (hell und dunkel, unabhängig vom Farbschema)
+
 ## 0.23.0
 - **Kontakte im Chat**: Umschalter „Chats | Kontakte“ über der Chat-Liste. Wer mit einem in einer Gruppe ist, wird automatisch Kontakt (`state.contacts = [{ id: user_id, email, name }]`, synchronisiert Eintrag für Eintrag) – auch wenn man die Gruppe später verlässt. Nur Einzelchats machen niemanden zum Kontakt
 - **Entfernen** über das Profil („Aus Kontakten entfernen“): landet in `state.removedContacts` und kommt nicht wieder automatisch; in Gruppen sieht man die Person weiter. Im Profil eines Gruppenmitglieds geht „Als Kontakt speichern“ wieder

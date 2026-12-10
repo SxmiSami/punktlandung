@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.23.0';
+PL.VERSION = '0.23.1';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.23.1', items: [
+    { icon: 'tasks', title: 'Untis-Hausaufgaben in Orange', text: 'Hausaufgaben, die aus Untis kommen, erkennst du jetzt sofort: Sie haben ein oranges Untis-Schild und einen orangen Haken – auf der Übersicht, bei den Aufgaben, im Stundenplan und im Kalender.' },
+  ] },
   { v: '0.23.0', items: [
     { icon: 'users', title: 'Kontakte im Chat', text: 'Wer mit dir in einer Gruppe ist, landet automatisch in deinen Kontakten – im Chat oben unter „Kontakte“. Mit dem Sprechblasen-Knopf schreibst du direkt eine Nachricht. Wen du nicht brauchst, entfernst du über das Profil; in der Gruppe siehst du die Person weiter.' },
   ] },

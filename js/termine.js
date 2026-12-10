@@ -162,7 +162,7 @@
       dayPanel = `<div class="mc-panel">
         <div class="mc-panel-head"><b>${esc(longDay(sel))}</b><span>${PL.relDays(PL.daysUntil(sel))}</span></div>
         ${list.length ? `<div class="list">${list.map((e) => PL.eventRow(e)).join('')}</div>` : '<p class="hint" style="margin:2px 0 8px">Kein Termin an diesem Tag.</p>'}
-        ${tasks.length ? `<div class="mc-tasks">${ic('tasks', 'i-sm')} ${tasks.length} ${tasks.length === 1 ? 'Hausaufgabe' : 'Hausaufgaben'} fällig: ${tasks.slice(0, 3).map((t) => esc(t.title)).join(', ')}${tasks.length > 3 ? ' …' : ''}</div>` : ''}
+        ${tasks.length ? `<div class="mc-tasks">${ic('tasks', 'i-sm')}<span>${tasks.length} ${tasks.length === 1 ? 'Hausaufgabe' : 'Hausaufgaben'} fällig: ${tasks.slice(0, 3).map((t) => esc(t.title) + (t.untisId ? ' ' + PL.untisTag : '')).join(', ')}${tasks.length > 3 ? ' …' : ''}</span></div>` : ''}
         <button type="button" class="btn btn-sm" data-action="add-event" data-date="${sel}" style="margin-top:8px">${ic('plus', 'i-sm')} Termin an diesem Tag</button>
       </div>`;
     }

@@ -183,7 +183,7 @@
     if (it.status === 'eva') parts.push('Arbeitsauftrag in Untis');
     else if (it.examName) parts.push(esc(it.examName));
     else if (it.info) parts.push(esc(it.info));
-    if (it.tasks) parts.push(`<span class="hw">${ic('tasks')}${it.tasks.length}</span>`);
+    if (it.tasks) parts.push(`<span class="hw${it.tasks.some((t) => t.untisId) ? ' is-untis' : ''}">${ic('tasks')}${it.tasks.length}</span>`);
     return parts.join(' · ');
   };
   const dayHead = (d, n) => (n === 0 ? 'Heute' : n === 1 ? 'Morgen' : DAYS_LONG[(d.getDay() + 6) % 7]);
@@ -233,9 +233,9 @@
     const row = (x) => {
       if (x.k === 'task') {
         const t = x.t, sub = PL.subject(t.subjectId);
-        return `<div class="lrow task-row" style="--inset:52px"><button class="chk" data-action="toggle-task" data-id="${t.id}" aria-label="Erledigt: ${esc(t.title)}">${ic('check')}</button>
+        return `<div class="lrow task-row" style="--inset:52px"><button class="chk${uCls(t)}" data-action="toggle-task" data-id="${t.id}" aria-label="Erledigt: ${esc(t.title)}">${ic('check')}</button>
           <button class="task-main t" data-action="open-task" data-id="${t.id}"><b>${esc(t.title)}${t.important ? `<span class="imp" aria-label="wichtig">${ic('flag')}</span>` : ''}</b>
-          <span>${sub ? esc(sub.name) + ' · ' : ''}${x.over ? `<span class="overdue">überfällig seit ${due(t.due)}</span>` : 'bis ' + due(t.due)}</span></button><span></span></div>`;
+          <span>${sub ? esc(sub.name) + ' · ' : ''}${x.over ? `<span class="overdue">überfällig seit ${due(t.due)}</span>` : 'bis ' + due(t.due)}</span></button>${t.untisId ? UNTIS_TAG : '<span></span>'}</div>`;
       }
       if (x.k === 'off') {
         const it = x.it, std = it.from === it.to ? `${it.from}.` : `${it.from}.–${it.to}.`;
@@ -278,15 +278,20 @@
       ${oneNoteApp(x) ? `<button type="button" class="btn btn-sm" data-on="app">${ic('notebook', 'i-sm')} In OneNote öffnen</button>` : ''}
       ${x.web ? `<button type="button" class="btn btn-sm" data-on="web">${ic('globe', 'i-sm')} Im Browser</button>` : ''}</div>`;
 
+  /* Hausaufgaben aus Untis: Kennzeichen und Haken in Untis-Orange */
+  const UNTIS_TAG = '<span class="tag tag-untis">Untis</span>';
+  PL.untisTag = UNTIS_TAG;
+  const uCls = (t) => (t.untisId ? ' is-untis' : '');
+
   function taskRow(t, opts = {}) {
     const sub = PL.subject(t.subjectId);
     const c = sub ? sub.color : 'var(--muted)';
     const overdue = !t.done && t.due && t.due < PL.today();
     return `<div class="task ${t.done ? 'done' : ''}" style="--c:${c}">
-      <button class="task-check" data-action="toggle-task" data-id="${t.id}" aria-label="${t.done ? 'Als offen markieren' : 'Erledigt'}">${ic('check')}</button>
+      <button class="task-check${uCls(t)}" data-action="toggle-task" data-id="${t.id}" aria-label="${t.done ? 'Als offen markieren' : 'Erledigt'}">${ic('check')}</button>
       <button class="task-main" data-action="open-task" data-id="${t.id}">
         <span class="task-title">${esc(t.title)}${t.important ? ` <span class="imp" aria-label="wichtig">${ic('flag')}</span>` : ''}</span>
-        <span class="task-meta">${sub ? `<span class="task-subj">${esc(sub.short)}</span>` : ''}${opts.showDue && t.due ? `<span class="${overdue ? 'overdue' : ''}">${dayLabel(t.due)}</span>` : ''}</span>
+        <span class="task-meta">${t.untisId ? UNTIS_TAG : ''}${sub ? `<span class="task-subj">${esc(sub.short)}</span>` : ''}${opts.showDue && t.due ? `<span class="${overdue ? 'overdue' : ''}">${dayLabel(t.due)}</span>` : ''}</span>
       </button>
       ${t.onenote ? `<button class="icon-btn task-on" data-action="task-onenote" data-id="${t.id}" aria-label="OneNote-Seite öffnen" title="OneNote-Seite öffnen">${ic('notebook')}</button>` : ''}
     </div>`;
@@ -316,9 +321,9 @@
     const taskItem = (t) => {
       const sub = PL.subject(t.subjectId);
       return `<div class="ag-item task" style="--c:${sub ? sub.color : 'var(--muted)'}">
-        <button class="ag-check" data-action="toggle-task" data-id="${t.id}" aria-label="Erledigt">${ic('check')}</button>
+        <button class="ag-check${uCls(t)}" data-action="toggle-task" data-id="${t.id}" aria-label="Erledigt">${ic('check')}</button>
         <button class="ag-main" data-action="open-task" data-id="${t.id}"><span class="ag-title">${esc(t.title)}${t.important ? `<span class="imp" aria-label="wichtig">${ic('flag')}</span>` : ''}</span>
-          <span class="ag-sub">${sub ? `<i class="sd"></i>${esc(sub.name)} · ` : ''}Hausaufgabe${t.due && t.due < today ? ` · <span class="overdue">${esc(dayLabel(t.due))}</span>` : ''}</span></button>
+          <span class="ag-sub">${sub ? `<i class="sd"></i>${esc(sub.name)} · ` : ''}Hausaufgabe${t.untisId ? ' ' + UNTIS_TAG : ''}${t.due && t.due < today ? ` · <span class="overdue">${esc(dayLabel(t.due))}</span>` : ''}</span></button>
       </div>`;
     };
     const evItem = (e) => {
@@ -486,7 +491,7 @@
           const tch = teacherHtml(it);
           const label = it.status === 'exam' ? esc(PL.examLabel(it)) : it.status === 'eva' ? 'EVA' : it.status === 'off' ? 'Entfällt' : it.status === 'chg' ? (it.newRoom ? 'Raum' : it.kind === 'extra' ? 'Änderung' : 'Vertretung') : '';
           cells += `<button class="tt-block st-${it.status || 'ok'} ${live ? 'live' : ''} ${it.lanes === 2 ? 'half' : ''}" style="--c:${it.color};grid-column:${gc};grid-row:${it.from + 1 + ev} / span ${Math.min(it.to, n) - it.from + 1}" data-action="lesson-info" data-date="${iso}" data-i="${idx}"${k !== C ? ' tabindex="-1"' : ''}>
-            <b>${esc(it.short)}</b>${label ? `<em>${label}</em>` : ''}${it.room || it.newRoom ? `<span class="rm">${roomHtml(it)}</span>` : ''}${tch ? `<span class="tch">${tch}</span>` : ''}${it.week ? `<i class="wk">${it.week}</i>` : ''}${it.tasks ? `<i class="hw" title="Hausaufgabe fällig">${ic('tasks', 'i-sm')}${it.tasks.length > 1 ? it.tasks.length : ''}</i>` : ''}
+            <b>${esc(it.short)}</b>${label ? `<em>${label}</em>` : ''}${it.room || it.newRoom ? `<span class="rm">${roomHtml(it)}</span>` : ''}${tch ? `<span class="tch">${tch}</span>` : ''}${it.week ? `<i class="wk">${it.week}</i>` : ''}${it.tasks ? `<i class="hw${it.tasks.some((t) => t.untisId) ? ' is-untis' : ''}" title="Hausaufgabe fällig">${ic('tasks', 'i-sm')}${it.tasks.length > 1 ? it.tasks.length : ''}</i>` : ''}
           </button>`;
         });
       }
@@ -563,7 +568,7 @@
       </div>
       ${rows.join('')}
       ${tasks.length ? `<div class="field-label" style="margin-top:14px">Bis zu dieser Stunde fällig</div>
-        <div class="tasks card" style="padding:6px">${tasks.map((t) => `<button class="task-main" data-action="open-task" data-id="${t.id}" style="padding:10px"><span class="task-title">${esc(t.title)}</span></button>`).join('')}</div>` : ''}
+        <div class="tasks card" style="padding:6px">${tasks.map((t) => `<button class="task-main" data-action="open-task" data-id="${t.id}" style="padding:10px"><span class="task-title">${esc(t.title)}${t.untisId ? ' ' + UNTIS_TAG : ''}</span></button>`).join('')}</div>` : ''}
       <div class="sheet-foot" style="margin-top:16px">
         ${it.kind === 'lesson' ? `<button type="button" class="btn" data-action="edit-lesson" data-ids="${(it.allIds || it.ids).join(',')}" style="flex:0 0 auto">${ic('edit', 'i-sm')} Stunde ändern</button>` : ''}
         ${sub ? `<button type="button" class="btn btn-primary" data-action="add-task" data-subject="${sub.id}">${ic('plus', 'i-sm')} Hausaufgabe</button>` : `<button type="button" class="btn btn-primary" data-action="close-sheet">OK</button>`}
@@ -884,10 +889,10 @@
     const row = (t) => {
       const sub = PL.subject(t.subjectId);
       const dt = dueText(t, keyOf(t));
-      const extra = t.onenote ? `<button class="on-btn" data-action="task-onenote" data-id="${t.id}" aria-label="In OneNote öffnen">${ic('notebook')}OneNote</button>` : t.untisId ? '<span class="tag">Untis</span>' : '';
+      const extra = t.onenote ? `<button class="on-btn" data-action="task-onenote" data-id="${t.id}" aria-label="In OneNote öffnen">${ic('notebook')}OneNote</button>` : t.untisId ? UNTIS_TAG : '';
       return `<div class="swipe"><div class="under ${t.done ? 'undo' : ''}" aria-hidden="true">${ic('check')}<span>${t.done ? 'Wieder offen' : 'Erledigt'}</span></div>
         <div class="lrow task-row ${t.done ? 'done' : ''}" data-swipe-task="${t.id}" style="--inset:52px">
-          <button class="chk" data-action="toggle-task" data-id="${t.id}" aria-label="${t.done ? 'Wieder offen' : 'Erledigt'}: ${esc(t.title)}">${ic('check')}</button>
+          <button class="chk${uCls(t)}" data-action="toggle-task" data-id="${t.id}" aria-label="${t.done ? 'Wieder offen' : 'Erledigt'}: ${esc(t.title)}">${ic('check')}</button>
           <button class="task-main t" data-action="open-task" data-id="${t.id}"><b>${esc(t.title)}${t.important ? `<span class="imp" aria-label="wichtig">${ic('flag')}</span>` : ''}</b>
             ${sub || dt ? `<span>${sub ? `<i class="sdot" style="--c:${sub.color}"></i>${esc(sub.name)}` : ''}${sub && dt ? ' · ' : ''}${dt}</span>` : ''}</button>
           ${extra || '<span></span>'}</div></div>`;

@@ -53,6 +53,8 @@
 
   /* Untis: Entfall rot · Raum/Lehrkraft grün · EVA grün gestrichelt · Klausur gelb */
   --st-off: #EF4444; --st-ok: #22C55E; --st-exam: #EAB308;
+  /* Herkunft Untis: Orange aus WebUntis, nur für Kennzeichen und Haken von Untis-Hausaufgaben */
+  --untis: #F2622E; --untis-ink: #C2410C; --untis-soft: color-mix(in srgb, #F2622E 13%, #fff);
 
   /* Flach: Karten ohne Schatten, Schatten nur bei Überlagerung */
   --shadow: none;
@@ -116,6 +118,7 @@
   --danger: #F2705E; --danger-ink: #F2705E; --danger-soft: color-mix(in srgb, #F2705E 16%, #161616);
   --info: #BDBDBD; --info-ink: #BDBDBD; --info-soft: #242424;
   --switch-on: #30D158;
+  --untis: #FF7A4D; --untis-ink: #FF9670; --untis-soft: color-mix(in srgb, #FF7A4D 18%, #161616);
 
   --t1: #4ADE80; --t1-ink: #86EFAC; --t1-soft: color-mix(in srgb, #4ADE80 16%, #161616);
   --t2: #A3E635; --t2-ink: #BEF264; --t2-soft: color-mix(in srgb, #A3E635 16%, #161616);
@@ -2214,7 +2217,7 @@ html.f-pad .chat-compose .send-l { display: none; }
 .mc-panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 4px 4px; }
 .mc-panel-head b { font-size: 15px; font-weight: 600; }
 .mc-panel-head span { font-size: 12.5px; font-weight: 500; color: var(--muted); }
-.mc-tasks { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; color: var(--accent-2); margin: 6px 4px 0; }
+.mc-tasks { display: flex; align-items: flex-start; gap: 6px; font-size: 12.5px; font-weight: 500; color: var(--accent-2); margin: 6px 4px 0; }
 .ev-past summary { cursor: pointer; list-style: none; padding: 4px 0; }
 .ev-past summary::-webkit-details-marker { display: none; }
 .ev-past summary span { display: inline-flex; align-items: center; gap: 4px; }
@@ -3187,3 +3190,15 @@ html.f-pad .sheet.two-col { max-width: 680px; }
 .tp-add .btn { flex: none; width: 44px; padding: 0; }
 .tp-hint { margin: 8px 4px 0; }
 @media (prefers-reduced-motion: reduce) { .tp-bar i { transition: none; } }
+
+/* Hausaufgaben aus Untis: Schild und Haken in Untis-Orange (gilt in jedem Farbschema) */
+.tag.tag-untis { background: var(--untis-soft); color: var(--untis-ink); font-weight: 600; }
+.task-meta .tag-untis, .ag-sub .tag-untis, .mc-tasks .tag-untis, .task-title .tag-untis { height: 18px; padding: 0 6px; font-size: 11px; border-radius: 6px; vertical-align: 0; }
+.chk.is-untis { box-shadow: inset 0 0 0 1.75px var(--untis); }
+.chk.is-untis:hover { background: color-mix(in srgb, var(--untis) 14%, transparent); }
+.done .chk.is-untis, .chk.is-untis.on { background: var(--untis); box-shadow: none; color: #fff; }
+.task-check.is-untis, .ag-check.is-untis { --c: var(--untis); }
+.task.done .task-check.is-untis { background: var(--untis); color: #fff; }
+.tt-block .hw.is-untis, .les .hw.is-untis { color: var(--untis-ink); }
+.mc-tasks > .i { flex: none; margin-top: 1px; }
+.mc-tasks > span { line-height: 1.5; }
