@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.24.8';
+PL.VERSION = '0.24.9';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.24.9', silent: true, items: [
+    { icon: 'settings', title: 'Einstellungen direkt geöffnet', text: 'Am Computer und iPad öffnen die Einstellungen jetzt gleich mit der Seitenleiste – ohne Umweg über die Kachel-Übersicht.' },
+  ] },
   { v: '0.24.8', silent: true, items: [
     { icon: 'sun', title: 'Ferien und Feiertage', text: 'Der Kalender zeigt jetzt die Schulferien und Feiertage in NRW – im Stundenplan, im Monatskalender und unter „Als Nächstes“. An diesen Tagen steht kein Unterricht im Plan. Abschalten kannst du das unter Einstellungen → Stundenplan.' },
   ] },

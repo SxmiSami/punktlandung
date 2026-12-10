@@ -3,6 +3,9 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.24.9
+- **Einstellungen ohne Kachel-Übersicht**: Ab 1000 px Breite (wenn `.set-nav` sichtbar ist) leitet `render()` in `js/app.js` `#/einstellungen` per `location.replace` auf `#/einstellungen/profil` um. Am Handy bleibt die Liste. Ohne Fenster bei „Was ist neu“
+
 ## 0.24.8
 - **Ferien und Feiertage (NRW)**: Neue Datei `js/ferien.js` mit den Schulferien laut Ferienordnung NRW (2025/26 bis 2029/30, erster bis letzter Ferientag) und berechneten gesetzlichen Feiertagen (`PL.holidayOn`, `PL.ferienOn`, `PL.feiertagOn`, `PL.ferienBetween`). An diesen Tagen liefert `PL.blocksOn` keine Stunden (außer `raw` beim Bearbeiten). Anzeige: grüne Spalte im Wochenraster (`.tt-hol`), Band im Monatskalender (`.mc-day.hol`, Name am Anfang) mit Hinweis im Tagesfeld, Zeile in der iPhone-Tagesansicht, Ferien/Feiertage unter „Als Nächstes“ und `PL.holidayEmpty()` statt „kein Unterricht“. Schalter `settings.ferien` unter Einstellungen → Stundenplan. Ohne Eintrag bei „Was ist neu“
 

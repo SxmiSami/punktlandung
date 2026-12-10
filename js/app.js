@@ -21,6 +21,11 @@
   function render() {
     if (PL.renderHold && PL.renderHold()) return; // Wochenstreifen bewegt sich gerade – danach
     const r = route();
+    // PC/iPad: Einstellungen öffnen gleich mit Seitenleiste statt der Kachel-Übersicht (am Handy bleibt die Liste)
+    if (r.name === 'einstellungen' && !r.arg && matchMedia('(min-width: 1000px) and (min-height: 501px)').matches) {
+      location.replace('#/einstellungen/profil');
+      return;
+    }
     const key = r.name + '/' + (r.arg || '');
     const changed = key !== lastRoute;
     const sc = PL.scroller();
