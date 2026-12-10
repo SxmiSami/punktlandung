@@ -64,6 +64,8 @@
     return s ? `<b>${esc(s.short)}</b><span>${esc(e.type)}</span>` : `<span class="only">${esc(e.title || e.type)}</span>`;
   };
   const typeTag = (e) => `<span class="ev-type k-${PL.eventKind(e)}">${esc(e.type)}</span>`;
+  /* aus Untis übernommen: Schild in Untis-Orange (PL.untisTag aus plan.js) */
+  const untisTag = (e) => (e.untisId ? PL.untisTag || '' : '');
 
   /* Datum als Kästchen in Fachfarbe: Wochentag, Tag, Monat */
   const dateBox = (e) => {
@@ -77,7 +79,7 @@
     const slot = opts.slot === false ? '' : PL.eventSlotText(e);
     const files = filesOf(e);
     const meta = [opts.day ? esc(shortDay(e.date)) : '', slot, files ? `${ic('file', 'i-sm')} ${files}` : ''].filter(Boolean).join(' · ');
-    const sub = typeTag(e) + (meta ? `<span class="ev-meta">${meta}</span>` : '') + PL.topicMeter(e);
+    const sub = typeTag(e) + untisTag(e) + (meta ? `<span class="ev-meta">${meta}</span>` : '') + PL.topicMeter(e);
     return `<button class="row row-click ev-row" data-action="open-event" data-id="${e.id}">
       ${dateBox(e)}
       <span class="row-main"><span class="row-title ev-title">${esc(PL.eventName(e))}</span>
@@ -113,7 +115,7 @@
           <div class="ev-hero-when">${ic('calendar', 'i-sm')} ${esc(longDay(e.date))}</div>
           ${slot ? `<div class="ev-hero-when">${ic('clock', 'i-sm')} ${slot}</div>` : ''}
           ${learn}
-          <div class="ev-hero-tags">${files ? `<span class="tag">${ic('file', 'i-sm')} ${files} ${files === 1 ? 'Datei' : 'Dateien'}</span>` : ''}${soon > 1 ? `<span class="tag">${soon} Prüfungen in 2 Wochen</span>` : ''}</div>
+          <div class="ev-hero-tags">${untisTag(e)}${files ? `<span class="tag">${ic('file', 'i-sm')} ${files} ${files === 1 ? 'Datei' : 'Dateien'}</span>` : ''}${soon > 1 ? `<span class="tag">${soon} Prüfungen in 2 Wochen</span>` : ''}</div>
         </div>
         <div class="ev-hero-count ${cdClass(n)}"><b class="num">${big}</b>${n > 1 ? '<span>Tage</span>' : ''}</div>
       </button>
@@ -144,10 +146,10 @@
         const list = (byDay[iso] || []).slice().sort((a, b) => (PL.LOAD_WEIGHTS[b.type] || 0) - (PL.LOAD_WEIGHTS[a.type] || 0));
         const pills = list.slice(0, 2).map((e) => {
           const s = PL.subject(e.subjectId);
-          return `<i class="mc-ev k-${PL.eventKind(e)}" ${s ? `style="--c:${s.color}"` : ''}>${pill(e)}</i>`;
+          return `<i class="mc-ev k-${PL.eventKind(e)}${e.untisId ? ' is-untis' : ''}" ${s ? `style="--c:${s.color}"` : ''}>${pill(e)}</i>`;
         }).join('') + (list.length > 2 ? `<i class="mc-more">+${list.length - 2}</i>` : '');
         const cls = ['mc-day', d.getMonth() !== m && 'out', k > 4 && 'we', iso === today && 'today', iso === sel && 'sel', iso < today && 'past', list.length && 'has'].filter(Boolean).join(' ');
-        const label = `${longDay(iso)}${list.length ? ': ' + list.map((e) => e.type + ' ' + PL.eventName(e)).join(', ') : ''}`;
+        const label = `${longDay(iso)}${list.length ? ': ' + list.map((e) => e.type + ' ' + PL.eventName(e) + (e.untisId ? ' (Untis)' : '')).join(', ') : ''}`;
         cells += `<button type="button" class="${cls}" data-action="ev-day" data-date="${iso}" aria-label="${esc(label)}" title="${esc(label)}"><span class="n">${d.getDate()}</span><span class="mc-evs">${pills}</span></button>`;
       }
     }
@@ -174,7 +176,7 @@
         <button class="btn btn-sm" data-action="ev-month" data-v="0"${PL.ui.evMonth !== 0 ? '' : ' disabled'}>Heute</button>
       </div>
       <div class="mcal ${slide ? 'slide-' + slide : ''}" data-swipe-month>${cells}</div>
-      <div class="mcal-legend"><span class="k-abi">Abiprüfung</span><span class="k-exam">Klausur</span><span class="k-test">Test/Referat</span><span class="k-misc">Sonstiges</span></div>
+      <div class="mcal-legend"><span class="k-abi">Abiprüfung</span><span class="k-exam">Klausur</span><span class="k-test">Test/Referat</span><span class="k-misc">Sonstiges</span>${monthEvs.some((e) => e.untisId) ? '<span class="k-untis">aus Untis</span>' : ''}</div>
       ${dayPanel}
     </section>`;
   }

@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.23.1';
+PL.VERSION = '0.23.2';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.23.2', items: [
+    { icon: 'calendar', title: 'Untis-Klausuren in Orange', text: 'Klausuren und Tests aus Untis haben im Kalender jetzt auch das orange Untis-Schild. Im Monatskalender zeigt ein oranger Punkt, welche Termine aus Untis kommen.' },
+  ] },
   { v: '0.23.1', items: [
     { icon: 'tasks', title: 'Untis-Hausaufgaben in Orange', text: 'Hausaufgaben, die aus Untis kommen, erkennst du jetzt sofort: Sie haben ein oranges Untis-Schild und einen orangen Haken – auf der Übersicht, bei den Aufgaben, im Stundenplan und im Kalender.' },
   ] },

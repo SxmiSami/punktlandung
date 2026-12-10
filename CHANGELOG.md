@@ -3,6 +3,9 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.23.2
+- **Untis-Klausuren in Untis-Orange**: Termine mit `untisId` tragen das Schild „Untis“ in der Terminliste, beim ausgewählten Tag, in der Karte „Nächste Prüfung“ und in „Klausuren und Tests“ im Stundenplan-Tab. Im Monatskalender ein oranger Punkt am Kästchen (`.mc-ev.is-untis`) und „aus Untis“ in der Legende, wenn der Monat solche Termine hat
+
 ## 0.23.1
 - **Untis-Hausaufgaben in Untis-Orange**: Aufgaben mit `untisId` tragen das Schild „Untis“ (`.tag-untis`) und einen orangen Haken (`.is-untis`) auf der Übersicht („Als Nächstes“, Hausaufgaben-Karte), in der Aufgabenliste, am Hausaufgaben-Zeichen im Stundenplan, im Stunden-Sheet und in der Tageszeile des Monatskalenders. Neue Tokens `--untis`, `--untis-ink`, `--untis-soft` (hell und dunkel, unabhängig vom Farbschema)
 

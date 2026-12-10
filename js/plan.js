@@ -405,7 +405,7 @@
     return `<section class="grp"><div class="grp-h"><h2>Klausuren und Tests</h2><button class="link-btn" data-action="plan-mode" data-v="events">Alle Termine ${ic('chevron-right')}</button></div><div class="lst">${up.length ? up.map((e) => {
       const sub = PL.subject(e.subjectId), n = PL.daysUntil(e.date);
       return `<button class="lrow link" data-action="open-event" data-id="${e.id}">${sub ? `<span class="subj-code" style="--c:${sub.color}">${esc(sub.short)}</span>` : `<span class="ico-tile">${ic('calendar')}</span>`}
-        <span class="t"><b>${esc(PL.eventName ? PL.eventName(e) : e.title || e.type)}</b><span>${shortDate(e.date)}${PL.eventSlotText ? ' · ' + PL.eventSlotText(e) : ''}</span>${PL.topicMeter ? PL.topicMeter(e, 'tp-line') : ''}</span><span class="r ${n <= 2 ? 'soon' : ''}">${PL.relDays(n)}</span></button>`;
+        <span class="t"><b>${esc(PL.eventName ? PL.eventName(e) : e.title || e.type)}${e.untisId ? ' ' + UNTIS_TAG : ''}</b><span>${shortDate(e.date)}${PL.eventSlotText ? ' · ' + PL.eventSlotText(e) : ''}</span>${PL.topicMeter ? PL.topicMeter(e, 'tp-line') : ''}</span><span class="r ${n <= 2 ? 'soon' : ''}">${PL.relDays(n)}</span></button>`;
     }).join('') : '<div class="empty">Keine Klausuren oder Tests geplant</div>'}</div></section>`;
   }
   /* Belastung der nächsten Wochen: Balken in einer neutralen Farbe, Höhe = Klausuren, Tests und Aufgaben */

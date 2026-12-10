@@ -3202,3 +3202,10 @@ html.f-pad .sheet.two-col { max-width: 680px; }
 .tt-block .hw.is-untis, .les .hw.is-untis { color: var(--untis-ink); }
 .mc-tasks > .i { flex: none; margin-top: 1px; }
 .mc-tasks > span { line-height: 1.5; }
+
+/* Klausuren aus Untis: Schild in der Zeile, Punkt im Monatskalender */
+.mc-ev.is-untis::after { content: ""; flex: none; width: 6px; height: 6px; margin-left: auto; border-radius: 50%; background: var(--untis); box-shadow: 0 0 0 1.5px var(--card); }
+.mcal-legend .k-untis::before { width: 7px; height: 7px; border-radius: 50%; background: var(--untis); box-shadow: none; }
+.lrow .t b .tag-untis, .ev-hero-tags .tag-untis { height: 18px; padding: 0 6px; font-size: 11px; border-radius: 6px; vertical-align: 1px; margin-left: 4px; }
+.ev-hero-tags .tag-untis { margin-left: 0; height: 22px; font-size: 12px; }
+.lrow .t .tag.tag-untis, .ev-sub .tag.tag-untis { color: var(--untis-ink); }
