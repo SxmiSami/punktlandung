@@ -303,6 +303,8 @@
         if (wantExtras && PL.feed) { try { PL.feed.ingest(data, { from, to }); } catch (e) { console.error(e); } }
         const next = cache();
         if (wantExtras && Array.isArray(data.exams)) next.exams = data.exams;
+        // für „Untis-Daten prüfen“: hat die Schule die Prüfungsliste überhaupt freigegeben?
+        if (wantExtras) next.examsState = Array.isArray(data.exams) ? data.exams.length : 'off';
         next.days = next.days || {};
         for (let d = PL.parseDate(from); PL.isoDate(d) <= to; d = PL.addDays(d, 1)) next.days[PL.isoDate(d)] = [];
         data.lessons.forEach((l) => (next.days[l.date] = next.days[l.date] || []).push(l));
@@ -804,10 +806,60 @@
     const when = at ? new Date(at).toLocaleString('de-DE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'noch nie';
     return `<div class="opt-row"><div><div class="t">Untis</div><div class="d">${esc(c.school)} · ${esc(c.user)}<br>${U.error ? `<span style="color:var(--danger)">${esc(U.error)}</span>` : `Zuletzt abgerufen: ${when}`}</div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-sm" data-action="untis-connect">${ic('refresh', 'i-sm')} Neu übernehmen</button><button class="btn btn-sm btn-ghost" data-action="untis-disconnect">Trennen</button></div></div>
+      <div class="opt-row"><div><div class="t">Untis-Daten prüfen</div><div class="d">Zeigt, was Untis an Klausuren und Änderungen liefert – zum Kopieren, wenn etwas fehlt</div></div><button class="btn btn-sm" data-action="untis-debug">Anzeigen</button></div>
       <div class="opt-row"><div><div class="t">Klausuren aus Untis</div><div class="d">Landen automatisch bei den Terminen</div></div>
         <label class="switch"><input type="checkbox" data-setting="untisExams" ${st().settings.untisExams !== false ? 'checked' : ''}><span></span></label></div>
       <div class="opt-row"><div><div class="t">Hausaufgaben aus Untis</div><div class="d">Landen automatisch bei den Aufgaben</div></div>
         <label class="switch"><input type="checkbox" data-setting="untisHomework" ${st().settings.untisHomework !== false ? 'checked' : ''}><span></span></label></div>`;
+  };
+
+  /* Was Untis geliefert hat, als Text: Prüfungsliste und alles Ungewöhnliche im Stundenplan
+     der nächsten zwei Wochen. Zum Nachsehen und Kopieren, wenn etwas nicht ankommt. */
+  U.debugText = function () {
+    const c = cache(), S = st();
+    const today = PL.today(), end = PL.isoDate(PL.addDays(new Date(), 21));
+    const subj = (name) => { const m = name ? U.matchSubject({ name, long: '' }) : null; return m === 'skip' ? 'übersprungen' : m && PL.subject(m) ? PL.subject(m).short : 'nicht zugeordnet'; };
+    const L = [];
+    L.push('Punktlandung ' + PL.VERSION + ' · Untis-Daten');
+    L.push('Zuletzt abgerufen: ' + (U.lastFetch() || 'noch nie') + (U.error ? ' · Fehler: ' + U.error : ''));
+    const es = c.examsState;
+    L.push('Prüfungsliste: ' + (es === 'off' ? 'nicht freigegeben (Untis liefert keine)' : es == null ? 'noch nicht abgerufen' : es + ' Einträge'));
+    (c.exams || []).filter((x) => x.date >= today && x.date <= PL.isoDate(PL.addDays(new Date(), 90))).forEach((x) => {
+      L.push(`  ${x.date} ${x.start || '?'}–${x.end || '?'} · Fach „${x.subject || ''}“ → ${subj(x.subject)} · ${x.type || ''} · ${[x.name, x.text].filter(Boolean).join(' – ')} · ${(x.rooms || []).join(', ')}`);
+    });
+    const own = S.events.filter((e) => e.date >= today && e.date <= end && PL.LOAD_WEIGHTS[e.type]);
+    L.push('Eigene Prüfungen bis ' + end + ':');
+    own.forEach((e) => L.push(`  ${e.date} · ${PL.subject(e.subjectId) ? PL.subject(e.subjectId).short : '–'} · ${e.type} · ${e.untisId ? 'mit Untis verknüpft (' + e.untisId + ')' : 'nicht verknüpft'}`));
+    L.push('Stundenplan (nur Ungewöhnliches):');
+    const days = Object.keys(c.days || {}).filter((d) => d >= today && d <= end).sort();
+    if (!days.length) L.push('  keine Tage im Zwischenspeicher');
+    days.forEach((d) => {
+      const list = c.days[d] || [];
+      const odd = list.filter((l) => l.type !== 'ls' || l.code || (l.origRooms || []).length || (l.origTeachers || []).length || l.info);
+      L.push(`  ${d}: ${list.length} Einträge${odd.length ? '' : ', nichts Besonderes'}`);
+      odd.forEach((l) => L.push(`    ${l.start}–${l.end} · ${(l.subjects || []).map((s) => s.name).join('/') || 'ohne Fach'} · Art ${l.type}${l.code ? ' · ' + l.code : ''} · Raum ${(l.origRooms || []).length ? l.origRooms.join(',') + '→' : ''}${(l.rooms || []).join(',')}${l.info ? ' · ' + l.info : ''}`));
+    });
+    return L.join('\n');
+  };
+  U.debugSheet = function () {
+    const txt = U.debugText();
+    PL.openSheet(`
+      ${PL.sheetHead('Untis-Daten', 'Was die App von Untis bekommen hat')}
+      <pre class="untis-debug">${esc(txt)}</pre>
+      <div class="sheet-foot col" style="margin-top:12px">
+        <button type="button" class="btn btn-primary" data-dbg="copy">${ic('file', 'i-sm')} Kopieren</button>
+        <button type="button" class="btn" data-dbg="refresh">${ic('refresh', 'i-sm')} Neu abrufen</button>
+      </div>`, {
+      onMount(sh) {
+        sh.querySelector('[data-dbg="copy"]').onclick = () => {
+          const ok = () => PL.toast('Kopiert');
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, () => PL.toast('Kopieren ging nicht – bitte markieren'));
+        };
+        sh.querySelector('[data-dbg="refresh"]').onclick = () => {
+          U.refresh({ force: true }).then(() => { PL.closeSheet(); PL.toast(U.error ? U.error : 'Untis aktualisiert'); setTimeout(U.debugSheet, 350); });
+        };
+      },
+    });
   };
 
   /* Deutlicher Hinweis über dem Stundenplan, wenn Untis gerade nicht liefert –
@@ -831,6 +883,7 @@
   PL.extraActions = Object.assign(PL.extraActions || {}, {
     'untis-connect': () => U.sheet(),
     'untis-disconnect': () => U.disconnect(),
+    'untis-debug': () => U.debugSheet(),
     'untis-refresh': () => U.refresh({ force: true }).then(() => PL.toast(U.error ? U.error : 'Untis aktualisiert')),
   });
 

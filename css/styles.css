@@ -3209,3 +3209,6 @@ html.f-pad .sheet.two-col { max-width: 680px; }
 .lrow .t b .tag-untis, .ev-hero-tags .tag-untis { height: 18px; padding: 0 6px; font-size: 11px; border-radius: 6px; vertical-align: 1px; margin-left: 4px; }
 .ev-hero-tags .tag-untis { margin-left: 0; height: 22px; font-size: 12px; }
 .lrow .t .tag.tag-untis, .ev-sub .tag.tag-untis { color: var(--untis-ink); }
+
+/* Untis-Daten prüfen: Rohtext zum Kopieren */
+.untis-debug { margin: 0; padding: 12px 14px; border-radius: 13px; background: var(--card); color: var(--text-2); font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 52vh; overflow: auto; user-select: text; -webkit-user-select: text; }

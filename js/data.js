@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.24.0';
+PL.VERSION = '0.24.1';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.24.1', items: [
+    { icon: 'info', title: 'Untis-Daten prüfen', text: 'Unter Einstellungen → Stundenplan & Untis siehst du jetzt, was Untis der App an Klausuren und Änderungen liefert. Fehlt etwas, kannst du es kopieren und weitergeben.' },
+  ] },
   { v: '0.24.0', items: [
     { icon: 'calendar', title: 'Klausuren aus Untis abgleichen', text: 'Klausuren aus Untis landen direkt im Kalender. Hast du für denselben Tag schon selbst eine eingetragen, fragt die App, ob es dieselbe ist. Beim Übernehmen bleiben dein Titel, deine Themen und Dateien, aus Untis kommen nur Uhrzeit und Raum.' },
     { icon: 'clock', title: 'Eigene Klausuren ohne Stunde', text: 'Was du selbst einträgst, steht im Stundenplan nur oben beim Tag. Einer Stunde zugeordnet wird eine Klausur erst, wenn sie in Untis steht.' },
