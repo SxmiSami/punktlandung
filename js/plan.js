@@ -32,6 +32,8 @@
   PL.blocksOn = function (date, opts) {
     const day = (date.getDay() + 6) % 7;
     if (day > 4) return [];
+    // Ferien und Feiertage: kein Unterricht (beim Bearbeiten gilt der feste Plan trotzdem)
+    if (!(opts && opts.raw) && PL.holidayOn && PL.holidayOn(date)) return [];
     const wt = PL.weekType(date);
     const ls = st().lessons
       .filter((l) => l.day === day && (!l.week || !wt || l.week === wt) && PL.subject(l.subjectId))
@@ -178,7 +180,7 @@
     return `<section class="card">
       <div class="card-head"><div><h2 class="card-title">${label === 'Heute' ? 'Heute' : esc(label)}</h2><div class="card-sub">${hasPlan ? `${PL.fmtDate(iso).replace(/ \d{4}$/, '')}${wt ? ` · ${wt}-Woche` : ''} · ${items.length} ${items.length === 1 ? 'Stunde' : 'Stunden'}` : 'Noch kein Stundenplan'}</div></div><a class="link-btn" href="#/plan">Woche ${ic('chevron-right', 'i-sm')}</a></div>
       ${!hasPlan ? `<div class="empty"><b>Kein Stundenplan</b>Trag deine Stunden einmal ein – dann siehst du hier immer, was als Nächstes kommt.<br><a class="btn btn-sm btn-primary" href="#/plan" style="margin-top:12px">${ic('plus', 'i-sm')} Stundenplan anlegen</a></div>`
-        : rows ? `<div class="list">${rows}</div>` : `<div class="empty">Diese Woche kein Unterricht mehr</div>`}
+        : rows ? `<div class="list">${rows}</div>` : (PL.holidayEmpty && PL.holidayEmpty()) || `<div class="empty">Diese Woche kein Unterricht mehr</div>`}
     </section>`;
   };
 
@@ -225,7 +227,7 @@
       return `<section class="grp">${head}<div class="lst"><div class="empty"><b>Noch kein Stundenplan</b>Trag deine Stunden einmal ein oder lade sie aus WebUntis, dann steht hier jeden Tag, was als Nächstes kommt.<br>
         <a class="btn btn-sm btn-primary" href="#/plan" style="margin-top:12px">Stundenplan anlegen</a></div></div></section>`;
     }
-    return `<section class="grp">${head}<div class="lst">${rows || '<div class="empty">Diese Woche kein Unterricht mehr.</div>'}${foot}</div></section>`;
+    return `<section class="grp">${head}<div class="lst">${rows || (PL.holidayEmpty && PL.holidayEmpty()) || '<div class="empty">Diese Woche kein Unterricht mehr.</div>'}${foot}</div></section>`;
   };
 
   /* Nächster Schultag (Freitag → Montag); ohne Stundenplan einfach morgen */
@@ -275,8 +277,22 @@
       const d = PL.addDays(new Date(), i), iso = PL.isoDate(d);
       PL.dayItems(d).forEach((it, idx) => { if (it.status === 'off' && it.kind === 'lesson') list.push({ k: 'off', d: iso, w: 0, it, idx }); });
     }
+    if (PL.ferienBetween) {
+      // Ferien, die in den nächsten zwei Wochen beginnen; Feiertage an Schultagen der nächsten Tage
+      PL.ferienBetween(PL.addDays(new Date(), 1), PL.addDays(new Date(), 14)).filter((f) => f.from > today).forEach((f) => list.push({ k: 'hol', d: f.from, w: 20, h: f }));
+      for (let i = 1; i <= 6; i++) {
+        const d = PL.addDays(new Date(), i), h = d.getDay() % 6 && PL.feiertagOn(d);
+        if (h && !PL.ferienOn(d)) list.push({ k: 'hol', d: h.from, w: 20, h });
+      }
+    }
     list.sort((a, b) => a.d.localeCompare(b.d) || b.w - a.w);
     const row = (x) => {
+      if (x.k === 'hol') {
+        const h = x.h, n = PL.daysUntil(x.d);
+        return `<a class="lrow link" href="#/termine"><span class="ico-tile hol-tile">${ic('sun')}</span>
+          <span class="t"><b>${esc(h.name)}</b><span>${h.kind === 'ferien' ? esc(PL.ferienRange(h)) : `${dayHead(PL.parseDate(x.d), n)}, ${shortDate(x.d)} · Feiertag`}</span></span>
+          <span class="r">${PL.relDays(n)}</span></a>`;
+      }
       if (x.k === 'off') {
         const it = x.it, std = it.from === it.to ? `${it.from}.` : `${it.from}.–${it.to}.`;
         return `<button class="lrow link" data-action="lesson-info" data-date="${x.d}" data-i="${x.idx}"><span class="ico-tile">${ic('clock')}</span>
@@ -429,13 +445,16 @@
     const strip = `<div class="days" role="group" aria-label="Tag">${DAYS.map((d, i) => {
       const dt = PL.addDays(monday, i), items = PL.dayItems(dt);
       const has = items.some((x) => x.status && x.status !== 'ok') || st().events.some((e) => e.date === PL.isoDate(dt));
-      return `<button class="day ${PL.isoDate(dt) === today ? 'today' : ''} ${has ? 'has' : ''}" data-action="plan-day" data-v="${i}" aria-pressed="${i === di}"><span>${d}</span><b>${dt.getDate()}</b><i></i></button>`;
+      const hol = PL.holidayOn && PL.holidayOn(dt);
+      return `<button class="day ${PL.isoDate(dt) === today ? 'today' : ''} ${has ? 'has' : ''} ${hol ? 'hol' : ''}" data-action="plan-day" data-v="${i}" aria-pressed="${i === di}"><span>${d}</span><b>${dt.getDate()}</b><i></i></button>`;
     }).join('')}</div>`;
     const items = PL.dayItems(date);
     const evs = st().events.filter((e) => e.date === iso);
     const evRows = evs.map((e) => { const sub = PL.subject(e.subjectId); return `<button class="lrow link" data-action="open-event" data-id="${e.id}">${sub ? `<span class="subj-code" style="--c:${sub.color}">${esc(sub.short)}</span>` : `<span class="ico-tile">${ic('calendar')}</span>`}<span class="t"><b>${esc(PL.eventName ? PL.eventName(e) : e.title || e.type)}</b><span>${esc(e.type)}${PL.eventSlotText && PL.eventSlotText(e) ? ' · ' + PL.eventSlotText(e) : ''}</span></span><span class="tag ${/Klausur|Abiprüfung/.test(e.type) ? 'tag-exam' : ''}">${esc(e.type)}</span></button>`; }).join('');
     const rows = items.map((it, idx) => lesRow(it, idx, iso, iso === today, now)).join('');
-    return `${strip}<div class="lst" data-swipe-week>${evRows}${rows || (evRows ? '' : `<div class="empty">${st().lessons.length ? 'Kein Unterricht an diesem Tag' : 'Noch kein Stundenplan. Tippe oben auf Bearbeiten, um Stunden einzutragen.'}</div>`)}</div>`;
+    const hol = PL.holidayOn && PL.holidayOn(date);
+    const holRow = hol ? `<div class="lrow hol-row"><span class="ico-tile hol-tile">${ic('sun')}</span><span class="t"><b>${esc(hol.name)}</b><span>${hol.kind === 'ferien' ? esc(PL.ferienRange(hol)) + ' · kein Unterricht' : 'Feiertag · kein Unterricht'}</span></span></div>` : '';
+    return `${strip}<div class="lst" data-swipe-week>${holRow}${evRows}${rows || (evRows || hol ? '' : `<div class="empty">${st().lessons.length ? 'Kein Unterricht an diesem Tag' : 'Noch kein Stundenplan. Tippe oben auf Bearbeiten, um Stunden einzutragen.'}</div>`)}</div>`;
   }
 
   /* Seitenspalte: Klausuren und Tests mit Countdown und Lernstand */
@@ -502,7 +521,9 @@
       DAYS.forEach((d, i) => {
         const date = PL.addDays(mon, i);
         const isT = PL.isoDate(date) === today;
-        cells += `<div class="tt-day ${isT ? 'today' : ''}" style="grid-column:${col(k, i)}"><span>${d}</span><b>${date.getDate()}</b></div>`;
+        const hol = !edit && PL.holidayOn && PL.holidayOn(date);
+        cells += `<div class="tt-day ${isT ? 'today' : ''} ${hol ? 'hol' : ''}" style="grid-column:${col(k, i)}"><span>${d}</span><b>${date.getDate()}</b></div>`;
+        if (hol) cells += `<div class="tt-hol" style="grid-row:${2 + ev} / span ${n};grid-column:${col(k, i)}" title="${esc(hol.name)}"><span>${esc(hol.name)}</span></div>`;
         if (ev && evCells[k][i]) cells += `<div class="tt-evs" style="grid-row:2;grid-column:${col(k, i)}">${evCells[k][i]}</div>`;
       });
       for (let p = 1; p <= n; p++) {

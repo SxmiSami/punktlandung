@@ -165,21 +165,27 @@
           const s = PL.subject(e.subjectId);
           return `<i class="mc-ev k-${PL.eventKind(e)}${e.untisId ? ' is-untis' : ''}" ${s ? `style="--c:${s.color}"` : ''}>${pill(e)}</i>`;
         }).join('') + (list.length > 2 ? `<i class="mc-more">+${list.length - 2}</i>` : '');
-        const cls = ['mc-day', d.getMonth() !== m && 'out', k > 4 && 'we', iso === today && 'today', iso === sel && 'sel', iso < today && 'past', list.length && 'has'].filter(Boolean).join(' ');
-        const label = `${longDay(iso)}${list.length ? ': ' + list.map((e) => e.type + ' ' + PL.eventName(e) + (e.untisId ? ' (Untis)' : '')).join(', ') : ''}`;
-        cells += `<button type="button" class="${cls}" data-action="ev-day" data-date="${iso}" aria-label="${esc(label)}" title="${esc(label)}"><span class="n">${d.getDate()}</span><span class="mc-evs">${pills}</span></button>`;
+        // Ferien als durchgehendes Band, Name am Anfang (und am Anfang jeder Zeile); Feiertage mit Namen
+        const hol = PL.holidayOn ? PL.holidayOn(d) : null;
+        const holName = hol && (hol.kind === 'feiertag' || iso === hol.from || k === 0 || d.getDate() === 1) ? `<span class="mc-hol">${esc(hol.name)}</span>` : '';
+        const cls = ['mc-day', d.getMonth() !== m && 'out', k > 4 && 'we', iso === today && 'today', iso === sel && 'sel', iso < today && 'past', list.length && 'has', hol && 'hol', hol && hol.kind === 'feiertag' && 'fei'].filter(Boolean).join(' ');
+        const label = `${longDay(iso)}${hol ? ' – ' + hol.name : ''}${list.length ? ': ' + list.map((e) => e.type + ' ' + PL.eventName(e) + (e.untisId ? ' (Untis)' : '')).join(', ') : ''}`;
+        cells += `<button type="button" class="${cls}" data-action="ev-day" data-date="${iso}" aria-label="${esc(label)}" title="${esc(label)}"><span class="n">${d.getDate()}</span>${holName}<span class="mc-evs">${pills}</span></button>`;
       }
     }
     const n = (t) => monthEvs.filter((e) => e.type === t).length;
     const sum = [['Abiprüfung', 'Abiprüfung', 'Abiprüfungen'], ['Klausur', 'Klausur', 'Klausuren'], ['Test', 'Test', 'Tests'], ['Referat', 'Referat', 'Referate']]
       .map(([t, one, many]) => n(t) && `${n(t)} ${n(t) === 1 ? one : many}`).filter(Boolean).join(' · ') || 'Keine Prüfungen';
+    const monthFerien = PL.ferienBetween ? PL.ferienBetween(new Date(y, m, 1), last) : [];
 
     let dayPanel = '';
     if (sel) {
       const list = byDay[sel] || [];
       const tasks = st().tasks.filter((t) => !t.done && t.due === sel);
+      const hol = PL.holidayOn ? PL.holidayOn(sel) : null;
       dayPanel = `<div class="mc-panel">
         <div class="mc-panel-head"><b>${esc(longDay(sel))}</b><span>${PL.relDays(PL.daysUntil(sel))}</span></div>
+        ${hol ? `<div class="mc-holline">${ic('sun', 'i-sm')}<span><b>${esc(hol.name)}</b> · ${hol.kind === 'ferien' ? esc(PL.ferienRange(hol)) : 'Feiertag'} – kein Unterricht</span></div>` : ''}
         ${list.length ? `<div class="list">${list.map((e) => PL.eventRow(e)).join('')}</div>` : '<p class="hint" style="margin:2px 0 8px">Kein Termin an diesem Tag.</p>'}
         ${tasks.length ? `<div class="mc-tasks">${ic('task-open', 'i-sm')}<span>${tasks.length} ${tasks.length === 1 ? 'Hausaufgabe' : 'Hausaufgaben'} fällig: ${tasks.slice(0, 3).map((t) => esc(t.title) + (t.untisId ? ' ' + PL.untisTag : '')).join(', ')}${tasks.length > 3 ? ' …' : ''}</span></div>` : ''}
         <button type="button" class="btn btn-sm" data-action="add-event" data-date="${sel}" style="margin-top:8px">${ic('plus', 'i-sm')} Termin an diesem Tag</button>
@@ -188,12 +194,12 @@
     return `<section class="card mcal-card">
       <div class="mcal-head">
         <button class="icon-btn" data-action="ev-month" data-v="-1" aria-label="Vorheriger Monat">${ic('chevron-left')}</button>
-        <div class="mcal-title"><b>${MONTHS_LONG[m]} ${y}</b><span>${sum}</span></div>
+        <div class="mcal-title"><b>${MONTHS_LONG[m]} ${y}</b><span>${sum}${monthFerien.map((f) => ` · ${esc(f.name)}`).join('')}</span></div>
         <button class="icon-btn" data-action="ev-month" data-v="1" aria-label="Nächster Monat">${ic('chevron-right')}</button>
         <button class="btn btn-sm" data-action="ev-month" data-v="0"${PL.ui.evMonth !== 0 ? '' : ' disabled'}>Heute</button>
       </div>
       <div class="mcal ${slide ? 'slide-' + slide : ''}" data-swipe-month>${cells}</div>
-      <div class="mcal-legend"><span class="k-abi">Abiprüfung</span><span class="k-exam">Klausur</span><span class="k-test">Test/Referat</span><span class="k-misc">Sonstiges</span>${monthEvs.some((e) => e.untisId) ? '<span class="k-untis">aus Untis</span>' : ''}</div>
+      <div class="mcal-legend"><span class="k-abi">Abiprüfung</span><span class="k-exam">Klausur</span><span class="k-test">Test/Referat</span><span class="k-misc">Sonstiges</span>${monthEvs.some((e) => e.untisId) ? '<span class="k-untis">aus Untis</span>' : ''}${PL.holidayOn && PL.state.settings.ferien !== false ? '<span class="k-hol">Ferien/Feiertag (NRW)</span>' : ''}</div>
       ${dayPanel}
     </section>`;
   }

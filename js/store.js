@@ -24,6 +24,7 @@
     abWeeks: false,         // A/B-Wochen im Stundenplan
     chatIncognito: true,    // Chat: andere finden einen nicht per Namen, nur per vollständiger E-Mail (Standard für alle Konten)
     abRef: null,            // Montag (ISO) einer A-Woche
+    ferien: true,           // Schulferien und Feiertage (NRW) im Kalender, an diesen Tagen kein Unterricht
     ttDesign: 'a',          // Stundenplan: a = Fachfarben, b = grau mit Farbstreifen (Untis-Änderungen fallen auf)
     noteMode: 'both',       // Lernzettel: both | cloud | local
     compressPhotos: true,   // Fotos beim Hochladen verkleinern
