@@ -3,6 +3,9 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.24.6
+- **Offene Hausaufgaben ohne Haken**: Neues Symbol `i-task-open` (leeres Kästchen). Genutzt für fällige Hausaufgaben in Übersicht und Stundenplan (`lessonSub`, Wochenraster, Legende), in der Tagesansicht des Kalenders (`termine.js`) und in der Suche für offene Aufgaben. `i-tasks` mit Haken bleibt für den Menüpunkt und erledigte Aufgaben
+
 ## 0.24.5
 - **Badge für neue geteilte Dateien**: Neue Dateien von anderen (für alle oder direkt geteilt) zählen als ungelesen (`PL.feed.newShares()`, `isNewShare(key)`, gleicher Gelesen-Stand wie in den Neuigkeiten). Zähler an „Dateien“ in Seitenleiste, iPad-Leiste und „Mehr“ (iPhone: auch am Mehr-Reiter), blaues Badge am Reiter „Von anderen“ und Punkt an der Datei, bis man sie öffnet. `F.refreshShares()` holt nur `note_shares` und `public_files` – beim Start, alle 2 Min. und beim Zurückkehren in die App
 

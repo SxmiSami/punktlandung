@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.24.5';
+PL.VERSION = '0.24.6';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.24.6', silent: true, items: [
+    { icon: 'tasks', title: 'Offene Hausaufgaben ohne Haken', text: 'Im Kalender, im Stundenplan und auf der Übersicht zeigen offene Hausaufgaben jetzt ein leeres Kästchen statt eines Hakens – so sieht nichts mehr erledigt aus, was noch zu tun ist.' },
+  ] },
   { v: '0.24.5', items: [
     { icon: 'bell', title: 'Neue geteilte Dateien sofort sehen', text: 'Teilt jemand eine Datei für alle oder mit dir, zeigt „Dateien“ jetzt ein Badge mit der Anzahl, und die neue Datei hat einen Punkt, bis du sie öffnest. Die App schaut alle zwei Minuten nach.' },
   ] },

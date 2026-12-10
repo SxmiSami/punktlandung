@@ -196,7 +196,7 @@
     if (it.status === 'eva') parts.push('Arbeitsauftrag in Untis');
     else if (it.examName) parts.push(esc(it.examName));
     else if (it.info) parts.push(esc(it.info));
-    if (it.tasks) parts.push(`<span class="hw${it.tasks.some((t) => t.untisId) ? ' is-untis' : ''}">${ic('tasks')}${it.tasks.length}</span>`);
+    if (it.tasks) parts.push(`<span class="hw${it.tasks.some((t) => t.untisId) ? ' is-untis' : ''}">${ic('task-open')}${it.tasks.length}</span>`);
     return parts.join(' · ');
   };
   const dayHead = (d, n) => (n === 0 ? 'Heute' : n === 1 ? 'Morgen' : DAYS_LONG[(d.getDay() + 6) % 7]);
@@ -504,7 +504,7 @@
           const tch = teacherHtml(it);
           const label = it.status === 'exam' ? esc(PL.examLabel(it)) : it.status === 'eva' ? 'EVA' : it.status === 'off' ? 'Entfällt' : it.status === 'chg' ? (it.newRoom ? 'Raum' : it.kind === 'extra' ? 'Änderung' : 'Vertretung') : '';
           cells += `<button class="tt-block st-${it.status || 'ok'} ${live ? 'live' : ''} ${it.lanes === 2 ? 'half' : ''}" style="--c:${it.color};grid-column:${gc};grid-row:${it.from + 1 + ev} / span ${Math.min(it.to, n) - it.from + 1}" data-action="lesson-info" data-date="${iso}" data-i="${idx}"${k !== C ? ' tabindex="-1"' : ''}>
-            <b>${esc(it.short)}</b>${label ? `<em>${label}</em>` : ''}${it.room || it.newRoom ? `<span class="rm">${roomHtml(it)}</span>` : ''}${tch ? `<span class="tch">${tch}</span>` : ''}${it.week ? `<i class="wk">${it.week}</i>` : ''}${it.tasks ? `<i class="hw${it.tasks.some((t) => t.untisId) ? ' is-untis' : ''}" title="Hausaufgabe fällig">${ic('tasks', 'i-sm')}${it.tasks.length > 1 ? it.tasks.length : ''}</i>` : ''}
+            <b>${esc(it.short)}</b>${label ? `<em>${label}</em>` : ''}${it.room || it.newRoom ? `<span class="rm">${roomHtml(it)}</span>` : ''}${tch ? `<span class="tch">${tch}</span>` : ''}${it.week ? `<i class="wk">${it.week}</i>` : ''}${it.tasks ? `<i class="hw${it.tasks.some((t) => t.untisId) ? ' is-untis' : ''}" title="Hausaufgabe fällig">${ic('task-open', 'i-sm')}${it.tasks.length > 1 ? it.tasks.length : ''}</i>` : ''}
           </button>`;
         });
       }
@@ -526,7 +526,7 @@
 
     const range = rangeOf(monday);
     const legend = PL.untis && PL.untis.connected() && !edit
-      ? `<div class="tt-legend"><span class="lg off">Entfall</span><span class="lg moved">Raum-/Lehreränderung</span><span class="lg eva">EVA</span><span class="lg exam">Klausur/Test</span>${ev ? `<span class="lg ev">${ic('calendar', 'i-sm')} Termine der Woche</span>` : ''}<span class="lg hw">${ic('tasks', 'i-sm')} Hausaufgabe</span></div>` : '';
+      ? `<div class="tt-legend"><span class="lg off">Entfall</span><span class="lg moved">Raum-/Lehreränderung</span><span class="lg eva">EVA</span><span class="lg exam">Klausur/Test</span>${ev ? `<span class="lg ev">${ic('calendar', 'i-sm')} Termine der Woche</span>` : ''}<span class="lg hw">${ic('task-open', 'i-sm')} Hausaufgabe</span></div>` : '';
     const hint = edit
       ? `Tippe auf ein leeres Feld, um eine Stunde einzutragen, oder auf eine Stunde, um sie zu ändern. Doppelstunden werden automatisch zusammengefasst.${s.abWeeks ? '' : ' A/B-Wochen kannst du in den Einstellungen einschalten.'}`
       : `Tippe auf eine Stunde für Details, wische für die nächste Woche.${PL.untis && PL.untis.connected() ? (PL.untis.error ? '' : ' Änderungen kommen live aus Untis.') : ' Mit Untis (Einstellungen) siehst du hier auch Ausfälle und Klausuren.'}`;

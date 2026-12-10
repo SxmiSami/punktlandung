@@ -335,7 +335,7 @@
     const today = PL.today();
     st.tasks.filter((t) => !t.done).forEach((t) => {
       const s = PL.subject(t.subjectId);
-      add({ g: 'Aufgaben', t: t.title, sub: [s && s.short, t.due && PL.relDays(PL.daysUntil(t.due))].filter(Boolean).join(' · '), icon: 'tasks', run: () => PL.taskSheet({ id: t.id }), sheet: true });
+      add({ g: 'Aufgaben', t: t.title, sub: [s && s.short, t.due && PL.relDays(PL.daysUntil(t.due))].filter(Boolean).join(' · '), icon: t.done ? 'tasks' : 'task-open', run: () => PL.taskSheet({ id: t.id }), sheet: true });
     });
     st.events.filter((e) => e.date >= PL.isoDate(PL.addDays(new Date(), -30))).sort((a, b) => a.date.localeCompare(b.date)).forEach((e) => {
       add({ g: 'Termine', t: PL.eventName ? PL.eventName(e) : (e.title || e.type), sub: `${e.type} · ${e.date >= today ? PL.relDays(PL.daysUntil(e.date)) : PL.fmtDate(e.date)}`, icon: 'calendar', run: () => PL.eventSheet(e.id), sheet: true, k: e.type });
