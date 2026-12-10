@@ -3248,3 +3248,23 @@ html.f-pad .sheet.two-col { max-width: 680px; }
 .hol-empty { display: grid; justify-items: center; gap: 4px; }
 .hol-empty > .i { width: 22px; height: 22px; color: var(--hol-ink); margin-bottom: 2px; }
 .hol-empty b { color: var(--text); }
+
+/* Stundenplan: vergangene Stunden ausgegraut (wie bei Untis) */
+.tt-block.past, .tt-block.past:hover { filter: grayscale(1); opacity: .45; }
+.tt-block.past.st-off { opacity: .35; }
+
+/* iPhone: ganze Woche im Raster statt nur ein Tag – kompakter, damit fünf Spalten passen */
+html.f-phone .tt-card { padding: 6px; }
+html.f-phone .tt { --tt-row: 62px; --g: 3px; grid-template-columns: 34px minmax(0, 1fr); }
+html.f-phone .tt-time b { font-size: 12px; }
+html.f-phone .tt-time span { font-size: 9.5px; }
+html.f-phone .tt-day span { font-size: 11px; }
+html.f-phone .tt-day b { font-size: 15px; min-width: 26px; height: 26px; }
+html.f-phone .tt-block { padding: 5px 4px 4px 5px; border-radius: 7px; }
+html.f-phone .tt-block b { font-size: 12.5px; }
+html.f-phone .tt-block span, html.f-phone .tt-block .rm, html.f-phone .tt-block .tch { font-size: 10.5px; text-overflow: clip; }
+html.f-phone .tt-block em { font-size: 9.5px; }
+html.f-phone .tt-block.half { padding: 4px 3px; }
+html.f-phone .tt-block.half b { font-size: 11px; }
+html.f-phone .tt-block .wk { top: 3px; right: 3px; font-size: 8.5px; padding: 0 3px; }
+html.f-phone .tt-block .hw { right: 3px; bottom: 3px; }

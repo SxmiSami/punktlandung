@@ -435,28 +435,6 @@
   }
   PL.lesRow = lesRow;
 
-  /* iPhone: Tagesleiste der gezeigten Woche und die Stunden des gewählten Tages */
-  function phoneDay(monday) {
-    const today = PL.today(), now = nowMin();
-    const ti = DAYS.findIndex((_, i) => PL.isoDate(PL.addDays(monday, i)) === today);
-    if (PL.ui.planDay == null) PL.ui.planDay = ti >= 0 ? ti : 0;
-    const di = Math.min(4, PL.ui.planDay);
-    const date = PL.addDays(monday, di), iso = PL.isoDate(date);
-    const strip = `<div class="days" role="group" aria-label="Tag">${DAYS.map((d, i) => {
-      const dt = PL.addDays(monday, i), items = PL.dayItems(dt);
-      const has = items.some((x) => x.status && x.status !== 'ok') || st().events.some((e) => e.date === PL.isoDate(dt));
-      const hol = PL.holidayOn && PL.holidayOn(dt);
-      return `<button class="day ${PL.isoDate(dt) === today ? 'today' : ''} ${has ? 'has' : ''} ${hol ? 'hol' : ''}" data-action="plan-day" data-v="${i}" aria-pressed="${i === di}"><span>${d}</span><b>${dt.getDate()}</b><i></i></button>`;
-    }).join('')}</div>`;
-    const items = PL.dayItems(date);
-    const evs = st().events.filter((e) => e.date === iso);
-    const evRows = evs.map((e) => { const sub = PL.subject(e.subjectId); return `<button class="lrow link" data-action="open-event" data-id="${e.id}">${sub ? `<span class="subj-code" style="--c:${sub.color}">${esc(sub.short)}</span>` : `<span class="ico-tile">${ic('calendar')}</span>`}<span class="t"><b>${esc(PL.eventName ? PL.eventName(e) : e.title || e.type)}</b><span>${esc(e.type)}${PL.eventSlotText && PL.eventSlotText(e) ? ' · ' + PL.eventSlotText(e) : ''}</span></span><span class="tag ${/Klausur|Abiprüfung/.test(e.type) ? 'tag-exam' : ''}">${esc(e.type)}</span></button>`; }).join('');
-    const rows = items.map((it, idx) => lesRow(it, idx, iso, iso === today, now)).join('');
-    const hol = PL.holidayOn && PL.holidayOn(date);
-    const holRow = hol ? `<div class="lrow hol-row"><span class="ico-tile hol-tile">${ic('sun')}</span><span class="t"><b>${esc(hol.name)}</b><span>${hol.kind === 'ferien' ? esc(PL.ferienRange(hol)) + ' · kein Unterricht' : 'Feiertag · kein Unterricht'}</span></span></div>` : '';
-    return `${strip}<div class="lst" data-swipe-week>${holRow}${evRows}${rows || (evRows || hol ? '' : `<div class="empty">${st().lessons.length ? 'Kein Unterricht an diesem Tag' : 'Noch kein Stundenplan. Tippe oben auf Bearbeiten, um Stunden einzutragen.'}</div>`)}</div>`;
-  }
-
   /* Seitenspalte: Klausuren und Tests mit Countdown und Lernstand */
   function examsGroup() {
     const today = PL.today();
@@ -548,10 +526,12 @@
         PL.dayItems(date).forEach((it, idx) => {
           if (it.from > n) return;
           const live = iso === today && it.status !== 'off' && toMin(it.start) <= nowM && nowM <= toMin(it.end);
+          // Vorbei: früherer Tag oder heute schon zu Ende – wird ausgegraut (wie bei Untis)
+          const past = iso < today || (iso === today && toMin(it.end) < nowM);
           const gc = it.lanes === 2 ? col(k, d, it.lane) : col(k, d);
           const tch = teacherHtml(it);
           const label = it.status === 'exam' ? esc(PL.examLabel(it)) : it.status === 'eva' ? 'EVA' : it.status === 'off' ? 'Entfällt' : it.status === 'chg' ? (it.newRoom ? 'Raum' : it.kind === 'extra' ? 'Änderung' : 'Vertretung') : '';
-          cells += `<button class="tt-block st-${it.status || 'ok'} ${live ? 'live' : ''} ${it.lanes === 2 ? 'half' : ''}" style="--c:${it.color};grid-column:${gc};grid-row:${it.from + 1 + ev} / span ${Math.min(it.to, n) - it.from + 1}" data-action="lesson-info" data-date="${iso}" data-i="${idx}"${k !== C ? ' tabindex="-1"' : ''}>
+          cells += `<button class="tt-block st-${it.status || 'ok'} ${live ? 'live' : ''} ${past ? 'past' : ''} ${it.lanes === 2 ? 'half' : ''}" data-end="${iso}T${esc(it.end)}" style="--c:${it.color};grid-column:${gc};grid-row:${it.from + 1 + ev} / span ${Math.min(it.to, n) - it.from + 1}" data-action="lesson-info" data-date="${iso}" data-i="${idx}"${k !== C ? ' tabindex="-1"' : ''}>
             <b>${esc(it.short)}</b>${label ? `<em>${label}</em>` : ''}${it.room || it.newRoom ? `<span class="rm">${roomHtml(it)}</span>` : ''}${tch ? `<span class="tch">${tch}</span>` : ''}${it.week ? `<i class="wk">${it.week}</i>` : ''}${it.tasks ? `<i class="hw${it.tasks.some((t) => t.untisId) ? ' is-untis' : ''}" title="Hausaufgabe fällig">${ic('task-open', 'i-sm')}${it.tasks.length > 1 ? it.tasks.length : ''}</i>` : ''}
           </button>`;
         });
@@ -594,8 +574,7 @@
       ${edit && st().lessons.length ? `<div class="edit-banner">${ic('edit', 'i-sm')} Bearbeiten – Änderungen gelten jede Woche</div>
         <div class="tt-design"><span>Design</span><div class="seg"><button class="${s.ttDesign !== 'b' ? 'on' : ''}" data-action="tt-design" data-v="a" title="Fächer in ihrer Farbe">A · Farbig</button><button class="${s.ttDesign === 'b' ? 'on' : ''}" data-action="tt-design" data-v="b" title="Fächer grau mit Farbstreifen – Untis-Änderungen fallen mehr auf">B · Grau</button></div></div>` : ''}
       <div class="cal2"><div class="cal-main">
-      ${edit ? '' : `<div class="only-narrow">${phoneDay(monday)}</div>`}
-      <div class="${edit ? '' : 'only-wide'}"><div>
+      <div><div>
       <section class="card tt-card ${s.ttDesign === 'b' ? 'tt-b' : ''} ${edit ? 'is-edit' : ''}">
         <div class="tt" style="grid-template-rows:auto${ev ? ' auto' : ''} repeat(${n}, var(--tt-row))">${fixed}
           <div class="tt-vp" ${edit ? '' : `data-strip data-week="${PL.ui.planWeek}" data-weeks="${esc(JSON.stringify(weeksData))}"`}><div class="tt-track ${edit ? '' : 'strip'}">${cells}</div></div>
@@ -865,6 +844,15 @@
     const t = strip.target();
     if (t) PL.changeWeek(-t);
   };
+
+  // Jede Minute: Stunden, die gerade zu Ende gegangen sind, ausgrauen – ohne neu zu zeichnen
+  setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    const now = Date.now();
+    document.querySelectorAll('.tt-block[data-end]:not(.past)').forEach((b) => {
+      if (new Date(b.dataset.end).getTime() < now) { b.classList.add('past'); b.classList.remove('live'); }
+    });
+  }, 60000);
 
   PL.changeWeek = function (step) {
     if (step && strip.go(step)) return;

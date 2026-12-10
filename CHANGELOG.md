@@ -3,6 +3,10 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.25.0
+- **Ganze Woche am iPhone**: Die Tagesansicht (`phoneDay`) ist entfernt, am iPhone erscheint dasselbe Wochenraster wie auf iPad/PC (kompaktere Maße unter `html.f-phone .tt…`).
+- **Vergangene Stunden ausgegraut**: `.tt-block.past` für frühere Tage und heute beendete Stunden; `data-end` am Block und ein Minuten-Timer in `plan.js` grauen ohne Neuzeichnen nach.
+
 ## 0.24.9
 - **Einstellungen ohne Kachel-Übersicht**: Ab 1000 px Breite (wenn `.set-nav` sichtbar ist) leitet `render()` in `js/app.js` `#/einstellungen` per `location.replace` auf `#/einstellungen/profil` um. Am Handy bleibt die Liste. Ohne Fenster bei „Was ist neu“
 
