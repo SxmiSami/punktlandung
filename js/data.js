@@ -8,6 +8,9 @@ PL.VERSION = '0.24.8';
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.24.8', silent: true, items: [
+    { icon: 'sun', title: 'Ferien und Feiertage', text: 'Der Kalender zeigt jetzt die Schulferien und Feiertage in NRW – im Stundenplan, im Monatskalender und unter „Als Nächstes“. An diesen Tagen steht kein Unterricht im Plan. Abschalten kannst du das unter Einstellungen → Stundenplan.' },
+  ] },
   { v: '0.24.7', items: [
     { icon: 'tasks', title: 'Hausaufgaben bis morgen', text: 'Die Übersicht zeigt deine Hausaufgaben jetzt in einem eigenen Bereich „Bis morgen“: oben, was überfällig ist, darunter, was zum nächsten Schultag fällig ist. Freitags siehst du schon die Aufgaben für Montag.' },
   ] },
