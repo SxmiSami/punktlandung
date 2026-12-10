@@ -495,6 +495,25 @@
     return new Blob([bytes], { type: data.type && data.type !== 'application/octet-stream' ? data.type : PL.guessMime(att.name) || 'application/octet-stream' });
   };
 
+  /* Knopf im Kalender: sofort neu abrufen, mit Dreh-Symbol und Stand als Rückmeldung */
+  U.sync = async function () {
+    if (!U.connected() || U.busy) return;
+    if (navigator.onLine === false) { PL.toast('Keine Internetverbindung'); return; }
+    U.syncing = true;
+    if (PL.render) PL.render();
+    try {
+      await U.refresh({ force: true });
+      const shown = PL.addDays(PL.planMonday(), (PL.ui.planWeek || 0) * 7);
+      const now = PL.mondayOf(new Date());
+      const w = Math.round((PL.mondayOf(shown) - now) / (7 * DAY_MS));
+      if (!U.error && (w < 0 || w > 1)) await U.refresh({ force: true, monday: shown });
+    } finally {
+      U.syncing = false;
+      if (PL.render) PL.render();
+    }
+    PL.toast(U.error ? U.error : `Untis aktualisiert · ${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`);
+  };
+
   /* Kalender zeigt eine Woche, die noch nicht geladen ist → nachladen */
   U.ensureWeek = function (monday) {
     if (!U.connected()) return;
@@ -884,6 +903,9 @@
     'untis-connect': () => U.sheet(),
     'untis-disconnect': () => U.disconnect(),
     'untis-debug': () => U.debugSheet(),
+    // Kalender: alles neu aus Untis holen – die nächsten zwei Wochen samt Klausuren/Hausaufgaben,
+    // dazu die gerade angezeigte Woche, falls sie weiter weg liegt
+    'untis-sync': () => U.sync(),
     'untis-refresh': () => U.refresh({ force: true }).then(() => PL.toast(U.error ? U.error : 'Untis aktualisiert')),
   });
 

@@ -3212,3 +3212,7 @@ html.f-pad .sheet.two-col { max-width: 680px; }
 
 /* Untis-Daten prüfen: Rohtext zum Kopieren */
 .untis-debug { margin: 0; padding: 12px 14px; border-radius: 13px; background: var(--card); color: var(--text-2); font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 52vh; overflow: auto; user-select: text; -webkit-user-select: text; }
+
+/* Untis-Aktualisieren im Kalender: neben „Heute“, dreht sich beim Abrufen */
+.week-nav .untis-sync:disabled { opacity: 1; cursor: progress; }
+@media (prefers-reduced-motion: reduce) { .icon-btn.spin .i { animation-duration: 2.4s; } }

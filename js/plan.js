@@ -530,6 +530,7 @@
         <div class="week-label"><b>KW ${PL.isoWeek(monday)}${wt ? ` · ${wt}-Woche` : ''}</b><span>${range}</span></div>
         <button class="icon-btn" data-action="plan-week" data-v="1" aria-label="Nächste Woche">${ic('chevron-right')}</button>
         <button class="btn btn-sm" data-action="plan-week" data-v="0"${PL.ui.planWeek !== 0 ? '' : ' disabled'}>Heute</button>
+        ${!edit && PL.untis && PL.untis.connected() ? (() => { const busy = PL.untis.syncing || PL.untis.busy, at = PL.untis.lastFetch(); return `<button class="icon-btn untis-sync ${busy ? 'spin' : ''}" data-action="untis-sync" ${busy ? 'disabled aria-busy="true"' : ''} aria-label="Untis aktualisieren${at ? ' (Stand ' + esc(at) + ')' : ''}" title="Untis aktualisieren${at ? ' · Stand ' + esc(at) : ''}">${ic('refresh')}</button>`; })() : ''}
         ${st().lessons.length ? `<button class="btn btn-sm ${edit ? 'btn-primary' : ''} plan-edit-btn" data-action="plan-edit" title="${edit ? 'Fertig' : 'Stundenplan bearbeiten'}" aria-label="${edit ? 'Fertig' : 'Stundenplan bearbeiten'}">${edit ? `${ic('check', 'i-sm')} Fertig` : `${ic('edit', 'i-sm')}<span class="hide-phone">Bearbeiten</span>`}</button>` : ''}
       </div>
       ${untisAlert}

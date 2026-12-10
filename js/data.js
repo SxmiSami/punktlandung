@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.24.1';
+PL.VERSION = '0.24.2';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.24.2', items: [
+    { icon: 'refresh', title: 'Untis im Kalender aktualisieren', text: 'Neben „Heute“ im Kalender holt ein Knopf sofort alles neu aus Untis – auch die Woche, die du gerade ansiehst. Danach siehst du, wann zuletzt abgerufen wurde.' },
+  ] },
   { v: '0.24.1', items: [
     { icon: 'info', title: 'Untis-Daten prüfen', text: 'Unter Einstellungen → Stundenplan & Untis siehst du jetzt, was Untis der App an Klausuren und Änderungen liefert. Fehlt etwas, kannst du es kopieren und weitergeben.' },
   ] },

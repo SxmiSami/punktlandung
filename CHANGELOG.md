@@ -3,6 +3,9 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.24.2
+- **Untis aktualisieren im Kalender**: Runder Knopf neben „Heute“ (nur mit Untis verbunden, nicht beim Bearbeiten). `U.sync` holt mit `force` die aktuelle und nächste Woche samt Klausuren/Hausaufgaben und zusätzlich die angezeigte Woche, wenn sie weiter weg liegt. Symbol dreht sich währenddessen (`.icon-btn.spin`), danach Toast mit Uhrzeit oder Untis-Fehler
+
 ## 0.24.1
 - **Untis-Daten prüfen** (Einstellungen → Stundenplan & Untis, `U.debugSheet`/`U.debugText`): Text mit Abrufstand, ob die Prüfungsliste freigegeben ist (`cache.examsState`: Anzahl oder `off`), den Klausuren der nächsten 90 Tage samt zugeordnetem Fach, den eigenen Prüfungen (verknüpft oder nicht) und allem Ungewöhnlichen im Stundenplan der nächsten drei Wochen (Prüfungen, Ausfälle, Raum-/Lehrerwechsel, Hinweise). Knöpfe „Kopieren“ und „Neu abrufen“. Zum Finden, warum eine Untis-Klausur nicht ankommt
 
