@@ -116,6 +116,7 @@
         // Chats, aus denen man raus ist, vergessen
         Object.keys(C.msgs).forEach((id) => { if (!C.chat(id)) delete C.msgs[id]; });
         C.loaded = true;
+        syncContacts();
         // Anzeigenamen aktuell halten
         const nm = (PL.state.settings.name || '').trim();
         if ((mine.data || []).some((r) => (r.name || '') !== nm)) c.rpc('pl_chat_set_name', { my_name: nm }).then(() => {}, () => {});
@@ -495,6 +496,55 @@
     const label = (p) => (p.name || p.email).toLowerCase();
     return Array.from(seen.values()).sort((a, b) => (!a.name - !b.name) || label(a).localeCompare(label(b), 'de'));
   };
+  /* ---------- Kontakte ----------
+     Wer mit einem in einer Gruppe ist, wird automatisch Kontakt (PL.state.contacts, wird mit dem Konto synchronisiert).
+     Entfernte stehen in PL.state.removedContacts und kommen nicht von selbst zurück – in der Gruppe sieht man sie weiter.
+     Kontakte bleiben auch, wenn man die Gruppe später verlässt. */
+  function syncContacts() {
+    const st = PL.state, uid = me();
+    if (!uid) return;
+    const removed = new Set(st.removedContacts);
+    const byId = new Map(st.contacts.map((c) => [c.id, c]));
+    let dirty = false;
+    C.chats.forEach((chat) => (C.members[chat.id] || []).forEach((m) => {
+      if (m.user_id === uid || !m.email) return;
+      const c = byId.get(m.user_id), name = (m.name || '').trim();
+      if (c) {   // Name oder E-Mail aktuell halten
+        if (c.email !== m.email || (name && c.name !== name)) { c.email = m.email; if (name) c.name = name; dirty = true; }
+      } else if (chat.isGroup && !removed.has(m.user_id)) {
+        const n = { id: m.user_id, email: m.email, name };
+        st.contacts.push(n); byId.set(n.id, n); dirty = true;
+      }
+    }));
+    if (dirty) PL.save();
+  }
+  C.isContact = (uid) => PL.state.contacts.some((c) => c.id === uid);
+  C.contactName = (c) => {
+    const live = Object.values(C.members).flat().find((m) => m.user_id === c.id && (m.name || '').trim());
+    return (live && live.name.trim()) || c.name || emailName(c.email);
+  };
+  C.contacts = () => PL.state.contacts.slice().sort((a, b) => C.contactName(a).localeCompare(C.contactName(b), 'de'));
+  C.removeContact = function (uid) {
+    const st = PL.state;
+    st.contacts = st.contacts.filter((c) => c.id !== uid);
+    if (!st.removedContacts.includes(uid)) st.removedContacts.push(uid);
+    PL.save();
+  };
+  C.addContact = function (uid, email, name) {
+    const st = PL.state;
+    st.removedContacts = st.removedContacts.filter((x) => x !== uid);
+    if (!st.contacts.some((c) => c.id === uid)) st.contacts.push({ id: uid, email, name: (name || '').trim() });
+    PL.save();
+  };
+  /* Bestehender Einzelchat mit dieser Person (oder keiner) */
+  C.directWith = (uid) => C.chats.find((c) => !c.isGroup && (C.members[c.id] || []).some((x) => x.user_id === uid));
+  /* Einzelchat öffnen – gibt es schon einen, dorthin; sonst neu anlegen. Gibt die Chat-ID zurück. */
+  C.openDirect = async function (uid, email) {
+    const d = C.directWith(uid);
+    if (d) return d.id;
+    return C.startDirect(email);
+  };
+
   /* Namenssuche für „Neuer Chat“: nur Leute mit ausgeschaltetem Inkognito-Modus (filtert pl_chat_search).
      Fehlt die Funktion (chat.sql noch nicht neu ausgeführt), gibt es einfach keine Treffer. */
   C.searchPeople = async function (q) {

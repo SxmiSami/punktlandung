@@ -29,25 +29,39 @@
     </div>`;
   };
 
-  /* Profil einer anderen Person (aus einer Gruppe heraus) */
+  /* Profil einer anderen Person (aus einer Gruppe oder den Kontakten heraus) */
   P.personSheet = function (uid, chatId) {
     if (uid === me()) { P.statusSheet(); return; }
-    const m = (C.members[chatId] || []).find((x) => x.user_id === uid);
+    const contact = PL.state.contacts.find((c) => c.id === uid);
+    const m = (C.members[chatId] || []).find((x) => x.user_id === uid)
+      || Object.values(C.members).flat().find((x) => x.user_id === uid)
+      || (contact && { user_id: uid, email: contact.email, name: contact.name });
     if (!m) return;
-    const name = C.nameOf(chatId, uid);
-    const direct = C.chats.find((c) => !c.isGroup && (C.members[c.id] || []).some((x) => x.user_id === uid));
+    const name = contact ? C.contactName(contact) : (m.name || '').trim() || String(m.email || '').split('@')[0] || 'Freund';
+    const direct = C.directWith(uid);
     PL.openSheet(`${PL.sheetHead('Profil')}
-      ${P.personTop(uid, name)}
+      ${P.ready ? P.personTop(uid, name) : `<div class="person-top"><b>${esc(name)}</b></div>`}
       <div class="cd-kv person-kv"><span>E-Mail</span><b>${esc(m.email || '–')}</b></div>
       <div class="auth-msg" data-msg hidden></div>
-      <div class="sheet-foot"><button type="button" class="btn btn-primary" data-dm>${ic('chat', 'i-sm')} ${direct ? 'Zum Einzelchat' : 'Nachricht schreiben'}</button></div>`, {
+      <div class="sheet-foot">
+        ${contact ? `<button type="button" class="btn btn-danger" data-uncontact>Aus Kontakten entfernen</button>`
+          : `<button type="button" class="btn" data-contact>${ic('plus', 'i-sm')} Als Kontakt speichern</button>`}
+        <button type="button" class="btn btn-primary" data-dm>${ic('chat', 'i-sm')} ${direct ? 'Zum Einzelchat' : 'Nachricht schreiben'}</button>
+      </div>`, {
       onMount(sh) {
         const b = sh.querySelector('[data-dm]');
         b.onclick = async () => {
-          if (direct) { PL.closeSheet(); location.hash = '#/chat/' + direct.id; return; }
           b.disabled = true;
-          try { const id = await C.startDirect(m.email); PL.closeSheet(); location.hash = '#/chat/' + id; }
+          try { const id = await C.openDirect(uid, m.email); PL.closeSheet(); location.hash = '#/chat/' + id; }
           catch (e) { const msg = sh.querySelector('[data-msg]'); msg.hidden = false; msg.textContent = C.err(e); b.disabled = false; }
+        };
+        const add = sh.querySelector('[data-contact]');
+        if (add) add.onclick = () => { C.addContact(uid, m.email, m.name); PL.closeSheet(); PL.toast(`${name} ist jetzt in deinen Kontakten`); PL.render(); };
+        const rm = sh.querySelector('[data-uncontact]');
+        if (rm) rm.onclick = () => {
+          PL.confirmSheet(`${name} entfernen?`,
+            `${name} verschwindet aus deinen Kontakten und wird nicht wieder automatisch hinzugefügt. In gemeinsamen Gruppen und Chats siehst du ${name} weiterhin.`,
+            'Entfernen', () => { C.removeContact(uid); PL.toast('Aus Kontakten entfernt'); PL.render(); });
         };
       },
     });

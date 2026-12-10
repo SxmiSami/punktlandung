@@ -3,6 +3,13 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.23.0
+- **Kontakte im Chat**: Umschalter „Chats | Kontakte“ über der Chat-Liste. Wer mit einem in einer Gruppe ist, wird automatisch Kontakt (`state.contacts = [{ id: user_id, email, name }]`, synchronisiert Eintrag für Eintrag) – auch wenn man die Gruppe später verlässt. Nur Einzelchats machen niemanden zum Kontakt
+- **Entfernen** über das Profil („Aus Kontakten entfernen“): landet in `state.removedContacts` und kommt nicht wieder automatisch; in Gruppen sieht man die Person weiter. Im Profil eines Gruppenmitglieds geht „Als Kontakt speichern“ wieder
+- **Nachricht-Knopf** neben jedem Kontakt: öffnet den bestehenden Einzelchat oder legt einen an (`C.openDirect`). Profile öffnen sich jetzt auch aus den Kontakten
+- **Neuer Chat / Gruppe**: Kontakte stehen zuerst als Vorschläge („Deine Kontakte“), danach weitere Leute aus Einzelchats; entfernte Kontakte nicht
+- Keine neue SQL nötig
+
 ## 0.22.0
 - **Themen für Klausuren**: Im Termin-Sheet eine Themenliste (`event.topics = [{ id, text, done }]`) zum Abhaken; bei bestehenden Terminen wird sofort gespeichert. Mehrzeiliges Einfügen legt mehrere Themen an (Aufzählungszeichen werden entfernt), Entfernen lässt sich rückgängig machen. Synchronisiert Eintrag für Eintrag über die IDs
 - **Lernstand**: Balken mit „3/5“ bzw. „1 von 3 Themen gelernt“ in der nächsten Prüfung, Terminliste, „Als Nächstes“, Kalender-Seitenspalte und auf der Fach-Seite; alles gelernt in Grün

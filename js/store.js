@@ -47,6 +47,8 @@
     notes: [],              // Lernzettel { id, subjectId, title, mime, size, origSize, created, cloud, devices: [] }
     devices: {},            // Geräte mit lokalen Zetteln { id: { name } }
     deletedNotes: [],       // gelöschte Zettel-IDs (damit andere Geräte ihre Kopie auch löschen)
+    contacts: [],           // Chat-Kontakte { id: user_id, email, name } – kommen automatisch aus gemeinsamen Gruppen
+    removedContacts: [],    // entfernte Kontakte (user_id) – kommen nicht wieder automatisch dazu
   });
 
   function normalize(s) {
@@ -63,6 +65,8 @@
     out.notes = Array.isArray(s.notes) ? s.notes.filter((n) => n && n.id).map((n) => Object.assign({ devices: [] }, n, { devices: Array.isArray(n.devices) ? n.devices : [] })) : [];
     out.devices = s.devices && typeof s.devices === 'object' && !Array.isArray(s.devices) ? s.devices : {};
     out.deletedNotes = Array.isArray(s.deletedNotes) ? s.deletedNotes.slice(-300) : [];
+    out.contacts = Array.isArray(s.contacts) ? s.contacts.filter((c) => c && typeof c.id === 'string' && c.email) : [];
+    out.removedContacts = Array.isArray(s.removedContacts) ? s.removedContacts.filter((x) => typeof x === 'string') : [];
     if (!Array.isArray(out.settings.periods) || !out.settings.periods.length) out.settings.periods = PL.DEFAULT_PERIODS.map((p) => Object.assign({}, p));
     out.overrides = s.overrides && typeof s.overrides === 'object' ? s.overrides : {};
     const ex = Array.isArray(s.exams) ? s.exams : [];

@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.22.0';
+PL.VERSION = '0.23.0';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.23.0', items: [
+    { icon: 'users', title: 'Kontakte im Chat', text: 'Wer mit dir in einer Gruppe ist, landet automatisch in deinen Kontakten – im Chat oben unter „Kontakte“. Mit dem Sprechblasen-Knopf schreibst du direkt eine Nachricht. Wen du nicht brauchst, entfernst du über das Profil; in der Gruppe siehst du die Person weiter.' },
+  ] },
   { v: '0.22.0', items: [
     { icon: 'check', title: 'Themen für Klausuren', text: 'Trag in einer Klausur ein, welche Themen drankommen, und hak sie ab, sobald du sie verstanden hast. Eine ganze Liste kannst du auf einmal einfügen, ein Thema pro Zeile.' },
     { icon: 'target', title: 'Lernstand auf einen Blick', text: 'Im Kalender, unter „Als Nächstes“ und beim Fach siehst du jetzt, wie viel du für jede Klausur schon gelernt hast. Die Belastungs-Statistik ist dafür vorerst raus.' },

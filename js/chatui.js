@@ -46,13 +46,37 @@
       </span>
     </a>`;
   }
+  /* Umschalter über der Liste: Chats | Kontakte */
+  let listTab = 'chats';
+  const tabsHtml = () => `<div class="seg seg-block chat-tabs" role="tablist" aria-label="Ansicht">
+      <button type="button" role="tab" data-action="chat-tab" data-v="chats" class="${listTab === 'chats' ? 'on' : ''}" aria-selected="${listTab === 'chats'}">${ic('chat', 'i-sm')} Chats</button><button type="button" role="tab" data-action="chat-tab" data-v="contacts" class="${listTab === 'contacts' ? 'on' : ''}" aria-selected="${listTab === 'contacts'}">${ic('users', 'i-sm')} Kontakte</button>
+    </div>`;
+  function contactRow(c) {
+    const name = C.contactName(c);
+    const line = (P() && P().ready && P().line(c.id)) || c.email;
+    const av = P() ? P().av(c.id, { label: name }) : `<span class="chat-av" style="--c:${C.memberColor(c.id)}">${esc(name.charAt(0).toUpperCase())}</span>`;
+    return `<div class="row contact-row">
+      <button type="button" class="contact-main" data-action="contact" data-uid="${esc(c.id)}" aria-label="Profil von ${esc(name)}">${av}
+        <span class="row-main"><span class="row-title">${esc(name)}</span><span class="row-sub">${esc(line)}</span></span></button>
+      <button type="button" class="icon-btn contact-dm" data-action="contact-dm" data-uid="${esc(c.id)}" aria-label="Nachricht an ${esc(name)}" title="${C.directWith(c.id) ? 'Zum Einzelchat' : 'Nachricht schreiben'}">${ic('chat')}</button>
+    </div>`;
+  }
+  function contactsHtml() {
+    const list = C.contacts();
+    if (!list.length) return `<div class="empty"><b>Noch keine Kontakte</b>Wer mit dir in einer Gruppe ist, landet automatisch hier.<br><button class="btn btn-primary btn-sm" data-action="new-chat" data-mode="group">${ic('users', 'i-sm')} Gruppe erstellen</button></div>`;
+    return `<section class="card chat-list-card"><div class="list">${list.map(contactRow).join('')}</div></section>`;
+  }
   function listHtml(active) {
+    return (C.loaded ? tabsHtml() : '') + (listTab === 'contacts' && C.loaded ? contactsHtml() : chatsHtml(active));
+  }
+  function chatsHtml(active) {
     if (!C.loaded) return C.error ? `<div class="empty"><b>Chats konnten nicht geladen werden</b>Bist du online?<br><button class="btn btn-sm" data-action="chat-reload">${ic('refresh', 'i-sm')} Nochmal versuchen</button></div>`
       : `<div class="empty">Chats werden geladen …</div>`;
     if (!C.chats.length) return `<div class="empty"><b>Noch keine Chats</b>Schreib Freunden, die auch Punktlandung nutzen – einzeln oder in einer Gruppe.<br><button class="btn btn-primary btn-sm" data-action="new-chat">${ic('plus', 'i-sm')} Neuer Chat</button></div>`;
     return `<section class="card chat-list-card"><div class="list">${C.chats.map((c) => chatRow(c, active)).join('')}</div></section>`;
   }
-  const eyebrow = () => (C.unread ? `${C.unread} ungelesen` : C.loaded ? `${C.chats.length} ${C.chats.length === 1 ? 'Chat' : 'Chats'}` : 'Mit Freunden');
+  const eyebrow = () => (C.loaded && listTab === 'contacts' ? `${PL.state.contacts.length} ${PL.state.contacts.length === 1 ? 'Kontakt' : 'Kontakte'}`
+    : C.unread ? `${C.unread} ungelesen` : C.loaded ? `${C.chats.length} ${C.chats.length === 1 ? 'Chat' : 'Chats'}` : 'Mit Freunden');
 
   /* ---------- Unterhaltung ---------- */
   const P = () => PL.profile;
@@ -489,7 +513,11 @@
     const f = { mode: opts.mode || 'direct', emails: [] };
     // Ohne Eingabe: Leute, mit denen man schon einen Chat hat. Beim Tippen zusätzlich Namenssuche
     // über alle, die den Inkognito-Modus ausgeschaltet haben (filtert der Server).
-    const partners = C.chatPartners();
+    // Kontakte zuerst, danach weitere Leute aus Einzelchats (entfernte Kontakte nicht)
+    const contacts = C.contacts().map((c) => ({ email: c.email, name: C.contactName(c) }));
+    const known = new Set(contacts.map((p) => p.email.toLowerCase()));
+    const removedMail = new Set(Object.values(C.members).flat().filter((m) => PL.state.removedContacts.includes(m.user_id)).map((m) => (m.email || '').toLowerCase()));
+    const partners = contacts.concat(C.chatPartners().filter((p) => !known.has(p.email.toLowerCase()) && !removedMail.has(p.email.toLowerCase())));
     let found = [], searching = false, seq = 0, timer = 0;
     const pool = () => partners.concat(found.filter((p) => !partners.some((x) => x.email.toLowerCase() === p.email.toLowerCase())));
     const named = new Map(); // alle bisher gesehenen Leute – für die Namen auf den gewählten Chips
@@ -534,10 +562,9 @@
           const picked = new Set(f.emails.map((e) => e.toLowerCase()));
           const list = (q ? pool() : partners).filter((p) => !picked.has(p.email.toLowerCase()) && matches(p, q));
           sh.querySelector('[data-people-wrap]').hidden = !partners.length && !q;
-          sh.querySelector('[data-people-label]').textContent = q ? 'Treffer' : 'Aus deinen Chats';
+          sh.querySelector('[data-people-label]').textContent = q ? 'Treffer' : !contacts.length ? 'Aus deinen Chats' : partners.length > contacts.length ? 'Kontakte und Chats' : 'Deine Kontakte';
           sh.querySelector('[data-friends]').innerHTML = list.length
-            ? list.map((p) => `<button type="button" class="chip" data-friend="${esc(p.email)}" title="${esc(p.email)}">${g ? ic('plus', 'i-sm') : ic('chat', 'i-sm')} ${esc(C.personLabel(p))}</button>`).join('')
-            : `<span class="hint" style="margin:0">${searching ? 'Suche …' : 'Niemand gefunden'}</span>`;
+            ? list.map((p) => `<button type="button" class="chip" data-friend="${esc(p.email)}" title="${esc(p.email)}">${g ? ic('plus', 'i-sm') : ic('chat', 'i-sm')} ${esc(C.personLabel(p))}</button>`).join('')            : `<span class="hint" style="margin:0">${searching ? 'Suche …' : 'Niemand gefunden'}</span>`;
         };
         // Namenssuche auf dem Server (ab 2 Zeichen, kurz verzögert)
         const search = () => {
@@ -931,7 +958,19 @@
 
   /* ---------- Aktionen (werden in app.js übernommen) ---------- */
   PL.extraActions = Object.assign(PL.extraActions || {}, {
-    'new-chat': () => PL.newChatSheet(),
+    'new-chat': (d) => PL.newChatSheet({ mode: d && d.mode }),
+    'chat-tab': (d) => {
+      if (listTab === d.v) return;
+      listTab = d.v;
+      const root = document.querySelector('[data-chat-root]');
+      if (!root || !PL.chatPatch(root.dataset.chatId)) PL.render();
+    },
+    'contact': (d) => (PL.profile ? PL.profile.personSheet(d.uid) : null),
+    'contact-dm': (d, el) => {
+      const c = PL.state.contacts.find((x) => x.id === d.uid); if (!c) return;
+      el.disabled = true;   // nur solange der Chat angelegt wird (die Liste bleibt am Desktop daneben stehen)
+      C.openDirect(c.id, c.email).then((id) => { location.hash = '#/chat/' + id; }, (e) => PL.toast(C.err(e))).finally(() => { el.disabled = false; });
+    },
     'chat-reload': () => { C.error = null; C.refresh().then(() => PL.render()); },
     'chat-info': (d) => PL.chatInfoSheet(d.id),
     'chat-attach': (d) => PL.chatAttachSheet(d.id),
