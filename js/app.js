@@ -81,7 +81,7 @@
     const cur = PL.state;
     const notes = (Array.isArray(next.notes) ? next.notes : []).slice();
     cur.notes.forEach((n) => { if (!notes.some((x) => x && x.id === n.id)) notes.push(n); });
-    return Object.assign({}, next, { notes, devices: Object.assign({}, cur.devices, next.devices || {}), deletedNotes: cur.deletedNotes });
+    return Object.assign({}, next, { notes, learn: Object.assign({}, cur.learn, next.learn || {}), devices: Object.assign({}, cur.devices, next.devices || {}), deletedNotes: cur.deletedNotes });
   }
 
   /* ---------- Aktionen ---------- */

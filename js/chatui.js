@@ -985,7 +985,7 @@
       const p = m.payload || {};
       const win = PL.files.prepWindow(p.mime);
       withBtn(el, async () => {
-        try { PL.files.show(await noteBlob(m), p.title, win); }
+        try { PL.files.show(await noteBlob(m), p.title, win, p.mime); }
         catch (e) { if (win) win.close(); PL.toast(C.err(e)); }
       });
     },

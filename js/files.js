@@ -38,6 +38,7 @@
   };
   /* Dateityp → Name, Kürzel, Farbe, Symbol (Farben wie man sie von den Programmen kennt) */
   const TYPES = [
+    { name: 'Interaktiv', label: 'LERN', color: '#0891B2', icon: 'cards', ext: ['punkt'], mime: /punktlandung-lernzettel/ },
     { name: 'PDF', label: 'PDF', color: '#E5484D', icon: 'file', ext: ['pdf'], mime: /pdf/ },
     { name: 'Word', label: 'DOC', color: '#2B6CEB', icon: 'file', ext: ['doc', 'docx', 'docm', 'dot', 'dotx', 'odt', 'rtf', 'pages'], mime: /msword|wordprocessing|opendocument\.text|rtf|pages/ },
     { name: 'Excel', label: 'XLS', color: '#1E9E55', icon: 'table', ext: ['xls', 'xlsx', 'xlsm', 'ods', 'numbers'], mime: /excel|spreadsheet|numbers/ },
@@ -74,6 +75,7 @@
   PL.fileExt = extOf;
   PL.fileKind = function (mime, name) {
     const m = mime || '';
+    if (m === PL.STUDY_MIME || /\.punkt$/i.test(name || '')) return 'study';
     if (m.startsWith('image/')) return 'img';
     if (m === 'application/pdf' || /\.pdf$/i.test(name || '')) return 'pdf';
     if (m.startsWith('text/html') || /\.html?$/i.test(name || '')) return 'html';
@@ -273,7 +275,7 @@
   PL.guessMime = (name) => guessMime(name);
   function guessMime(name) {
     const ext = (String(name).match(/\.([a-z0-9]+)$/i) || [])[1];
-    const map = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif', gif: 'image/gif', txt: 'text/plain', html: 'text/html', htm: 'text/html', md: 'text/markdown', csv: 'text/csv',
+    const map = { punkt: PL.STUDY_MIME, pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif', gif: 'image/gif', txt: 'text/plain', html: 'text/html', htm: 'text/html', md: 'text/markdown', csv: 'text/csv',
       doc: 'application/msword', xls: 'application/vnd.ms-excel', ppt: 'application/vnd.ms-powerpoint', odt: 'application/vnd.oasis.opendocument.text', ods: 'application/vnd.oasis.opendocument.spreadsheet', odp: 'application/vnd.oasis.opendocument.presentation', rtf: 'application/rtf',
       zip: 'application/zip', rar: 'application/vnd.rar', '7z': 'application/x-7z-compressed', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', mp4: 'video/mp4', mov: 'video/quicktime', epub: 'application/epub+zip', json: 'application/json',
       docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
@@ -797,16 +799,17 @@
   /* ---------- Öffnen / Sichern ---------- */
   const touch = () => window.matchMedia('(pointer: coarse)').matches;
   F.fileName = function (title, mime) {
-    const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'application/pdf': 'pdf', 'text/plain': 'txt', 'text/markdown': 'md', 'text/html': 'html' }[mime] || '';
+    const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'application/pdf': 'pdf', 'text/plain': 'txt', 'text/markdown': 'md', 'text/html': 'html', [PL.STUDY_MIME]: 'punkt' }[mime] || '';
     const safe = String(title || 'Datei').replace(/[\\/:*?"<>|]+/g, '-').slice(0, 80);
     return ext && !new RegExp('\\.' + ext + '$', 'i').test(safe) ? safe + '.' + ext : safe;
   };
   /* Für PDFs am PC ein Fenster vorab öffnen (sonst blockiert der Browser das Popup nach dem Laden) */
-  F.prepWindow = (mime) => (!['img', 'html', 'text'].includes(PL.fileKind(mime)) && !touch() ? window.open('about:blank', '_blank') : null);
+  F.prepWindow = (mime) => (!['img', 'html', 'text', 'study'].includes(PL.fileKind(mime)) && !touch() ? window.open('about:blank', '_blank') : null);
   F.show = function (blob, title, win, mime) {
     const url = URL.createObjectURL(blob);
     setTimeout(() => URL.revokeObjectURL(url), 5 * 60 * 1000);
     if (PL.fileKind(blob.type) === 'img') { if (win) win.close(); PL.imageViewer(url, title); return; }
+    if (PL.fileKind(mime || blob.type, title) === 'study') { if (win) win.close(); blob.text().then((t) => PL.study.show(t, title)); return; }
     // Gespeicherte Seiten (HTML) in der App zeigen, abgeschottet (ohne Skripte)
     if (PL.fileKind(mime || blob.type, title) === 'html') { if (win) win.close(); blob.text().then((t) => PL.htmlViewer(t, title)); return; }
     // Notizen und Textdateien als Text zeigen (nur lesen)

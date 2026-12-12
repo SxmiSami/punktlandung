@@ -320,6 +320,7 @@
       act('Hausaufgabe eintragen', 'tasks', () => PL.taskSheet({}), { key: 'H', sheet: true });
       act('Termin anlegen', 'calendar', () => PL.eventSheet(null), { key: 'T', sheet: true, k: 'klausur test referat' });
       act('Datei hochladen', 'upload', () => PL.addNotesSheet({}), { key: 'D', sheet: true, k: 'lernzettel foto pdf' });
+      act('Interaktiver Lernzettel', 'cards', () => PL.addNotesSheet({ kind: 'study' }), { sheet: true, k: 'lernzettel punkt abfragen karteikarten quiz lernen' });
       act('Notiz schreiben', 'edit', () => PL.textEditor({}), { k: 'notiz text mitschrift' });
       act('Stunde eintragen', 'clock', () => PL.lessonSheet({ day: Math.min(4, (new Date().getDay() + 6) % 7), period: 1 }), { sheet: true, k: 'stundenplan' });
     }

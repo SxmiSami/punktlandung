@@ -222,8 +222,8 @@
   function examFilesHtml(ex) {
     const list = PL.files.notesForExam(ex.id);
     return `<div class="sec-title" style="margin-top:4px">Dateien zur Klausur<span>${list.length || ''}</span></div>
-      ${list.length ? `<div class="list" style="margin-bottom:8px">${list.map((n) => `<button type="button" class="row row-click" data-action="open-note" data-id="${n.id}" style="padding:8px 4px">
-        <span class="row-main"><span class="row-title" style="display:block">${ic('file', 'i-sm')} ${esc(n.title)}</span><span class="row-sub" style="display:block">${PL.fmtBytes(n.size)}${PL.files.isPublic(n) ? ' · für alle geteilt' : ''}</span></span>${ic('chevron-right', 'i-sm')}</button>`).join('')}</div>`
+      ${list.length ? `<div class="list" style="margin-bottom:8px">${list.map((n) => `<button type="button" class="row row-click" data-action="${PL.isStudyNote(n) ? 'open-study' : 'open-note'}" data-id="${n.id}" style="padding:8px 4px">
+        <span class="row-main"><span class="row-title" style="display:block">${ic(PL.isStudyNote(n) ? 'cards' : 'file', 'i-sm')} ${esc(n.title)}</span><span class="row-sub" style="display:block">${PL.isStudyNote(n) ? PL.study.noteInfo(n) : PL.fmtBytes(n.size)}${PL.files.isPublic(n) ? ' · für alle geteilt' : ''}</span></span>${ic('chevron-right', 'i-sm')}</button>`).join('')}</div>`
         : '<p class="hint" style="margin:0 0 8px">Noch keine Dateien zugeordnet.</p>'}
       <button type="button" class="btn btn-sm" data-action="add-note" data-exam="${ex.id}" data-subject="${ex.subjectId || ''}" style="margin-bottom:14px">${ic('upload', 'i-sm')} Datei hinzufügen</button>`;
   }

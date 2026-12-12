@@ -40,8 +40,9 @@
     const kind = PL.fileKind(note.mime, note.title);
     const lost = !note.cloud && !note.devices.length && !F.isHere(note.id);
     const text = PL.isTextNote(note);
-    const info = text ? `Notiz · ${dateOf(note.edited || note.created)}` : `${typeOfNote(note).name} · ${PL.fmtBytes(note.size)} · ${dateOf(note.created)}`;
-    return `<button class="row row-click note-row" data-action="${text ? 'edit-text-note' : 'open-note'}" data-id="${note.id}">
+    const study = PL.isStudyNote(note);
+    const info = study ? PL.study.noteInfo(note) : text ? `Notiz · ${dateOf(note.edited || note.created)}` : `${typeOfNote(note).name} · ${PL.fmtBytes(note.size)} · ${dateOf(note.created)}`;
+    return `<button class="row row-click note-row" data-action="${study ? 'open-study' : text ? 'edit-text-note' : 'open-note'}" data-id="${note.id}">
       ${tile(typeOfNote(note))}
       <span class="row-main"><span class="row-title" style="display:block">${esc(note.title)}</span>
       <span class="row-sub" style="display:block">${!opts.noSubject && sub ? esc(sub.short) + ' · ' : ''}${info}${lost ? ' · <b style="color:var(--danger)">nirgends gespeichert</b>' : ''}</span>${noteExamTag(note)}</span>
@@ -200,7 +201,7 @@
       body = arr.length ? arr.map((g) => groupHead(g.name, g.color, g.items.length) + groupCard(g.items.map(sharedRow).join(''))).join('')
         : `<div class="empty"><b>${filter === 'exam' ? 'Keine Dateien zu Klausuren' : 'Noch nichts von anderen'}</b>Dateien, die andere für alle teilen oder dir direkt schicken, tauchen hier auf.</div>`;
     } else {
-      const list = notes.filter((n) => filter === 'exam' ? !!F.exam(n) : filter === 'public' ? F.isPublic(n) || F.sharesOf(n).length : filter === 'text' ? PL.isTextNote(n) : true);
+      const list = notes.filter((n) => filter === 'exam' ? !!F.exam(n) : filter === 'public' ? F.isPublic(n) || F.sharesOf(n).length : filter === 'text' ? PL.isTextNote(n) : filter === 'study' ? PL.isStudyNote(n) : true);
       const groups = [];
       PL.sortedSubjects().forEach((sub) => {
         const items = list.filter((n) => n.subjectId === sub.id);
@@ -210,11 +211,11 @@
       if (rest.length) groups.push({ sub: null, items: rest });
       body = groups.length ? groups.map((g) => groupHead(g.sub && g.sub.name, g.sub && g.sub.color, g.items.length) + groupCard(g.items.map((n) => noteRow(n, { noSubject: true })).join(''))).join('')
         : filter === 'text' ? `<div class="empty"><b>Noch keine Notizen</b>Schreib Mitschriften oder Lernstoff direkt hier – sortiert nach Fach, gespeichert und geteilt wie jede Datei.<br><button class="btn btn-primary btn-sm" data-action="new-text-note">${ic('edit', 'i-sm')} Notiz schreiben</button></div>`
-        : filter !== 'all' ? `<div class="empty"><b>Keine passenden Dateien</b>${filter === 'exam' ? 'Ordne Dateien in ihren Details einer Klausur zu.' : 'Teile Dateien in ihren Details für alle oder mit einzelnen Personen.'}</div>`
+        : filter !== 'all' ? `<div class="empty"><b>Keine passenden Dateien</b>${filter === 'exam' ? 'Ordne Dateien in ihren Details einer Klausur zu.' : filter === 'study' ? 'Interaktive Lernzettel fügst du über „Hochladen“ hinzu.' : 'Teile Dateien in ihren Details für alle oder mit einzelnen Personen.'}</div>`
         : `<div class="empty"><b>Noch keine Dateien</b>Lade Fotos, PDFs oder andere Dateien hoch oder schreib eine Notiz – sortiert nach Fach und Klausur, auf Wunsch online und für alle geteilt.<br><span class="empty-acts"><button class="btn btn-primary btn-sm" data-action="add-note">${ic('upload', 'i-sm')} Datei hochladen</button><button class="btn btn-sm" data-action="new-text-note">${ic('edit', 'i-sm')} Notiz schreiben</button></span></div>`;
     }
     const chips = tab === 'shared' ? chip('all', 'Alle') + chip('exam', 'Zu Klausuren')
-      : chip('all', 'Alle') + chip('text', 'Notizen') + chip('exam', 'Zu Klausuren') + (PL.sync.user ? chip('public', 'Geteilt') : '');
+      : chip('all', 'Alle') + (notes.some(PL.isStudyNote) || filter === 'study' ? chip('study', 'Interaktiv') : '') + chip('text', 'Notizen') + chip('exam', 'Zu Klausuren') + (PL.sync.user ? chip('public', 'Geteilt') : '');
     return `<div class="page view">
       <header class="page-head"><div><h1 class="page-title">Dateien</h1><div class="eyebrow">${notes.length} Datei${notes.length === 1 ? '' : 'en'}${shared.length ? ` · ${shared.length} von anderen` : ''}</div>
         <p class="page-sub hide-mobile">Fotos, PDFs, andere Dateien und eigene Notizen – nach Fach sortiert, auf Wunsch online und mit anderen geteilt.</p></div>
@@ -269,11 +270,24 @@
     const cloudOk = F.canUpload() && F.remoteError !== 'setup';
     const s = st().settings;
     const preExam = opts.examId ? st().events.find((e) => e.id === opts.examId) : null;
-    const f = { files: [], subjectId: opts.subjectId || (preExam && preExam.subjectId) || null, examId: preExam ? preExam.id : null, public: false, mode: cloudOk ? (s.noteMode || 'both') : 'local', compress: s.compressPhotos !== false };
+    const f = { kind: opts.kind === 'study' ? 'study' : 'file', files: [], subjectId: opts.subjectId || (preExam && preExam.subjectId) || null, examId: preExam ? preExam.id : null, public: false, mode: cloudOk ? (s.noteMode || 'both') : 'local', compress: s.compressPhotos !== false };
     const modeOpts = [['both', `${ic('cloud', 'i-sm')} + ${ic('device', 'i-sm')} Beides`, !cloudOk], ['cloud', `${ic('cloud', 'i-sm')} Nur Cloud`, !cloudOk], ['local', `${ic('device', 'i-sm')} Nur hier`]];
     const html = `
-      ${PL.sheetHead('Dateien hochladen', 'Fotos, PDFs oder andere Dateien')}
-      <div class="drop" data-drop>
+      ${PL.sheetHead('Hinzufügen')}
+      <div class="seg seg-block up-kind" data-seg="kind">${segHtml([['file', 'Normal'], ['study', 'Interaktiv']], f.kind)}</div>
+      <div data-for="study">
+        <p class="hint up-hint">Ein Lernzettel, der dich abfragt und sich merkt, was sitzt. Als .punkt-Datei oder als Text aus der KI.</p>
+        <div class="drop" data-drop>
+          <button type="button" class="btn" data-pick="study">${ic('upload', 'i-sm')} Datei wählen</button>
+          <button type="button" class="btn" data-paste>${ic('edit', 'i-sm')} Text einfügen</button>
+          <span class="hint hide-touch">oder .punkt-Datei hierher ziehen</span>
+          <input type="file" multiple data-in="study" hidden>
+        </div>
+        <div class="field" data-paste-field hidden><label for="nPaste">Antwort der KI</label>
+          <textarea id="nPaste" class="input up-paste" rows="4" placeholder="Ganzen Text hier einfügen" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea></div>
+        <div class="lst up-guide"><button type="button" class="lrow link" data-guide><span class="ico-tile">${ic('chat')}</span><span class="t"><b>Anleitung für die KI kopieren</b><span>Mit deinem PDF an Claude oder ChatGPT</span></span><span class="r" data-guide-r></span></button></div>
+      </div>
+      <div class="drop" data-drop data-for="file">
         <button type="button" class="btn" data-pick="camera">${ic('camera', 'i-sm')} Foto aufnehmen</button>
         <button type="button" class="btn" data-pick="files">${ic('upload', 'i-sm')} Dateien wählen</button>
         <button type="button" class="btn" data-write>${ic('edit', 'i-sm')} Notiz schreiben</button>
@@ -292,7 +306,7 @@
       <div class="field"><span class="field-label">Speichern</span>
         <div class="seg seg-block" data-seg="mode">${segHtml(modeOpts, f.mode)}</div>
         <span class="hint" data-mode-hint></span></div>
-      <div class="opt-row" style="padding-top:4px"><div><div class="t">Fotos verkleinern</div><div class="d">Spart meist 80–90 % Platz, Text bleibt gut lesbar</div></div>
+      <div class="opt-row" style="padding-top:4px" data-for="file"><div><div class="t">Fotos verkleinern</div><div class="d">Spart meist 80–90 % Platz, Text bleibt gut lesbar</div></div>
         <label class="switch"><input type="checkbox" data-compress ${f.compress ? 'checked' : ''}><span></span></label></div>
       ${PL.sync.enabled ? `<div class="opt-row" data-pub-row><div><div class="t">${ic('globe', 'i-sm')} Für alle teilen</div><div class="d" data-pub-hint></div></div>
         <label class="switch"><input type="checkbox" data-public><span></span></label></div>` : ''}
@@ -314,12 +328,13 @@
         };
         const draw = () => {
           picked.innerHTML = f.files.map((file, i) => `<div class="row" style="padding:8px 4px">${tile(PL.fileType(file.type, file.name))}
-            <span class="row-main"><span class="row-title" style="display:block">${esc(file.name)}</span><span class="row-sub" style="display:block">${PL.fmtBytes(file.size)}${file.size > F.maxFile && f.mode !== 'local' ? ' · <b style="color:var(--warn)">zu groß für die Cloud</b>' : ''}</span></span>
+            <span class="row-main"><span class="row-title" style="display:block">${esc(file.name)}</span><span class="row-sub" style="display:block">${file._doc ? PL.study.countText(file._doc) : PL.fmtBytes(file.size)}${file._doc && file._doc.skipped ? ` · <b style="color:var(--warn)">${file._doc.skipped} ${file._doc.skipped === 1 ? 'Teil' : 'Teile'} nicht lesbar</b>` : ''}${file.size > F.maxFile && f.mode !== 'local' ? ' · <b style="color:var(--warn)">zu groß für die Cloud</b>' : ''}</span></span>
             <button type="button" class="icon-btn" data-rm="${i}" aria-label="Entfernen">${ic('x', 'i-sm')}</button></div>`).join('');
           titleField.hidden = f.files.length !== 1;
           if (f.files.length === 1 && !sh.querySelector('#nTitle').value) sh.querySelector('#nTitle').value = f.files[0].name.replace(/\.[a-z0-9]{1,10}$/i, '');
           save.disabled = !f.files.length;
-          save.innerHTML = `${ic('upload', 'i-sm')} ${f.files.length > 1 ? f.files.length + ' Dateien hochladen' : 'Hochladen'}`;
+          save.innerHTML = `${ic('upload', 'i-sm')} ${f.files.length > 1 ? `${f.files.length} ${f.kind === 'study' ? 'Lernzettel' : 'Dateien'} hochladen` : 'Hochladen'}`;
+          sh.querySelectorAll('[data-for]').forEach((x) => { x.hidden = x.dataset.for !== f.kind; });
           modeHint.textContent = hintFor();
           const pub = sh.querySelector('[data-public]');
           if (pub) {
@@ -345,14 +360,62 @@
         };
         const pubIn = sh.querySelector('[data-public]');
         if (pubIn) pubIn.onchange = () => { f.public = pubIn.checked; };
-        const addFiles = (list) => { Array.from(list || []).forEach((x) => f.files.push(x)); draw(); };
+        const showMsg = (t) => { msg.hidden = !t; msg.textContent = t || ''; };
+        const setKind = (k) => {
+          if (k === f.kind) return;
+          f.kind = k; f.files = []; sh.querySelector('#nTitle').value = ''; showMsg('');
+          sh.querySelectorAll('[data-seg="kind"] button').forEach((x) => x.classList.toggle('on', x.dataset.v === k));
+          draw();
+        };
+        sh.querySelector('[data-seg="kind"]').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) setKind(b.dataset.v); });
+        /* Interaktiv: erst lesen und prüfen, dann als .punkt-Datei vormerken */
+        const addStudy = (text) => {
+          const doc = PL.study.parse(text);
+          const file = new File([text], doc.titel.replace(/[\\/:*?"<>|]+/g, '-') + '.punkt', { type: PL.STUDY_MIME });
+          file._doc = doc;
+          f.files.push(file);
+          // Fach aus dem Lernzettel übernehmen, wenn noch keins gewählt ist
+          const sub = !f.subjectId && doc.fach && subs.find((x) => [x.name, x.short].some((n) => n.trim().toLowerCase() === doc.fach.toLowerCase()));
+          if (sub) sh.querySelector(`[data-subjects] [data-id="${sub.id}"]`).click();
+        };
+        const addFiles = async (list) => {
+          const all = Array.from(list || []);
+          if (!all.length) return;
+          showMsg('');
+          if (f.kind === 'file' && all.every((x) => /\.punkt$/i.test(x.name))) setKind('study');
+          if (f.kind === 'file') { all.forEach((x) => f.files.push(x)); draw(); return; }
+          for (const x of all) {
+            try {
+              if (/^(image|video|audio)\/|pdf/.test(x.type)) throw new Error('Das ist kein interaktiver Lernzettel. Fotos und PDFs lädst du unter „Normal“ hoch.');
+              addStudy(await x.text());
+            } catch (e) { showMsg(`„${x.name}“: ${e.message}`); }
+          }
+          draw();
+        };
+        const pasteBox = sh.querySelector('#nPaste');
+        sh.querySelector('[data-paste]').onclick = () => { sh.querySelector('[data-paste-field]').hidden = false; pasteBox.focus(); };
+        pasteBox.oninput = () => {
+          if (!pasteBox.value.trim()) { showMsg(''); return; }
+          try { addStudy(pasteBox.value); pasteBox.value = ''; sh.querySelector('[data-paste-field]').hidden = true; showMsg(''); draw(); }
+          catch (e) { showMsg(e.message); }
+        };
+        sh.querySelector('[data-guide]').onclick = () => {
+          const done = (t) => { sh.querySelector('[data-guide-r]').textContent = t; };
+          const manual = () => { // Zwischenablage gesperrt: Text zum Markieren zeigen
+            sh.querySelector('[data-paste-field]').hidden = false;
+            pasteBox.placeholder = ''; pasteBox.value = PL.study.GUIDE; pasteBox.focus(); pasteBox.select();
+            done('Markiert');
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(PL.study.GUIDE).then(() => done('Kopiert'), manual); else manual();
+        };
         sh.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => sh.querySelector(`[data-in="${b.dataset.pick}"]`).click(); });
         sh.querySelector('[data-write]').onclick = () => { PL.closeSheet(); PL.textEditor({ subjectId: f.subjectId, examId: f.examId }); };
         sh.querySelectorAll('input[type=file]').forEach((inp) => { inp.onchange = () => { addFiles(inp.files); inp.value = ''; }; });
-        const drop = sh.querySelector('[data-drop]');
+        sh.querySelectorAll('[data-drop]').forEach((drop) => {
         drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
         drop.addEventListener('dragleave', () => drop.classList.remove('over'));
         drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); });
+        });
         if (opts.files && opts.files.length) addFiles(opts.files);
         picked.addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (!b) return; f.files.splice(Number(b.dataset.rm), 1); draw(); });
         sh.querySelector('[data-subjects]').addEventListener('click', (e) => {
@@ -374,22 +437,33 @@
         save.onclick = async () => {
           if (!f.files.length) return;
           save.disabled = true; msg.hidden = true;
-          sh.querySelectorAll('button, input').forEach((x) => { if (x !== save && !x.closest('.sheet-head')) x.disabled = true; });
+          sh.querySelectorAll('button, input, textarea').forEach((x) => { if (x !== save && !x.closest('.sheet-head')) x.disabled = true; });
           if (cloudOk) st().settings.noteMode = f.mode;
           st().settings.compressPhotos = f.compress;
           try {
-            const r = await F.add(f.files, { subjectId: f.subjectId, examId: f.examId, public: f.public, mode: f.mode, compress: f.compress, title: sh.querySelector('#nTitle').value.trim() },
-              (i, n) => { save.textContent = n > 1 ? `Wird gespeichert … ${i} von ${n}` : 'Wird gespeichert …'; });
+            const title = sh.querySelector('#nTitle').value.trim();
+            const meta = { subjectId: f.subjectId, examId: f.examId, public: f.public, mode: f.mode, compress: f.compress };
+            const busyText = (i, n) => { save.textContent = n > 1 ? `Wird gespeichert … ${i} von ${n}` : 'Wird gespeichert …'; };
+            let r;
+            if (f.kind === 'study') {
+              r = { ok: 0, warnings: [], ids: [] };
+              for (const [i, file] of f.files.entries()) {
+                busyText(i + 1, f.files.length);
+                const x = await F.add([file], Object.assign({}, meta, { title: (f.files.length === 1 && title) || file._doc.titel, extra: { learn: PL.study.progress(file._doc.fragen) } }));
+                r.ok += x.ok; r.warnings.push(...x.warnings); r.ids.push(...(x.ids || []));
+              }
+            } else r = await F.add(f.files, Object.assign({ title }, meta), busyText);
             if (r.warnings.length) {
               PL.infoSheet(r.ok ? `${r.ok} Datei${r.ok === 1 ? '' : 'en'} gespeichert` : 'Nicht gespeichert', r.warnings);
             } else {
               PL.closeSheet();
+              if (f.kind === 'study' && r.ids.length === 1) { PL.study.openNote(r.ids[0]); return; }
               PL.toast((r.ok === 1 ? 'Datei gespeichert' : `${r.ok} Dateien gespeichert`) + (f.public ? ' und für alle geteilt' : ''));
             }
           } catch (e) {
             msg.hidden = false; msg.textContent = F.err(e);
             save.disabled = false; save.textContent = 'Nochmal versuchen';
-            sh.querySelectorAll('button, input').forEach((x) => { x.disabled = false; });
+            sh.querySelectorAll('button, input, textarea').forEach((x) => { x.disabled = false; });
           }
         };
       },
@@ -478,6 +552,7 @@
       ${previewHtml(kind, typeOfNote(note))}
       <div class="note-actions">
         ${PL.isTextNote(note) ? `<button type="button" class="btn" data-action="edit-text-note" data-id="${note.id}" ${reachable ? '' : 'disabled'}>${ic('edit', 'i-sm')} Bearbeiten</button>`
+          : PL.isStudyNote(note) ? `<button type="button" class="btn" data-action="open-study" data-id="${note.id}" ${reachable ? '' : 'disabled'}>${ic('cards', 'i-sm')} Lernen</button>`
           : `<button type="button" class="btn" data-open ${reachable ? '' : 'disabled'}>${ic('eye', 'i-sm')} Öffnen</button>`}
         <button type="button" class="btn" data-dl ${reachable ? '' : 'disabled'}>${ic('download', 'i-sm')} ${PL.isTextNote(note) ? 'Exportieren' : 'Sichern'}</button>
         ${PL.sync.enabled ? `<button type="button" class="btn" data-share>${ic('users', 'i-sm')} An Personen${shares.length ? ` · ${shares.length}` : ''}</button>` : ''}
@@ -703,7 +778,7 @@
   const firstLine = (t) => (String(t).split('\n').find((l) => l.trim()) || '').trim().replace(/^#+\s*/, '').slice(0, 60);
   const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  function overlay(cls, html) {
+  const overlay = PL.overlay = function (cls, html) {
     const v = document.createElement('div');
     v.className = 'tn ' + cls;
     v.setAttribute('role', 'dialog');
@@ -730,7 +805,7 @@
       if (back && back.isConnected && back.focus) back.focus({ preventScroll: true });
     };
     return v;
-  }
+  };
 
   /* Nur lesen: Notizen von anderen, aus dem Chat und Textdateien */
   PL.textViewer = function (text, title) {
@@ -880,16 +955,17 @@
     const row = (act, icon, t, d) => `<button type="button" class="lrow link" data-action="${act}" data-subject="${opts.subjectId || ''}" data-exam="${opts.examId || ''}">
       <span class="ico-tile">${ic(icon)}</span><span class="t"><b>${t}</b><span>${d}</span></span>${ic('chevron-right', 'chev')}</button>`;
     PL.openSheet(`${PL.sheetHead('Hinzufügen')}
-      <div class="lst">${row('new-text-note', 'edit', 'Notiz schreiben', 'Mitschrift oder Lernstoff, direkt hier')}${row('add-note', 'upload', 'Datei hochladen', 'Foto, PDF oder andere Datei')}</div>`);
+      <div class="lst">${row('new-text-note', 'edit', 'Notiz schreiben', 'Mitschrift oder Lernstoff, direkt hier')}${row('add-note', 'upload', 'Datei hochladen', 'Foto, PDF oder andere Datei')}${row('add-study', 'cards', 'Interaktiver Lernzettel', 'Zum Lernen und Abfragen, als .punkt-Datei')}</div>`);
   };
 
   /* ---------- Aktionen (werden in app.js übernommen) ---------- */
   PL.extraActions = Object.assign(PL.extraActions || {}, {
     'add-note': (d) => PL.addNotesSheet({ examId: d.exam || null, subjectId: d.subject || (location.hash.startsWith('#/fach/') ? location.hash.split('/')[2] : null) }),
+    'add-study': (d) => PL.addNotesSheet({ kind: 'study', examId: d.exam || null, subjectId: d.subject || null }),
     'open-note': (d) => PL.noteSheet(d.id),
     'open-shared': (d) => PL.sharedSheet(d.key),
     'storage-info': () => PL.storageSheet(),
-    'notes-tab': (d) => { PL.ui.notesTab = d.v; if (d.v === 'shared' && ['public', 'text'].includes(PL.ui.notesFilter)) PL.ui.notesFilter = 'all'; PL.render(); },
+    'notes-tab': (d) => { PL.ui.notesTab = d.v; if (d.v === 'shared' && ['public', 'text', 'study'].includes(PL.ui.notesFilter)) PL.ui.notesFilter = 'all'; PL.render(); },
     'new-text-note': (d) => { PL.closeSheet(); PL.textEditor({ subjectId: d.subject || (location.hash.startsWith('#/fach/') ? location.hash.split('/')[2] : null), examId: d.exam || null }); },
     'files-add': (d) => PL.filesAddSheet({ subjectId: d.subject || (location.hash.startsWith('#/fach/') ? location.hash.split('/')[2] : null), examId: d.exam || null }),
     'edit-text-note': (d) => { PL.closeSheet(); PL.textEditor({ id: d.id }); },

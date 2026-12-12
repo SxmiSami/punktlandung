@@ -46,6 +46,7 @@
     lessons: [],            // { id, subjectId, day 0–4, period 1–n, room, week null|'A'|'B' }
     tasks: [],              // { id, subjectId, title, due, important, done }
     notes: [],              // Lernzettel { id, subjectId, title, mime, size, origSize, created, cloud, devices: [] }
+    learn: {},              // Lernstand interaktiver Lernzettel { Frage-Schlüssel: { s, n, w, t } } – siehe study.js
     devices: {},            // Geräte mit lokalen Zetteln { id: { name } }
     deletedNotes: [],       // gelöschte Zettel-IDs (damit andere Geräte ihre Kopie auch löschen)
     contacts: [],           // Chat-Kontakte { id: user_id, email, name } – kommen automatisch aus gemeinsamen Gruppen
@@ -64,6 +65,7 @@
     out.lessons = Array.isArray(s.lessons) ? s.lessons : [];
     out.tasks = Array.isArray(s.tasks) ? s.tasks : [];
     out.notes = Array.isArray(s.notes) ? s.notes.filter((n) => n && n.id).map((n) => Object.assign({ devices: [] }, n, { devices: Array.isArray(n.devices) ? n.devices : [] })) : [];
+    out.learn = s.learn && typeof s.learn === 'object' && !Array.isArray(s.learn) ? s.learn : {};
     out.devices = s.devices && typeof s.devices === 'object' && !Array.isArray(s.devices) ? s.devices : {};
     out.deletedNotes = Array.isArray(s.deletedNotes) ? s.deletedNotes.slice(-300) : [];
     out.contacts = Array.isArray(s.contacts) ? s.contacts.filter((c) => c && typeof c.id === 'string' && c.email) : [];

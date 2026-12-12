@@ -483,6 +483,9 @@ Tabelle Fächer × Halbjahre, Zeilen 56 px mit Haarlinie oben, Werte 16 px recht
 - **Halbjahresbalken (Noten):** Balken in Füllgrau 2, nur das laufende Halbjahr in Akzent (dunkel Textmarker-Gelb); Ziellinie in Tinte 2.
 - **Belastung (Kalender):** schlichte Balken in Füllgrau 2, die laufende Woche in Tinte 2, Werte 600 12 px in Tinte 1.
 
+### Interaktiver Lernzettel (ab 0.26)
+Ein Blatt über der App wie die Notiz, aber auf Seitengrund: Abschnitte als Karten (16 px Innenabstand, 20 px zwischen Blöcken), Fuß „n Fragen dazu üben“. Merke und Beispiel in Füllgrau 1, Achtung in gemischtem Hinweis-Orange. Ab 1000 px stehen Lernstand und Inhalt links fest (300 px). Abfrage: eine Frage pro Bildschirm (600 24 px), Antworten als 56-px-Karten, Knöpfe (52 px) unten in Daumennähe; richtig und falsch gemischt in `ok`/`bad`, immer mit Haken oder Kreuz. Lernstand in der Meter-Sprache der Klausur-Themen. Code ist die einzige Stelle mit Festbreitenschrift (Schlüsselwörter 600, Kommentare Tinte 3, Texte `ok`).
+
 ### Chat
 Liste mit Avataren (Fachfarben-Mischung 22 %), ungelesen: Zeit in Akzent-Schrift plus Zähler auf Akzent. Unterhaltung mit 18-px-Blasen: fremde in Kartenfarbe, eigene hell in Füllgrau 2, dunkel in Hauptknopf-Farben (Gelb mit Schwarz). Senden-Knopf in Hauptknopf-Farben. Eingabe als 40-px-Pille. Am iPhone verschwindet die Tab-Leiste in einer offenen Unterhaltung.
 

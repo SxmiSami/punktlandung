@@ -45,6 +45,7 @@ Reihenfolge der Gründe, wie vom Nutzer bestätigt:
 - Neuigkeiten: Feed mit Dateien und Hausaufgaben aus Untis, Mitteilungen, Klausuren, Ausfällen und geteilten Lernzetteln.
 - Aufgaben: Hausaufgaben mit Fälligkeit zum Abhaken, optional mit OneNote-Link.
 - Lernzettel: Fotos und PDFs pro Fach, in der Cloud, nur auf dem Gerät oder beides, mit Teilen.
+- Interaktive Lernzettel: `.punkt`-Dateien, die abfragen und sich den Lernstand merken; auch per KI aus einem PDF erstellbar.
 - Chat: Einzel- und Gruppenchats mit Freunden, die ein Konto haben; Lernzettel, Klausurtermine und GIFs lassen sich hineinschicken.
 - Pro Gerät eigenes Gerüst: iPhone mit schwebender Tab-Leiste, iPad mit schmaler Seitenleiste, PC mit Seitenleiste, Suche (Strg K) und Tastenkürzeln.
 - Hell- und Dunkelmodus, offline nutzbar, Backup als JSON-Datei.

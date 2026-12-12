@@ -3,6 +3,11 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.26.0
+- **Interaktive Lernzettel**: Neues Dateiformat `.punkt` (JSON, nur Inhalte, nie HTML) und neue Datei `js/study.js` mit Einlesen/Prüfen (`PL.study.parse`), Lernansicht (`PL.study.open`, Klassen `sz-`/`sq-`) und Abfrage in Runden (Karteikarten, Auswahl, Stimmt/Stimmt nicht, Eingabe). Falsches kommt in derselben Runde noch einmal und in der nächsten zuerst
+- **Lernstand**: `PL.state.learn`, Schlüssel aus der Frage selbst (bleibt bei einer verbesserten Fassung erhalten, wird nie mitgeteilt). Eine Frage sitzt nach zwei richtigen Runden in Folge. Kurzfassung `note.learn` für Dateiliste und Klausur
+- **Hinzufügen**: Im Hochladen-Fenster Umschalter „Normal | Interaktiv“, Datei oder eingefügter Text, dazu eine kopierbare Anleitung für die KI (`PL.study.GUIDE`, beschreibt zugleich das Format). Filter „Interaktiv“ unter Dateien
+
 ## 0.25.0
 - **Ganze Woche am iPhone**: Die Tagesansicht (`phoneDay`) ist entfernt, am iPhone erscheint dasselbe Wochenraster wie auf iPad/PC (kompaktere Maße unter `html.f-phone .tt…`).
 - **Vergangene Stunden ausgegraut**: `.tt-block.past` für frühere Tage und heute beendete Stunden; `data-end` am Block und ein Minuten-Timer in `plan.js` grauen ohne Neuzeichnen nach.
