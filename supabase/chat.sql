@@ -368,3 +368,63 @@ revoke all on function public.pl_chat_rate_limit() from public, anon, authentica
 drop trigger if exists chat_messages_rate_limit on public.chat_messages;
 create trigger chat_messages_rate_limit before insert on public.chat_messages
   for each row execute function public.pl_chat_rate_limit();
+
+-- 8) Reaktionen: pro Person ein Emoji je Nachricht (ein neues ersetzt das alte).
+-- Geschrieben wird nur über pl_chat_react, lesen darf, wer im Chat ist.
+create table if not exists public.chat_reactions (
+  message_id uuid not null references public.chat_messages (id) on delete cascade,
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  chat_id    uuid not null references public.chats (id) on delete cascade,
+  emoji      text not null check (char_length(emoji) between 1 and 16),
+  created_at timestamptz not null default now(),
+  primary key (message_id, user_id)
+);
+create index if not exists chat_reactions_user_time on public.chat_reactions (user_id, created_at desc);
+create index if not exists chat_reactions_chat on public.chat_reactions (chat_id);
+
+revoke all on public.chat_reactions from anon, authenticated;
+grant select on public.chat_reactions to authenticated;
+alter table public.chat_reactions enable row level security;
+drop policy if exists "Reaktionen lesen" on public.chat_reactions;
+create policy "Reaktionen lesen" on public.chat_reactions
+  for select to authenticated using (public.pl_chat_member(chat_id));
+
+-- Reagieren; leeres Emoji nimmt die eigene Reaktion zurück
+create or replace function public.pl_chat_react(msg uuid, emoji text default '')
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  em text := trim(coalesce(pl_chat_react.emoji, ''));
+  cid uuid;
+begin
+  if me is null then raise exception 'pl_not_signed_in'; end if;
+  select m.chat_id into cid from public.chat_messages m where m.id = msg and m.kind <> 'system';
+  if cid is null or not public.pl_chat_member(cid) then raise exception 'pl_not_member'; end if;
+  if em = '' then
+    delete from public.chat_reactions r where r.message_id = msg and r.user_id = me;
+    return;
+  end if;
+  -- kurz und kein gewöhnlicher Text
+  if char_length(em) > 16 or em ~ '[A-Za-z<>&"'']' or octet_length(em) = char_length(em) then raise exception 'pl_bad_emoji'; end if;
+  if (select count(*) from public.chat_reactions r
+      where r.user_id = me and r.message_id <> msg and r.created_at > now() - interval '60 seconds') >= 40 then
+    raise exception 'pl_slow';
+  end if;
+  insert into public.chat_reactions (message_id, user_id, chat_id, emoji) values (msg, me, cid, em)
+    on conflict (message_id, user_id) do update set emoji = excluded.emoji, created_at = now();
+end;
+$$;
+revoke all on function public.pl_chat_react(uuid, text) from public, anon;
+grant execute on function public.pl_chat_react(uuid, text) to authenticated;
+
+do $$
+begin
+  begin alter publication supabase_realtime add table public.chat_reactions; exception when duplicate_object then null; end;
+exception when undefined_object then null;
+end;
+$$;
+
+-- Die App soll die neue Tabelle sofort kennen
+notify pgrst, 'reload schema';

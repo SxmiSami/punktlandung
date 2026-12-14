@@ -70,6 +70,7 @@
     if (/pl_not_member/.test(m)) return 'Du bist nicht mehr in diesem Chat.';
     if (/pl_not_signed_in/.test(m)) return 'Bitte melde dich zuerst an.';
     if ((x = m.match(/pl_slow:(\d+)/))) return `Nicht so schnell – warte ${x[1] === '1' ? 'eine Sekunde' : x[1] + ' Sekunden'}.`;
+    if (/pl_bad_emoji/.test(m)) return 'Dieses Emoji geht hier nicht.';
     if (/pl_slow/.test(m)) return 'Nicht so schnell – warte kurz und versuch es nochmal.';
     if (/pl_too_long|chat_messages_body_check|char_length/.test(m)) return `Die Nachricht ist zu lang (höchstens ${C.MAX_LEN.toLocaleString('de-DE')} Zeichen).`;
     if (/pl_no_gif_key/.test(m)) return 'GIFs sind noch nicht eingerichtet (GIPHY-Schlüssel in js/config.js, siehe SYNC-EINRICHTEN.md).';
@@ -149,6 +150,7 @@
     const { data, error } = await q;
     if (error) throw error;
     const rows = (data || []).map(norm).reverse();
+    await C.react.load(rows.map((m) => m.id));   // scheitert still, Nachrichten kommen trotzdem
     const cur = C.msgs[chatId] || [];
     const ids = new Set(cur.map((m) => m.id));
     C.msgs[chatId] = older ? rows.filter((m) => !ids.has(m.id)).concat(cur) : mergeNewest(cur, rows);
@@ -181,6 +183,7 @@
   function disconnect() {
     if (channel) { try { db().removeChannel(channel); } catch (e) { /* egal */ } }
     channel = null; C.live = false;
+    C.react.reset();
     clearInterval(pollTimer);
     Object.assign(C, { chats: [], members: {}, msgs: {}, more: {}, drafts: {}, unread: 0, loaded: false, error: null });
     if (PL.profile) Object.assign(PL.profile, { map: {}, ready: false, error: null });
@@ -214,6 +217,7 @@
   function onDelete(old) {
     if (!old || !old.id) return;
     let hit = false;
+    C.react.forget(old.id);
     Object.keys(C.msgs).forEach((k) => {
       const before = C.msgs[k].length;
       C.msgs[k] = C.msgs[k].filter((x) => x.id !== old.id);

@@ -1529,6 +1529,7 @@ details.faq code, code { font-family: var(--mono); background: var(--card-2); pa
 .info-row { display: flex; gap: 10px; align-items: baseline; padding: 10px 12px; border-radius: 11px; margin-bottom: 8px; background: var(--card); box-shadow: inset 3px 0 0 var(--line-strong); }
 .info-row b { flex: none; font-weight: 600; }
 .info-row span { color: var(--text-2); }
+.info-row.stack { flex-direction: column; align-items: flex-start; gap: 2px; }
 .info-row.off { box-shadow: inset 3px 0 0 var(--st-off); }
 .info-row.eva, .info-row.moved { box-shadow: inset 3px 0 0 var(--st-ok); }
 .info-row.exam { box-shadow: inset 3px 0 0 var(--st-exam); }
@@ -2100,6 +2101,13 @@ html.f-pad .chat-compose .send-l { display: none; }
 .feed-ic .i { width: 19px; height: 19px; }
 .feed-row.ch-cancel .feed-ic { --c: var(--danger) !important; }
 .feed-row.ch-room .feed-ic, .feed-row.ch-teacher .feed-ic, .feed-row.ch-eva .feed-ic { --c: var(--ok) !important; }
+.feed-row.ch-instead .feed-ic { --c: var(--warn-ink) !important; }
+.feed-row > .tag { flex: none; }
+/* „Klausur in Mathe statt Physik“ darf nie abgeschnitten werden; am iPhone rutscht das Schild darunter */
+.feed-row.ch-instead .row-title { white-space: normal; text-wrap: pretty; }
+.feed-tag-low { display: none; }
+html.f-phone .feed-row.ch-instead .feed-tag-low { display: block; margin-top: 6px; }
+html.f-phone .feed-row.ch-instead > .tag { display: none; }
 .feed-row .row-title { font-weight: 500; }
 .feed-row.unread .row-title { font-weight: 650; }
 .feed-row.unread .row-sub { color: var(--text-2); }
@@ -2704,6 +2712,41 @@ html.f-desk .cal2 { grid-template-columns: minmax(0, 1fr) 320px; }
 .chat-send:hover { background: color-mix(in srgb, var(--btn1-bg) 88%, var(--text)) !important; }
 .msg-empty > .i, .chat-toast > .i { color: var(--accent-2) !important; }
 .chat-row.unread .chat-time { color: var(--accent-2); }
+
+/* Chat: Reaktionen (0.27) */
+.msg-row { position: relative; display: flex; max-width: 100%; }
+.msg-row > .bubble { min-width: 0; }
+.rx-pill { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 2px; height: 26px; margin: -5px 8px 4px; padding: 0 7px; border-radius: 99px; background: var(--raised); box-shadow: 0 0 0 1px var(--line), 0 0 0 3px var(--page); color: var(--text-2); cursor: pointer; }
+.rx-pill::after { content: ""; position: absolute; inset: -5px -8px -9px; }   /* größere Tippfläche */
+.rx-pill.me { background: var(--accent-soft); }
+.rx-e { font-size: 15px; line-height: 1; }
+.rx-n { margin-left: 3px; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.msg.has-rx .msg-av { bottom: 25px; }
+.msg.has-rx .bubble:not(.photo-msg):not(.gif-msg) { padding-bottom: 10px; }   /* Uhrzeit bleibt frei */
+.rx-add { display: none; position: absolute; top: 50%; left: calc(100% + 4px); width: 32px; height: 32px; margin-top: -16px; border-radius: 50%; place-items: center; color: var(--muted); opacity: 0; transition: opacity 120ms var(--ease-out), background-color 120ms; }
+.msg.mine .rx-add { left: auto; right: calc(100% + 4px); }
+.rx-add .i { width: 20px; height: 20px; }
+@media (any-hover: hover) {
+  .rx-add { display: grid; }
+  .msg:hover .rx-add, .rx-add:focus-visible { opacity: 1; }
+  .rx-add:hover { background: var(--card-2); color: var(--text); }
+}
+/* Gedrückt halten öffnet die Auswahl, nicht die Textmarkierung */
+@media (pointer: coarse) { .msg .bubble { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; } }
+.rx-layer { position: fixed; inset: 0; z-index: 90; touch-action: none; }
+.rx-pop { position: absolute; max-width: calc(100vw - 16px); padding: 4px; border-radius: 26px; background: var(--raised); box-shadow: 0 0 0 1px var(--line), var(--shadow-float); animation: rxIn 160ms var(--ease-out); }
+.rx-bar { display: flex; }
+.rx-btn { flex: 0 1 44px; min-width: 0; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%; font-size: 25px; line-height: 1; transition: background-color 120ms, transform 120ms var(--ease-out); }
+.rx-btn:active { transform: scale(.9); }
+.rx-btn.on { background: var(--accent-soft); }
+.rx-more { color: var(--muted); }
+.rx-more .i { width: 22px; height: 22px; }
+.rx-copy { display: block; width: 100%; min-height: 44px; margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 22px 22px; font-size: 15px; color: var(--text); }
+@media (any-hover: hover) { .rx-btn:not(.on):hover, .rx-copy:hover { background: var(--card-2); } }
+.rx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); justify-items: center; margin-bottom: 14px; }
+.rx-big { flex: none; font-size: 24px; line-height: 1; }
+@keyframes rxIn { from { opacity: 0; transform: scale(.9); } }
+@media (prefers-reduced-motion: reduce) { @keyframes rxIn { from { opacity: 0; } } .rx-btn:active { transform: none; } }
 
 /* Einstellungen: Umschalter rutscht am iPhone unter die Beschriftung statt abgeschnitten zu werden */
 .opt-row { flex-wrap: wrap; row-gap: 10px; }

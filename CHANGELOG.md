@@ -3,6 +3,12 @@
 Die aktuelle Version steht in der App unten in der Seitenleiste bzw. unter **Einstellungen**.
 Bei einem Update die Nummer in `js/data.js` (`PL.VERSION`) und `sw.js` (`VERSION`) erhöhen – und in `js/data.js` bei `PL.CHANGELOG` einen kurzen Eintrag für „Was ist neu“ ergänzen.
 
+## 0.27.0
+- **Reaktionen im Chat**: Neue Datei `js/chatreact.js` (`PL.chat.react`) und neue Tabelle `chat_reactions` mit der Funktion `pl_chat_react` (**`supabase/chat.sql` noch einmal ausführen**). Eine Reaktion pro Person und Nachricht, ein neues Emoji ersetzt das alte, dasselbe nimmt sie zurück. Am Handy/iPad Nachricht gedrückt halten (dort auch „Text kopieren“), mit der Maus der Smiley neben der Blase; „+“ öffnet alle Emojis. Antippen der Reaktion zeigt, wer reagiert hat. Live über einen eigenen Realtime-Kanal. Solange die Tabelle fehlt (`react.ready` ist false), ist nichts davon zu sehen und der Chat läuft wie bisher
+
+## 0.26.1
+- **Ausfall mit Ersatz**: Liegt zur Zeit einer ausfallenden Stunde eine Klausur, Veranstaltung oder ein anderes Fach, heißt der Eintrag in den Neuigkeiten „… statt Physik“ und trägt ein eigenes Schild; echte Ausfälle bekommen „Entfällt“. Erkannt aus Prüfungsliste, Stundenplan und Hinweistext (`insteadOf` in `feed.js`). Kommt der Ersatz erst später dazu, gilt der Eintrag wieder als neu
+
 ## 0.26.0
 - **Interaktive Lernzettel**: Neues Dateiformat `.punkt` (JSON, nur Inhalte, nie HTML) und neue Datei `js/study.js` mit Einlesen/Prüfen (`PL.study.parse`), Lernansicht (`PL.study.open`, Klassen `sz-`/`sq-`) und Abfrage in Runden (Karteikarten, Auswahl, Stimmt/Stimmt nicht, Eingabe). Falsches kommt in derselben Runde noch einmal und in der nächsten zuerst
 - **Lernstand**: `PL.state.learn`, Schlüssel aus der Frage selbst (bleibt bei einer verbesserten Fassung erhalten, wird nie mitgeteilt). Eine Frage sitzt nach zwei richtigen Runden in Folge. Kurzfassung `note.learn` für Dateiliste und Klausur

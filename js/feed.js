@@ -36,6 +36,47 @@
     return JSON.stringify(old) !== before ? 'changed' : '';
   }
 
+  /* Fällt eine Stunde aus, hat man nicht immer frei: Was liegt stattdessen zur selben Zeit?
+     Klausur (Prüfungsliste, Prüfungsstunde, eigener Termin), Veranstaltung (Versammlung …)
+     oder Unterricht in einem anderen Fach. Ergebnis: { kind, label, … } oder null. */
+  const EXAM_RE = /klausur|prüfung|pruefung|\bexam|\btest\b|lernkontrolle|kurzarbeit/i;
+  const EVENT_RE = /versammlung|veranstaltung|feier|gottesdienst|vortrag|theater|aufführung|sportfest|projekttag|projektwoche|wandertag|exkursion|ausflug|workshop|\binfo(stunde|tag)/i;
+  // Hinweise, die nur erklären, warum die Lehrkraft fehlt – da hat man wirklich frei
+  const REASON_RE = /korrektur|aufsicht|verschoben|verlegt|fällt|entfällt|konferenz|personal|fortbildung|lehrer|lehrkraft|kolleg|exkursion|ausflug|\bkeine?\b/i;
+  const testOr = (t) => (/test|lernkontrolle|kurzarbeit/i.test(t) && !/klausur/i.test(t) ? 'Test' : 'Klausur');
+  function insteadOf(l, data) {
+    const hit = (x) => x.date === l.date && x.start && x.start < l.end && (x.end || x.start) > l.start;
+    const ex = (Array.isArray(data.exams) ? data.exams : []).find(hit);
+    if (ex) {
+      return { kind: 'exam', label: testOr([ex.type, ex.name, ex.text].join(' ')), subject: ex.subject || '', subjectId: subjectOf(ex.subject),
+        title: [ex.name, ex.text].filter(Boolean).join(' – '), start: ex.start, end: ex.end || ex.start, room: (ex.rooms || [])[0] || '' };
+    }
+    const found = [];
+    data.lessons.forEach((o) => {
+      if (o === l || o.code === 'cancelled' || !hit(o)) return;
+      const su = o.subjects && o.subjects[0], info = o.info || '';
+      const sid = su ? subjectOf(su.name) : null;
+      const base = { subject: su ? su.name : '', subjectId: sid, title: info, start: o.start, end: o.end, room: (o.rooms || [])[0] || '' };
+      const own = sid && st().events.find((e) => e.date === l.date && e.subjectId === sid && /Klausur|Test|Abiprüfung/.test(e.type));
+      const name = su ? [su.name, su.long].join(' ') : '';
+      if (o.type === 'ex' || EXAM_RE.test(info) || (own && su.name !== l.subjects[0].name)) found.push(Object.assign(base, { kind: 'exam', label: own ? own.type : testOr(info) }));
+      else if (EVENT_RE.test(info)) found.push(Object.assign(base, { kind: 'event', label: short(info, 40), subject: '', subjectId: null, title: info.length > 40 ? info : '' }));
+      else if (EVENT_RE.test(name)) found.push(Object.assign(base, { kind: 'event', label: su.long || su.name, subject: '', subjectId: null }));
+      else if (!su) found.push(Object.assign(base, { kind: 'event', label: short(info, 40) || 'Termin', title: info.length > 40 ? info : '' }));
+      else if (o.code === 'irregular' && su.name !== l.subjects[0].name) found.push(Object.assign(base, { kind: 'lesson', label: su.long || su.name }));
+    });
+    const best = ['exam', 'event', 'lesson'].map((k) => found.find((f) => f.kind === k)).find(Boolean);
+    if (best) return best;
+    // Manche Schulen schreiben es nur als Hinweis an die ausfallende Stunde
+    const info = l.info || '';
+    if (REASON_RE.test(info)) return null;
+    const base = { subject: '', subjectId: null, title: '', start: l.start, end: l.end, room: '' };
+    if (EXAM_RE.test(info)) return Object.assign(base, { kind: 'exam', label: testOr(info) });
+    if (EVENT_RE.test(info)) return Object.assign(base, { kind: 'event', label: short(info, 40) });
+    return null;
+  }
+  const insteadKey = (i) => (i ? [i.kind, i.label, i.subject].join('|') : '');
+
   FD.ingest = function (data, range) {
     const today = PL.today();
     const seen = new Set();
@@ -112,16 +153,23 @@
         if (PL.untis.matchSubject(su) === 'skip') return;
         const room = l.rooms && l.rooms[0], orig = l.origRooms && l.origRooms[0];
         const eva = /\bEVA\b|eigenverantwortlich|selbstlern|selbststudium/i.test(l.info || '');
-        const what = eva ? 'eva' : l.code === 'cancelled' ? 'cancel' : room && orig && room !== orig ? 'room'
+        let instead = l.code === 'cancelled' ? insteadOf(l, data) : null;
+        const what = eva && !instead ? 'eva' : l.code === 'cancelled' ? 'cancel' : room && orig && room !== orig ? 'room'
           : (l.teachers && l.teachers[0] && l.origTeachers && l.origTeachers[0] && l.teachers[0] !== l.origTeachers[0]) ? 'teacher' : '';
         if (!what) return;
         const id = ['chg', l.date, su.name, l.start, what].join(':');
         live.add(id);
+        const old = store.items.find((x) => x.id === id);
+        // Prüfungsliste gerade nicht abrufbar: bekannten Ersatz behalten
+        if (!instead && old && old.instead && !Array.isArray(data.exams)) instead = old.instead;
+        // „fällt aus“ wird zu „Klausur statt …“ (oder umgekehrt): wieder als neu zeigen
+        const turned = !!old && insteadKey(old.instead) !== insteadKey(instead);
+        if (turned) fresh++;
         count(upsert(seen, {
-          id, kind: 'change', what, at: store.items.some((x) => x.id === id) ? undefined : nowIso(),
+          id, kind: 'change', what, instead, at: old && !turned ? undefined : nowIso(),
           subject: su.name, subjectId: sid, date: l.date, start: l.start, end: l.end,
           room: room || '', origRoom: orig || '', teacher: (l.teachers || [])[0] || '', info: l.info || '',
-        }));
+        }, { renew: turned }));
       });
       // Zurückgenommene Änderungen im abgerufenen Zeitraum verschwinden wieder
       store.items = store.items.filter((x) => x.kind !== 'change' || live.has(x.id) || x.date < today || x.date < range.from || x.date > range.to);
@@ -207,6 +255,13 @@
   };
   const whenDay = (iso) => { const n = PL.daysUntil(iso); return n >= 0 && n <= 1 ? PL.relDays(n) : new Date(PL.parseDate(iso)).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' }); };
 
+  /* Was statt der ausfallenden Stunde ist: „Klausur in Mathe“, „Versammlung“, „Mathe“ */
+  const insteadName = (i) => {
+    const s = PL.subject(i.subjectId), n = s ? s.name : i.subject || '';
+    return i.kind === 'lesson' ? (s ? s.name : i.label) : i.kind === 'exam' && n ? `${i.label} in ${n}` : i.label;
+  };
+  const insteadTag = (i) => ({ exam: i.label, event: 'Veranstaltung', lesson: 'Anderes Fach' }[i.kind]);
+
   function texts(x) {
     const sub = subName(x);
     switch (x.kind) {
@@ -216,6 +271,10 @@
       case 'news': return { title: x.title, sub: short(x.text, 110) };
       case 'exam': return { title: `${x.movedFrom ? 'Klausur verschoben' : (/test/i.test(x.type) ? 'Test' : 'Klausur')}${sub ? ' in ' + sub : ''}`, sub: [whenDay(x.date), x.start && periodLabel(x), x.movedFrom && 'vorher ' + PL.fmtDate(x.movedFrom), x.title].filter(Boolean).join(' · ') };
       case 'change': {
+        if (x.instead) {
+          const i = x.instead, same = i.kind === 'exam' && (i.subjectId ? i.subjectId === x.subjectId : i.subject === x.subject);
+          return { title: `${insteadName(i)} statt ${same ? 'Unterricht' : sub || 'Unterricht'}`, sub: [whenDay(x.date), periodLabel(x), i.room && 'Raum ' + i.room, i.title].filter(Boolean).join(' · ') };
+        }
         const what = { cancel: 'fällt aus', room: `in Raum ${x.room}`, eva: 'EVA', teacher: `Vertretung ${x.teacher}` }[x.what] || 'geändert';
         return { title: `${sub || 'Stunde'} ${what}`, sub: [whenDay(x.date), periodLabel(x), x.what === 'room' && x.origRoom && 'statt ' + x.origRoom, x.info].filter(Boolean).join(' · ') };
       }
@@ -228,14 +287,18 @@
     const k = KIND[x.kind] || KIND.news;
     const t = texts(x);
     const c = (x.kind === 'hw' && subColor(x)) || k.color;
+    const tag = x.kind !== 'change' || x.what !== 'cancel' ? ''
+      : x.instead ? `<span class="tag ${x.instead.kind === 'exam' ? 'tag-exam' : 'tag-chg'}">${esc(insteadTag(x.instead))}</span>`
+      : '<span class="tag tag-off">Entfällt</span>';
+    const icon = x.instead ? { exam: 'alert', event: 'users', lesson: 'calendar' }[x.instead.kind] : k.icon;
     const files = x.files && x.files.length && x.kind !== 'file' ? `<span class="feed-clip">${ic('paperclip', 'i-sm')}${x.files.length}</span>` : x.hasFiles ? `<span class="feed-clip">${ic('paperclip', 'i-sm')}</span>` : '';
     const unread = !store.read[x.id];
-    const cls = x.kind === 'change' ? ` ch-${x.what}` : '';
+    const cls = x.kind === 'change' ? ` ch-${x.instead ? 'instead' : x.what}` : '';
     return `<button class="row row-click feed-row ${unread ? 'unread' : ''}${cls}" data-action="feed-open" data-id="${esc(x.id)}">
-      <span class="feed-ic" style="--c:${c}">${ic(k.icon)}</span>
+      <span class="feed-ic" style="--c:${c}">${ic(icon)}</span>
       <span class="row-main"><span class="row-title" style="display:block">${esc(t.title)}</span>
-      <span class="row-sub" style="display:block">${esc(t.sub)}</span></span>
-      ${files}<span class="feed-time">${hhmm(x.at)}</span>${unread ? '<i class="feed-dot" aria-label="neu"></i>' : ''}
+      <span class="row-sub" style="display:block">${esc(t.sub)}</span>${x.instead ? `<span class="feed-tag-low">${tag}</span>` : ''}</span>
+      ${tag}${files}<span class="feed-time">${hhmm(x.at)}</span>${unread ? '<i class="feed-dot" aria-label="neu"></i>' : ''}
     </button>`;
   }
 
@@ -420,8 +483,11 @@
 
   function changeSheet(x) {
     const t = texts(x);
+    const i = x.instead;
+    const note = i ? `<div class="info-row stack ${i.kind === 'exam' ? 'exam' : 'moved'}"><b>Stattdessen: ${esc(insteadName(i))}</b><span>${esc([`${periodLabel(i)} · ${i.start}–${i.end}`, i.room && 'Raum ' + i.room, i.title].filter(Boolean).join(' · '))}</span></div>
+      <div class="info-row stack off"><b>${esc(subName(x) || 'Stunde')} entfällt</b><span>Du hast trotzdem nicht frei.</span></div>` : '';
     PL.openSheet(`${PL.sheetHead(esc(t.title), esc(PL.fmtDate(x.date)))}
-      ${meta([['Stunde', `${periodLabel(x)} · ${x.start}–${x.end}`], ['Raum', x.room && (x.origRoom && x.origRoom !== x.room ? `${x.room} (statt ${x.origRoom})` : x.room)], ['Lehrkraft', x.teacher], ['Hinweis', x.info]])}
+      ${note}${meta([['Stunde', `${periodLabel(x)} · ${x.start}–${x.end}`], ['Raum', x.room && (x.origRoom && x.origRoom !== x.room ? `${x.room} (statt ${x.origRoom})` : x.room)], ['Lehrkraft', x.teacher], ['Hinweis', x.info]])}
       <div class="sheet-foot" style="margin-top:14px">
         <button type="button" class="btn" data-cal>${ic('calendar', 'i-sm')} Im Kalender</button>
         <button type="button" class="btn btn-primary" data-action="close-sheet">Fertig</button>

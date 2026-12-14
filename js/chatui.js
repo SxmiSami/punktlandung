@@ -135,7 +135,8 @@
     const av = withAv && last ? (memberOf(chat.id, m.sender)
       ? `<button type="button" class="msg-av" data-action="person" data-uid="${esc(m.sender)}" data-chat="${chat.id}" aria-label="Profil von ${esc(C.nameOf(chat.id, m.sender, m.sender_name))}">${memberAv(chat.id, m.sender, 'xs')}</button>`
       : `<span class="msg-av">${P() ? `<span class="chat-av xs" style="--c:${C.memberColor(m.sender)}">${esc(C.nameOf(chat.id, m.sender, m.sender_name).charAt(0).toUpperCase())}</span>` : ''}</span>`) : '';
-    return `<div class="msg ${mine ? 'mine' : ''} ${withAv ? 'has-av' : ''} ${first ? 'first' : ''} ${last ? 'tail' : ''} ${m.failed ? 'failed' : ''}" data-msg="${m.id}">${name}${inner}${av}${m.failed ? `<span class="msg-fail">${ic('alert')} Nicht gesendet – antippen</span>` : ''}</div>`;
+    const rx = C.react.pill(m);
+    return `<div class="msg ${mine ? 'mine' : ''} ${rx ? 'has-rx' : ''} ${withAv ? 'has-av' : ''} ${first ? 'first' : ''} ${last ? 'tail' : ''} ${m.failed ? 'failed' : ''}" data-msg="${m.id}">${name}<div class="msg-row">${inner}${C.react.button(m)}</div>${rx}${av}${m.failed ? `<span class="msg-fail">${ic('alert')} Nicht gesendet – antippen</span>` : ''}</div>`;
   }
 
   function gifCard(g, t) {
@@ -400,6 +401,7 @@
       if (!el || String(window.getSelection() || '')) return;
       msgSheet(id, el.dataset.msg);
     });
+    C.react.bindHold(sc, id);
     stickBottom = true;
     sc.scrollTop = sc.scrollHeight;
     fitViewport();
@@ -434,9 +436,11 @@
       const fromBottom = sc.scrollHeight - sc.scrollTop - sc.clientHeight;
       const box = root.querySelector('[data-chat-msgs]');
       const seen = new Set([...box.querySelectorAll('[data-msg]')].map((x) => x.dataset.msg));
+      const rxOld = C.react.state(box);
       if (set(box, msgsHtml(chat))) {
         sc.scrollTop = stickBottom ? sc.scrollHeight : sc.scrollHeight - sc.clientHeight - fromBottom;
         if (stickBottom && seen.size) arrive(box, seen);
+        C.react.pop(box, rxOld);
       }
       if (!C.msgs[chat.id]) loadFirst(chat.id);
       if (chat.unread && document.visibilityState === 'visible') C.markRead(chat.id);

@@ -2,12 +2,18 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.26.0';
+PL.VERSION = '0.27.0';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.27.0', items: [
+    { icon: 'smile', title: 'Mit Emojis reagieren', text: 'Halt im Chat eine Nachricht gedrückt und wähl ein Emoji. Am Computer nimmst du den Smiley neben der Nachricht. Tipp auf eine Reaktion, um zu sehen, von wem sie ist.' },
+  ] },
+  { v: '0.26.1', items: [
+    { icon: 'alert', title: 'Ausfall oder doch Klausur?', text: 'Fällt ein Fach aus, weil du stattdessen eine Klausur schreibst oder eine Versammlung ist, steht das jetzt klar in den Neuigkeiten – zum Beispiel „Klausur in Mathe statt Physik“.' },
+  ] },
   { v: '0.26.0', items: [
     { icon: 'cards', title: 'Interaktive Lernzettel', text: 'Lernzettel können dich jetzt abfragen. Die App merkt sich, welche Fragen sitzen, und bringt deine Schwächen zuerst. Beim Hochladen wählst du „Interaktiv“.' },
     { icon: 'chat', title: 'Aus deinem PDF gemacht', text: 'Kopier dort die Anleitung, schick sie mit deinem PDF an eine KI wie Claude oder ChatGPT und füg die Antwort in der App ein.' },
