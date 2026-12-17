@@ -33,6 +33,8 @@
     untisHomework: true,    // Hausaufgaben aus Untis übernehmen
     untisSeen: [],          // schon übernommene Untis-Einträge (gelöschte kommen nicht wieder)
     seenVersion: null,      // „Was ist neu“ zuletzt gesehen für diese Version (pro Konto, wird synchronisiert)
+    quizMode: 'aufdecken',  // Abfrage im Lernzettel: 'aufdecken' (selbst bewerten) oder 'antworten' (auswählen, eintippen)
+    studyGuide: null,       // zuletzt gewählte KI-Anleitung { art, bilder, umfang, sprache, training } – siehe PL.study.guide
   });
 
   PL.emptyState = () => ({

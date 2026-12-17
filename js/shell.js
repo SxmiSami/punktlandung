@@ -40,12 +40,12 @@
 
   /* ---------- Seiten ---------- */
   const GROUPS = [
-    { items: ['', 'faecher', 'abitur', 'plan', 'aufgaben'] },
+    { items: ['', 'klausuren', 'plan', 'aufgaben', 'faecher', 'abitur'] },
     { label: 'Mehr', items: ['dateien', 'chat', 'neu'] },
   ];
   const SUB = {};   // Unterpunkte ohne Symbol (derzeit keine: Abitur hat sein eigenes Symbol)
   /* Farben der Symbole im „Mehr“-Fenster (wie in den iOS-Einstellungen) */
-  const TINT = { neu: '#EF4444', faecher: '#6366F1', plan: '#3B82F6', aufgaben: '#22C55E', dateien: '#0EA5E9', chat: '#10B981', abitur: '#8B5CF6', einstellungen: '#64748B' };
+  const TINT = { klausuren: '#F59E0B', neu: '#EF4444', faecher: '#6366F1', plan: '#3B82F6', aufgaben: '#22C55E', dateien: '#0EA5E9', chat: '#10B981', abitur: '#8B5CF6', einstellungen: '#64748B' };
   const navItems = () => PL.NAV.filter((n) => n.id !== 'chat' || (PL.chat && PL.chat.available()));
   const counts = () => ({
     aufgaben: PL.state.tasks.filter((t) => !t.done).length,
@@ -105,6 +105,7 @@
       case 'fach': { const s = PL.subject(r.arg); return s ? two('#/faecher', 'Fächer', s.name) : one('Fächer'); }
       case 'plan': return two('#/plan', 'Kalender', PL.ui.planMode === 'events' ? 'Termine' : 'Stundenplan');
       case 'termine': return two('#/plan', 'Kalender', 'Termine');
+      case 'klausuren': { const e = r.arg && PL.state.events.find((x) => x.id === r.arg); return e ? two('#/klausuren', 'Klausuren', PL.eventName ? PL.eventName(e) : e.title || e.type) : one('Klausuren'); }
       case 'chat': { const c = r.arg && PL.chat && PL.chat.chat(r.arg); return c ? two('#/chat', 'Chat', PL.chat.title(c)) : one('Chat'); }
       case 'einstellungen': return r.arg && SET_NAMES[r.arg] ? two('#/einstellungen', 'Einstellungen', SET_NAMES[r.arg]) : one('Einstellungen');
       case 'setup': return one('Einrichtung');
@@ -194,6 +195,7 @@
     if (r.name === 'chat') return ['new-chat', 'Neuer Chat'];
     if (r.name === 'plan' && PL.ui.planMode === 'week') return ['add-lesson', 'Stunde eintragen'];
     if (r.name === 'termine' || r.name === 'plan') return ['add-event', 'Termin hinzufügen'];
+    if (r.name === 'klausuren') return r.arg ? ['kl-add', 'Karteikarten oder Datei hinzufügen'] : ['add-event', 'Klausur eintragen'];
     if (r.name === 'fach' || r.name === 'faecher' || r.name === 'abitur') return ['add-grade', 'Note eintragen'];
     return ['new-entry', 'Neu eintragen'];
   }

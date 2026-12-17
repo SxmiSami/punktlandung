@@ -40,6 +40,7 @@
     if (!PL.state.subjects.length && r.name !== 'setup' && r.name !== 'einstellungen' && r.name !== 'chat') html = PL.views.welcome();
     else switch (r.name) {
       case 'faecher': html = PL.views.subjects(); break;
+      case 'klausuren': html = PL.views.exams(r.arg); break;
       case 'fach':
         if (PL.ui.detailFor !== r.arg) { PL.ui.detailFor = r.arg; PL.ui.detailSem = PL.state.settings.currentSem; }
         html = PL.views.subject(r.arg); break;

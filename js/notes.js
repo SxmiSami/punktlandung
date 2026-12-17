@@ -265,6 +265,92 @@
   }
   PL.publicAvailable = () => F.canCloud() && F.remoteError !== 'setup' && F.publicError !== 'setup';
 
+  /* ---------- Anleitung für die KI: nach Wunsch zusammenstellen ----------
+     Art, Bilder aus dem PDF, Umfang, Sprache und Klausurtraining merkt sich die App (settings.studyGuide),
+     den freien Wunsch nur für diese Sitzung. Der Text selbst entsteht in PL.study.guide. */
+  const UMFANG = { kurz: 'Nur das Wichtigste, etwa 15 bis 25 Karten', mittel: 'Ein Abschnitt pro Thema mit 3 bis 8 Karten', alles: 'Der ganze Stoff, auch 80 Karten und mehr' };
+  const guideOpts = () => Object.assign({}, PL.study.GUIDE_DEFAULT, st().settings.studyGuide || {}, { wunsch: PL.ui.guideWish || '' });
+  const guideSteps = (g) => (g.bilder
+    ? 'Kopier die Anleitung und schick sie mit deinem PDF an die KI. Lade die fertige .punkt-Datei herunter und füg sie oben mit „Datei wählen“ hinzu.'
+    : 'Kopier die Anleitung und schick sie mit deinem PDF an die KI. Kopier ihre ganze Antwort und füg sie oben mit „Text einfügen“ ein.');
+  function guidePanelHtml() {
+    const g = guideOpts();
+    const arts = Object.entries(PL.study.GUIDE_ARTS).map(([k, a]) => `<button type="button" class="lrow link gp-art" role="radio" aria-checked="${g.art === k}" data-art="${k}">
+      <span class="ico-tile">${ic(a.icon)}</span><span class="t"><b>${esc(a.titel)}</b><span>${esc(a.text)}</span></span><span class="gp-on">${ic('check')}</span></button>`).join('');
+    const sw = (k, on) => `<label class="switch"><input type="checkbox" data-g="${k}" ${on ? 'checked' : ''}><span></span></label>`;
+    return `<div class="lst up-guide">
+      <button type="button" class="lrow link" data-guide-toggle aria-expanded="false" aria-controls="upGuide"><span class="ico-tile">${ic('chat')}</span><span class="t"><b>Anleitung für die KI</b><span>Mit deinem PDF an Claude oder ChatGPT</span></span>${ic('chevron-down', 'chev gp-chev')}</button>
+      <div class="gp" id="upGuide" data-guide-panel hidden>
+        <div class="gp-h" id="gpArtH">Wie sollen deine Karteikarten sein?</div>
+        <div class="gp-arts" role="radiogroup" aria-labelledby="gpArtH">${arts}</div>
+        <div class="gp-body">
+          <div class="opt-row"><div><div class="t">${ic('image', 'i-sm')} Antworten als Bilder aus dem PDF</div><div class="d">Ausschnitte aus deinem Material, um deine Antwort zu vergleichen. Die KI muss dafür Code ausführen und Dateien erstellen können, z. B. Claude oder ChatGPT.</div></div>${sw('bilder', g.bilder)}</div>
+          <div class="field"><span class="field-label">Umfang</span><div class="seg seg-block" data-gseg="umfang">${segHtml([['kurz', 'Kurz'], ['mittel', 'Mittel'], ['alles', 'Ausführlich']], g.umfang)}</div><span class="hint" data-umfang-hint>${UMFANG[g.umfang]}</span></div>
+          <div class="field"><span class="field-label">Fragen auf</span><div class="seg seg-block" data-gseg="sprache">${segHtml([['deutsch', 'Deutsch'], ['material', 'Sprache des Materials']], g.sprache)}</div></div>
+          <div class="opt-row" data-g-training ${g.art === 'training' ? 'hidden' : ''}><div><div class="t">Klausurtraining am Ende</div><div class="d">Ein Abschnitt mit Aufgaben, Tipp, Ansatz und Lösung</div></div>${sw('training', g.training)}</div>
+          <div class="field"><label for="gWish">Was soll drankommen? <span class="muted">optional</span></label>
+            <textarea id="gWish" class="input gp-wish" rows="3" placeholder="z. B. Analysis: Said in class, Devices, analytical verbs · Letter: Format, PEEL" autocomplete="off">${esc(g.wunsch)}</textarea></div>
+          <div class="gp-acts"><button type="button" class="btn" data-guide-copy>${ic('chat', 'i-sm')} Anleitung kopieren</button><button type="button" class="btn btn-ghost" data-guide-show aria-expanded="false">Ansehen</button></div>
+          <textarea class="input gp-text" data-guide-text readonly hidden rows="10" aria-label="Anleitung für die KI"></textarea>
+          <p class="hint gp-steps" data-guide-steps>${guideSteps(g)}</p>
+        </div>
+      </div></div>`;
+  }
+  function bindGuidePanel(sh) {
+    const box = sh.querySelector('.up-guide');
+    if (!box) return;
+    const g = guideOpts();
+    const panel = box.querySelector('[data-guide-panel]'), toggle = box.querySelector('[data-guide-toggle]');
+    const text = box.querySelector('[data-guide-text]'), copyBtn = box.querySelector('[data-guide-copy]'), showBtn = box.querySelector('[data-guide-show]');
+    const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const remember = () => {
+      st().settings.studyGuide = { art: g.art, bilder: g.bilder, umfang: g.umfang, sprache: g.sprache, training: g.training };
+      PL.save();
+    };
+    const refresh = () => {
+      box.querySelector('[data-guide-steps]').textContent = guideSteps(g);
+      box.querySelector('[data-umfang-hint]').textContent = UMFANG[g.umfang] || '';
+      box.querySelector('[data-g-training]').hidden = g.art === 'training';
+      if (!text.hidden) text.value = PL.study.guide(g);
+      copyBtn.innerHTML = `${ic('chat', 'i-sm')} Anleitung kopieren`;
+    };
+    toggle.onclick = () => {
+      const open = panel.hidden;
+      panel.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      if (open) requestAnimationFrame(() => toggle.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }));
+    };
+    box.querySelector('.gp-arts').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-art]'); if (!b) return;
+      g.art = b.dataset.art;
+      box.querySelectorAll('[data-art]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+      remember(); refresh();
+    });
+    box.querySelectorAll('[data-g]').forEach((inp) => { inp.onchange = () => { g[inp.dataset.g] = inp.checked; remember(); refresh(); }; });
+    box.querySelectorAll('[data-gseg]').forEach((seg) => seg.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-v]'); if (!b) return;
+      g[seg.dataset.gseg] = b.dataset.v;
+      seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      remember(); refresh();
+    }));
+    box.querySelector('#gWish').oninput = (e) => { g.wunsch = PL.ui.guideWish = e.target.value; refresh(); };
+    const showText = (select) => {
+      text.value = PL.study.guide(g); text.hidden = false;
+      showBtn.textContent = 'Ausblenden'; showBtn.setAttribute('aria-expanded', 'true');
+      if (select) { text.focus(); text.select(); }
+    };
+    showBtn.onclick = () => {
+      if (text.hidden) showText(false);
+      else { text.hidden = true; showBtn.textContent = 'Ansehen'; showBtn.setAttribute('aria-expanded', 'false'); }
+    };
+    copyBtn.onclick = () => {
+      const t = PL.study.guide(g);
+      const done = () => { copyBtn.innerHTML = `${ic('check', 'i-sm')} Kopiert`; };
+      const manual = () => { showText(true); copyBtn.textContent = 'Markiert – jetzt kopieren'; };   // Zwischenablage gesperrt
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, manual); else manual();
+    };
+  }
+
   PL.addNotesSheet = function (opts = {}) {
     const subs = PL.sortedSubjects();
     const cloudOk = F.canUpload() && F.remoteError !== 'setup';
@@ -285,7 +371,7 @@
         </div>
         <div class="field" data-paste-field hidden><label for="nPaste">Antwort der KI</label>
           <textarea id="nPaste" class="input up-paste" rows="4" placeholder="Ganzen Text hier einfügen" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea></div>
-        <div class="lst up-guide"><button type="button" class="lrow link" data-guide><span class="ico-tile">${ic('chat')}</span><span class="t"><b>Anleitung für die KI kopieren</b><span>Mit deinem PDF an Claude oder ChatGPT</span></span><span class="r" data-guide-r></span></button></div>
+        ${guidePanelHtml()}
       </div>
       <div class="drop" data-drop data-for="file">
         <button type="button" class="btn" data-pick="camera">${ic('camera', 'i-sm')} Foto aufnehmen</button>
@@ -399,15 +485,7 @@
           try { addStudy(pasteBox.value); pasteBox.value = ''; sh.querySelector('[data-paste-field]').hidden = true; showMsg(''); draw(); }
           catch (e) { showMsg(e.message); }
         };
-        sh.querySelector('[data-guide]').onclick = () => {
-          const done = (t) => { sh.querySelector('[data-guide-r]').textContent = t; };
-          const manual = () => { // Zwischenablage gesperrt: Text zum Markieren zeigen
-            sh.querySelector('[data-paste-field]').hidden = false;
-            pasteBox.placeholder = ''; pasteBox.value = PL.study.GUIDE; pasteBox.focus(); pasteBox.select();
-            done('Markiert');
-          };
-          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(PL.study.GUIDE).then(() => done('Kopiert'), manual); else manual();
-        };
+        bindGuidePanel(sh);
         sh.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => sh.querySelector(`[data-in="${b.dataset.pick}"]`).click(); });
         sh.querySelector('[data-write]').onclick = () => { PL.closeSheet(); PL.textEditor({ subjectId: f.subjectId, examId: f.examId }); };
         sh.querySelectorAll('input[type=file]').forEach((inp) => { inp.onchange = () => { addFiles(inp.files); inp.value = ''; }; });
@@ -449,7 +527,7 @@
               r = { ok: 0, warnings: [], ids: [] };
               for (const [i, file] of f.files.entries()) {
                 busyText(i + 1, f.files.length);
-                const x = await F.add([file], Object.assign({}, meta, { title: (f.files.length === 1 && title) || file._doc.titel, extra: { learn: PL.study.progress(file._doc.fragen) } }));
+                const x = await F.add([file], Object.assign({}, meta, { title: (f.files.length === 1 && title) || file._doc.titel, extra: PL.study.noteExtra(file._doc) }));
                 r.ok += x.ok; r.warnings.push(...x.warnings); r.ids.push(...(x.ids || []));
               }
             } else r = await F.add(f.files, Object.assign({ title }, meta), busyText);

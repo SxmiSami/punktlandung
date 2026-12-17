@@ -9,9 +9,10 @@
   PL.NAV = [
     { id: '', label: 'Übersicht', icon: 'home' },
     { id: 'neu', label: 'Neuigkeiten', icon: 'bell', noTab: true },
-    { id: 'faecher', label: 'Fächer', icon: 'bars' },
+    { id: 'klausuren', label: 'Klausuren', icon: 'exam' },
     { id: 'plan', label: 'Kalender', icon: 'calendar' },
     { id: 'aufgaben', label: 'Aufgaben', icon: 'tasks' },
+    { id: 'faecher', label: 'Fächer', icon: 'bars' },
     { id: 'dateien', label: 'Dateien', icon: 'file' },
     { id: 'chat', label: 'Chat', icon: 'chat' },
     { id: 'abitur', label: 'Abitur', icon: 'cap' },

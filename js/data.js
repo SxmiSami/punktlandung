@@ -2,12 +2,15 @@
 window.PL = window.PL || {};
 
 /* App-Version – bei jedem Update erhöhen (und in sw.js anpassen) */
-PL.VERSION = '0.27.0';
+PL.VERSION = '0.28.0';
 
 /* „Was ist neu“ – erscheint nach einem Update einmal pro Konto (neueste Version zuerst).
    Bei einem Update hier einen Eintrag ergänzen (kurz, für alle verständlich). link = optional
    silent: true = nach dem Update kein Fenster, der Eintrag steht nur unter „Was ist neu“ */
 PL.CHANGELOG = [
+  { v: '0.28.0', items: [
+    { icon: 'exam', title: 'Klausuren auf einen Blick', text: 'Der neue Bereich „Klausuren“ zeigt alle Klausuren und Tests mit Countdown, kleinem Kalender und Lernstand. Tipp eine an: Dort liegen deine Lernzettel, PDFs und Themen – und Dateien, die andere fürs selbe Fach teilen, übernimmst du mit einem Tipp. Fächer findest du jetzt unter „Mehr“.' },
+  ] },
   { v: '0.27.0', items: [
     { icon: 'smile', title: 'Mit Emojis reagieren', text: 'Halt im Chat eine Nachricht gedrückt und wähl ein Emoji. Am Computer nimmst du den Smiley neben der Nachricht. Tipp auf eine Reaktion, um zu sehen, von wem sie ist.' },
   ] },

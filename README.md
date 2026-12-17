@@ -11,7 +11,8 @@ Eine Noten-App fürs Abitur, die am PC und auf dem Handy läuft (als installierb
 - **Neuigkeiten:** Feed mit Dateien (Lernzetteln) und Hausaufgaben aus Untis, Mitteilungen, Klausuren, Ausfällen und geteilten Zetteln – Untis-Dateien mit einem Tipp als Lernzettel speichern
 - **Aufgaben:** Hausaufgaben mit Fälligkeit (z. B. „bis zur nächsten Stunde“) zum Abhaken, auf Wunsch mit Link zur passenden OneNote-Seite
 - **Lernzettel:** Fotos und PDFs pro Fach – in der Cloud, nur auf dem Gerät oder beides, mit Speicheranzeige und Teilen mit Freunden
-- **Interaktive Lernzettel:** `.punkt`-Dateien mit Text, Code, Aufgaben und Fragen; die App fragt ab und merkt sich den Lernstand
+- **Klausuren:** alle Klausuren und Tests mit Countdown, kleinem Kalender und Lernstand; pro Klausur Karteikarten, PDFs, Themen und Dateien von anderen fürs selbe Fach
+- **Interaktive Lernzettel:** `.punkt`-Dateien mit Text, Code, Bildern, Aufgaben und Fragen; Karteikarten-System mit drei Bewertungen (nicht gewusst, teilweise, gewusst), Wiederholung bis zur Klausur, Aufdecken oder Antworten; die Anleitung für die KI lässt sich zusammenstellen (Normal, zum Aufschreiben, Quiz, Vokabeln, Klausurtraining, mit Bildern aus dem PDF)
 - **Chat:** Einzel- und Gruppenchats mit Freunden, die ein Konto haben – Nachrichten kommen live an, Lernzettel, Klausurtermine und GIFs (Suche über GIPHY) lassen sich direkt in den Chat schicken, auf Nachrichten kann man mit Emojis reagieren
 - **iPhone-Widget:** Abischnitt, nächste Termine und offene Aufgaben auf dem Home- und Sperrbildschirm, dazu ein Stundenplan-Widget, über das du direkt eine Hausaufgabe fürs aktuelle Fach einträgst (über die App Scriptable, siehe [widget/WIDGET-EINRICHTEN.md](widget/WIDGET-EINRICHTEN.md))
 - **Was ist neu:** Nach einem Update einmal pro Konto eine kurze Übersicht der Änderungen
